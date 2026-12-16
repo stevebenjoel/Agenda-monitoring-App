@@ -15,6 +15,8 @@ import {
   notificationTick,
 } from "../backend/notifications.mjs";
 const notices = fixture();
+import { publishing } from "./publication-fixture.mjs";
+const editions = publishing();
 import {
   roles,
   operations,
@@ -54,6 +56,24 @@ try {
   });
   await page.goto(base + "/");
   await page.getByText("Continental indicators").waitFor();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.getByText("Read report").click();
+  await page.getByText("Methods and sources").waitFor();
+  await page.screenshot({ path: ".local/library.png", fullPage: true });
+  for (const format of ["pdf", "pptx", "csv", "json"]) {
+    const response = await fetch(base + "/api/library/preview/" + format);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-disposition"), /attachment/);
+    assert.ok((await response.arrayBuffer()).byteLength > 500);
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(base + "/");
   await page.getByText("Explore the atlas").click();
   await page.locator(".atlas .continent").waitFor();
   await page.goto(base + "/admin");
@@ -117,7 +137,13 @@ try {
       );
     else if (req.url().endsWith("/inbox"))
       json = await inbox(notices.db, actor);
-    else if (req.url().endsWith("/site")) json = site;
+    else if (
+      req.url().includes("/api/publications") ||
+      req.url().includes("/api/library")
+    ) {
+      const [, , route, id] = new URL(req.url()).pathname.split("/");
+      json = await editions.read(route === "publications" ? actor : null, id);
+    } else if (req.url().endsWith("/site")) json = site;
     else if (req.url().includes("/api/admin/"))
       json = await adminPage(
         lab.db,
@@ -148,6 +174,10 @@ try {
       };
     else {
       const x = req.postDataJSON();
+      if (x.op === "publication") {
+        await editions.act(actor, x);
+        if (x.action === "draft") await editions.tick();
+      }
       if (["subscribe", "unsubscribe", "readNotice"].includes(x.op)) {
         await notices.db.transaction((t) =>
           preference(t, actor, x, notices.clock()),
@@ -274,6 +304,28 @@ try {
     removal: false,
   });
   await page.setViewportSize({ width: 1280, height: 920 });
+  await click("Publications");
+  await page.locator('select[name="place"]').selectOption("NGA");
+  await click("Generate draft");
+  await click("Inspect edition");
+  await page.getByText("Another editor must review your work.").waitFor();
+  site.me.id = "editor";
+  await page.goto(base + "/admin/publications");
+  await click("Inspect edition");
+  await page.locator("select[name=action]").selectOption("publish");
+  await page
+    .getByLabel("Internal reason")
+    .fill("Reviewed statistical coverage");
+  await page.getByLabel(/I checked the figures/).check();
+  await click("Record publication decision");
+  await page.getByText("View public edition").click();
+  await page.getByText("Nigeria · Development indicators").waitFor();
+  await page
+    .getByText(/Research library/)
+    .first()
+    .waitFor();
+  site.me.id = "admin";
+  await page.goto(base + "/admin");
   await click("Monitoring");
   await page.getByText("System monitoring").waitFor();
   await page.screenshot({ path: ".local/monitoring.png", fullPage: true });

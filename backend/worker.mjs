@@ -16,6 +16,7 @@ export function hosted(env, make = connect) {
   ];
   const sdk = make(c);
   return director(repository(sdk.db, c.databaseId), {
+    storage: sdk.storage,
     email: emailChannel(env, sdk),
     settings,
     catalogue: catalogueOrigin(env),

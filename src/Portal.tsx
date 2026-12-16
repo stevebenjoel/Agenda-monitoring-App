@@ -43,6 +43,7 @@ const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
 const PublicIntel = lazy(() => import("./PublicIntel"));
 const Inbox = lazy(() => import("./Inbox"));
+const Publications = lazy(() => import("./Publications"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
 const legacy =
@@ -1077,6 +1078,7 @@ const nav = [
   ["/", "Overview"],
   ["/countries", "Africa atlas"],
   ["/intelligence", "Intelligence"],
+  ["/library", "Library"],
   ["/institutions", "Institutions"],
   ["/framework", "Framework"],
   ["/awards", "Awards"],
@@ -1116,35 +1118,37 @@ function Portal() {
     "opportunities",
   ].includes(section);
   const title =
-    section === "ask"
-      ? "Ask Agenda 2063 AI"
-      : section === "intelligence"
-        ? "Continental intelligence"
-        : consoleRoute
-          ? "Research workspace"
-          : section === "admin" || section === "review"
-            ? "Administration"
-            : section === "institution"
-              ? "Institution dashboard"
-              : section === "account"
-                ? slug === "notifications"
-                  ? "Notifications"
-                  : "My account"
-                : section === "institutions"
-                  ? slug
-                    ? item?.name
-                    : "Institution directory"
-                  : section === "projects"
+    section === "library"
+      ? "Research library"
+      : section === "ask"
+        ? "Ask Agenda 2063 AI"
+        : section === "intelligence"
+          ? "Continental intelligence"
+          : consoleRoute
+            ? "Research workspace"
+            : section === "admin" || section === "review"
+              ? "Administration"
+              : section === "institution"
+                ? "Institution dashboard"
+                : section === "account"
+                  ? slug === "notifications"
+                    ? "Notifications"
+                    : "My account"
+                  : section === "institutions"
                     ? slug
-                      ? item?.project
-                      : "Project directory"
-                    : section === "framework"
-                      ? "Agenda 2063 framework"
-                      : isAtlas
-                        ? (country?.name ??
-                          metrics[metric]?.name ??
-                          "Africa atlas")
-                        : topics[section]?.[0];
+                      ? item?.name
+                      : "Institution directory"
+                    : section === "projects"
+                      ? slug
+                        ? item?.project
+                        : "Project directory"
+                      : section === "framework"
+                        ? "Agenda 2063 framework"
+                        : isAtlas
+                          ? (country?.name ??
+                            metrics[metric]?.name ??
+                            "Africa atlas")
+                          : topics[section]?.[0];
   useEffect(() => {
     if (title) document.title = title + " · Agenda 2063 Monitor";
     api("site")
@@ -1354,6 +1358,7 @@ function Portal() {
       </p>
     );
   else if (path === "/") content = <Home hosted={!!site.records} />;
+  else if (section === "library") content = <Publications slug={slug} />;
   else if (["ask", "intelligence"].includes(section))
     content = (
       <PublicIntel

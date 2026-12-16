@@ -43,6 +43,25 @@ export function middleware(store, port) {
       count = 0;
     }
     if (++count > 180) return reply(429, {});
+    if (req.method === "GET" && req.url.startsWith("/api/library")) {
+      try {
+        const { libraryPath, downloadHeaders, preview } =
+          await import("../backend/publications.mjs");
+        const path = req.url.split("?")[0].match(libraryPath);
+        if (!path) return reply(404, { error: "Unknown edition." });
+        const [, , id, format] = path;
+        const result = await preview(id, format);
+        if (!format) return reply(200, result);
+        res.writeHead(200, {
+          ...downloadHeaders(id, format),
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        return res.end(result);
+      } catch (e) {
+        return reply(e.status || 500, { error: "Edition unavailable." });
+      }
+    }
     if (req.method === "GET" && req.url === "/api/site")
       return reply(200, portal.site(token));
     if (req.method === "GET" && req.url === "/api/dashboard") {

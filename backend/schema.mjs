@@ -1,9 +1,30 @@
-// v8 is additive. Positive integers specify bounded strings.
+// v9 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  publications: [
+    {
+      actor: id,
+      reviewer: id,
+      series: id,
+      edition: num,
+      version: num,
+      state: 20,
+      created: 24,
+      published: 24,
+      wake: 24,
+      attempts: num,
+      lease: id,
+      cadence: 16,
+      note: 400,
+      body: 9000,
+      digest: hash,
+      files: 900,
+    },
+    ["!series,edition", "state", "wake", "actor", "published"],
+  ],
   subscriptions: [
     {
       version: num,
@@ -385,4 +406,11 @@ export const bucket = {
   compression: "none",
   encryption: true,
   antivirus: true,
+};
+export const publicationBucket = {
+  ...bucket,
+  bucketId: "intelligence-exports",
+  name: "Private intelligence exports",
+  maximumFileSize: 5000000,
+  allowedFileExtensions: ["pdf", "pptx"],
 };

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { config } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
+import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
 
 const cookieName = "__Host-agenda";
 const headers = {
@@ -128,6 +129,15 @@ export function server(
             : "no-cache",
         });
       }
+      const edition = read && path.match(libraryPath);
+      if (!app && edition && edition[1] === "library") {
+        const [, , id, format] = edition;
+        return respond(
+          200,
+          await preview(id, format),
+          format ? downloadHeaders(id, format) : {},
+        );
+      }
       if (!app) return respond(503, { error: "Account services are offline." });
       if (
         req.headers["sec-fetch-site"] === "cross-site" ||
@@ -148,6 +158,18 @@ export function server(
       if (secret && /[\x00-\x20\x7f]/.test(secret))
         throw new Failure(400, "Invalid session.");
       if (secret) limit("session" + secret, 120);
+      if (edition) {
+        const [, section, id, format] = edition;
+        const after = new URLSearchParams(req.url.split("?")[1]).get("after");
+        const result = await app.library(
+          secret,
+          section === "publications",
+          id,
+          format,
+          after,
+        );
+        return respond(200, result, format ? downloadHeaders(id, format) : {});
+      }
       if (
         req.method === "POST" &&
         /^\/api\/admin\/(users|locks|changes|audit)$/.test(path)

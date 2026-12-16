@@ -12,7 +12,9 @@ import { regions } from "./atlasData";
 import Director, { type Monitor } from "./Director";
 import HostedImpact from "./HostedImpact";
 import { Health, Records, Roles, type Operations } from "./Administration";
+import Publications from "./Publications";
 const routes: Record<string, string> = {
+  publications: "publications",
   manage: "users",
   audit: "audit",
   roles: "roles",
@@ -112,6 +114,7 @@ export default function Dashboard({
     audit: data.hosted ? "Security audit" : "Access log",
     roles: "Roles",
     monitor: "Monitoring",
+    publications: "Publications",
     research: "Research",
     director: "Research Director",
     impact: "Impact assessments",
@@ -143,7 +146,7 @@ export default function Dashboard({
           ...(data.director ? ["director"] : []),
           ...(data.hosted &&
           me.permissions.some((p) => ["research", "review"].includes(p))
-            ? ["impact"]
+            ? ["impact", "publications"]
             : []),
           ...me.permissions.filter(
             (k) => k !== "workspace" && !(data.director && k === "research"),
@@ -166,10 +169,16 @@ export default function Dashboard({
           </button>
         ))}
       </div>
-      {data.hosted &&
-      routes[page] &&
-      (!data.access ||
-        (page === "manage" && !me.permissions.includes("manage"))) ? (
+      {page === "publications" && data.hosted ? (
+        me.permissions.some((p) => ["research", "review"].includes(p)) ? (
+          <Publications staff={{ me, run, revision: revision + refresh }} />
+        ) : (
+          <p>Publication access restricted.</p>
+        )
+      ) : data.hosted &&
+        routes[page] &&
+        (!data.access ||
+          (page === "manage" && !me.permissions.includes("manage"))) ? (
         <p>Access restricted to authorized staff.</p>
       ) : (
         data.hosted &&

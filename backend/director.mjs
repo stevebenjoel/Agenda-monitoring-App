@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
 import { questionTick } from "./questions.mjs";
@@ -338,6 +339,7 @@ export function director(
     clock = Date.now,
     settings = null,
     email = null,
+    storage = null,
     providers = [],
     catalogue = null,
     send = fetch,
@@ -533,6 +535,7 @@ export function director(
       await surveyTick(db, settings, send, clock);
       await questionTick(db, settings, send, clock);
       await notificationTick(db, email, clock);
+      if (storage) await publicationTick(db, storage, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;

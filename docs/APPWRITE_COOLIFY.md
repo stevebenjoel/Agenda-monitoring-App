@@ -30,7 +30,7 @@ Use separate Appwrite projects for staging and production. Target a release supp
 
 Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v8
+## Schema v9
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
@@ -40,6 +40,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 | institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
 | methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |
 | cycles, contributions, surveys, scorecards | [Hosted impact assessments](HOSTED_IMPACT.md), private evidence, gap questionnaires and recorded results |
+| publications | [Public research library, versioned decisions and downloads](HOSTED_PUBLICATIONS.md) |
 | subscriptions, notifications | [Private inbox, evidence alerts, email and scheduled reports](HOSTED_NOTIFICATIONS.md) |
 | accessChanges, sessionLocks | [Account decisions, audit history and session revocation](HOSTED_ADMIN.md) |
 | releases, questions | [Public evidence decisions and optional statistical highlights](HOSTED_PUBLIC.md) |
@@ -50,7 +51,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 1. Use an isolated staging project. For an existing project back up the database and files and verify restoration before applying changes.
 2. Supply the endpoint, three IDs and temporary schema key through the migration process environment. The scripts read process variables. They do not load an environment file automatically.
 3. Run `pnpm schema:apply` to add missing resources and wait for each column and index. Run `pnpm schema:check` to verify the result without writes. Rerun after interruption. The installer stops on incompatible field types, required flags, index definitions and access policies. It never drops resources or patches existing settings. Review unexpected extra resources separately.
-4. Revoke the migration key. Run the site with the dedicated runtime secret. Keep all table and bucket permissions empty and per-row and per-file access disabled. Only the server gateway should access these resources.
+4. Revoke the migration key. Run the site with the dedicated runtime secret. Keep all table and bucket permissions empty and per-row and per-file access disabled. Only the server gateway and authorized worker should access these resources. The separate private intelligence-exports bucket is reserved for generated PDF and PPTX files. Keep APPWRITE_BUCKET_ID assigned to the original text evidence bucket.
 
 ### First administrator
 

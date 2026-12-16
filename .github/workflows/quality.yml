@@ -30,5 +30,7 @@ jobs:
           trap 'docker stop agenda-test' EXIT
           curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8080/health | grep '"backend":"offline"'
           curl -fsS http://127.0.0.1:8080/institutions | grep 'id="root"'
+          curl -fsS http://127.0.0.1:8080/api/library/preview/pdf -o /dev/null
+          curl -fsS http://127.0.0.1:8080/api/library/preview/pptx -o /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/site)" = 503
           test "$(docker exec agenda-test id -u)" != 0

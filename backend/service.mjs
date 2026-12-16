@@ -8,6 +8,11 @@ import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import { publicRecords } from "./public.mjs";
+import {
+  library,
+  publicationAction,
+  validateStorage,
+} from "./publications.mjs";
 import { inbox, preference, notify } from "./notifications.mjs";
 import { available, enqueueQuestion, answer } from "./questions.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
@@ -506,6 +511,20 @@ export function service(
     }
     if (["role", "disable", "revokeSessions", "retrySessions"].includes(op))
       return changeAccess(db, sdk.users, actor, x);
+    if (op === "publication" && x.action === "publish") {
+      check(
+        permissions.includes("review") && validId(x.id) && x.consent === true,
+      );
+      const candidate = await db.get("publications", x.id);
+      check(
+        candidate?.state === "Review" &&
+          candidate.actor !== account &&
+          candidate.version === x.version,
+      );
+      // Verify both stored artifacts before starting the short release transaction.
+      for (const ext of ["pdf", "pptx"])
+        await library(db, sdk.storage, actor, x.id, ext);
+    }
     await db.transaction(async (t) => {
       const latest = await t.get("profiles", account);
       check(
@@ -516,6 +535,7 @@ export function service(
       );
       let subject = account,
         action = op;
+      if (op === "publication") return publicationAction(t, actor, x);
       if (op === "awards") {
         try {
           return await awardAction(t, actor, x, c.awardKey);
@@ -665,6 +685,7 @@ export function service(
   async function ready() {
     await db.count("profiles");
     validateBucket(await sdk.storage.getBucket({ bucketId }));
+    await validateStorage(sdk.storage);
   }
   async function impact(secret, id) {
     const actor = await identity(secret);
@@ -718,6 +739,16 @@ export function service(
   }
   return {
     site,
+    async library(secret, internal, id, format, after) {
+      return library(
+        db,
+        sdk.storage,
+        internal ? await identity(secret) : null,
+        id,
+        format,
+        after,
+      );
+    },
     async inbox(secret, after) {
       const actor = await identity(secret);
       check(actor.verified);
@@ -760,6 +791,7 @@ export function service(
               "disable",
               "revokeSessions",
               "retrySessions",
+              "publication",
               "director",
               "decide",
               "create",

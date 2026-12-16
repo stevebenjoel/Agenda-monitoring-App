@@ -145,6 +145,11 @@ function fixture() {
         )
         .slice(0, limit),
     count: async (t, w) => (await db.list(t, w)).length,
+    due: async (t, column, until, n) =>
+      (await db.list(t, {}, 2000, column))
+        .reverse()
+        .filter((r) => r[column] <= until)
+        .slice(0, n),
     transaction: async (fn) => fn(db),
     add: async (t, id, data) => {
       const table = tables.find((x) => x.tableId === t);
@@ -675,4 +680,58 @@ test("failed revocation locks out the target until an administrator completes th
     (await app.administration(owner.email, "changes")).events.length,
     1,
   );
+});
+test("hosted publication endpoints verify both files before release and enforce visibility", async () => {
+  const { app, register, db, sdk, files } = fixture();
+  const { publicationBucket } = await import("../backend/schema.mjs");
+  const { publicationTick } = await import("../backend/publications.mjs");
+  const { draft } = await import("./publication-fixture.mjs");
+  const { sha } = await import("../backend/editions.mjs");
+  sdk.storage.getBucket = async () => ({
+    ...publicationBucket,
+    $permissions: [],
+  });
+  const author = Object.assign(
+    await register("writer@example.test", "Researcher"),
+    { emailVerification: true, mfa: true },
+  );
+  const editor = Object.assign(
+    await register("reviewer@example.test", "Editor"),
+    { emailVerification: true, mfa: true },
+  );
+  const http = server(c, app);
+  const action = (user, x) =>
+    app.account(user.email, { op: "publication", ...x });
+  await action(author, { ...draft, cadence: "Weekly" });
+  await publicationTick(db, sdk.storage);
+  const [r] = await db.list("publications");
+  assert.equal(r.state, "Review");
+  const url = "/api/library/" + r.$id;
+  assert.equal((await send(http, url + "/pdf")).status, 404);
+  assert.equal((await send(http, "/api/publications")).status, 401);
+  const decision = {
+    action: "publish",
+    id: r.$id,
+    version: r.version,
+    digest: r.digest,
+    reason: "Confirmed public sources",
+    consent: true,
+  };
+  const id = JSON.parse(r.files).pptx.fileId,
+    archive = files.get(id);
+  files.set(id, Buffer.from("corrupt"));
+  await assert.rejects(action(editor, decision), { status: 409 });
+  files.set(id, archive);
+  await action(editor, decision);
+  const edition = JSON.parse((await send(http, url)).data);
+  assert.equal(edition.digest, sha((await send(http, url + "/json")).data));
+  assert.equal(
+    (await send(http, url + "/pdf")).headers["Content-Type"],
+    "application/pdf",
+  );
+  assert.equal(edition.state, undefined);
+  await action(author, { ...decision, action: "stop", version: r.version });
+  assert.equal(r.cadence, "Off");
+  await action(editor, { ...decision, action: "withdraw", version: r.version });
+  assert.equal((await send(http, url + "/csv")).status, 404);
 });

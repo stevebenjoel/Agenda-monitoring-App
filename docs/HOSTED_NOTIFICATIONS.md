@@ -16,7 +16,7 @@ Statistics use the bundled historical WDI snapshot and compare 2019 with 2024. R
 
 ## Deployment after domain setup
 
-1. Keep all runtime settings blank until authorized. Follow the [Appwrite and Coolify guide](APPWRITE_COOLIFY.md) for backups, staging and schema v8. Verify the private subscriptions and notifications tables and indexes before updating the web service and worker.
+1. Keep all runtime settings blank until authorized. Follow the [Appwrite and Coolify guide](APPWRITE_COOLIFY.md) for backups, staging and schema v9. Verify the private subscriptions and notifications tables and indexes before updating the web service and worker.
 2. With email disabled, verify inbox isolation, release matching, scheduled reports, read status and cancellation using disposable accounts. The existing worker row permissions cover scheduling.
 3. For an approved email trial, configure a sender and email provider inside Appwrite Messaging. Verify the installed Appwrite release supports the pinned SDK’s direct email recipient and message ID parameters. Grant only the worker the additional capabilities to read Auth users and create messages. Use the same HTTPS SITE_ORIGIN as the gateway and set AGENDA_EMAIL_ENABLED=true on the worker only. Do not place mail credentials in browser code or the repository.
 4. Validate consent with a controlled mailbox, test suspension and unsubscribe before dispatch, and confirm actual receipt, bounce processing and provider suppression settings. Check provider limits and data retention before public launch. No production mailbox or provider was exercised by the automated tests.

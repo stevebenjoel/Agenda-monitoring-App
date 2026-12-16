@@ -435,7 +435,7 @@
     gap: 13px;
   }
 }
-@media (max-width: 1040px) {
+@media (max-width: 1120px) {
   .portal .pubnav {
     display: none;
   }

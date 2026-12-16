@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "./config.mjs";
 import { connect, optional } from "./sdk.mjs";
-import { tables, bucket } from "./schema.mjs";
+import { tables, bucket, publicationBucket } from "./schema.mjs";
 function assert(value, label) {
   if (!value) throw Error("Schema mismatch: " + label);
 }
@@ -14,13 +14,14 @@ function privateResource(value, flag, label) {
     label + " access",
   );
 }
-export function validateBucket(v) {
+export function validateBucket(v, policy = bucket) {
   privateResource(v, "fileSecurity", "bucket");
   assert(
     v.encryption === true &&
       v.antivirus === true &&
-      v.maximumFileSize === bucket.maximumFileSize &&
-      v.allowedFileExtensions?.join(",") === "txt",
+      v.maximumFileSize === policy.maximumFileSize &&
+      v.allowedFileExtensions?.slice().sort().join(",") ===
+        policy.allowedFileExtensions.join(","),
     "bucket policy",
   );
 }
@@ -52,6 +53,10 @@ export async function migrate(
     "database",
     () => db.get({ databaseId }),
     () => db.create({ databaseId, name: "Agenda Monitor", enabled: true }),
+  );
+  assert(
+    bucketId !== publicationBucket.bucketId,
+    "separate publication bucket",
   );
   assert(database.enabled === true, "database disabled");
   for (const { tableId, columns, indexes } of tables) {
@@ -110,17 +115,31 @@ export async function migrate(
       () => storage.createBucket({ bucketId, ...bucket }),
     ),
   );
+  validateBucket(
+    await ensure(
+      "publication bucket",
+      () => storage.getBucket({ bucketId: publicationBucket.bucketId }),
+      () => storage.createBucket(publicationBucket),
+    ),
+    publicationBucket,
+  );
 }
 if (import.meta.main) {
   const mode = process.argv[2] || "plan";
   if (mode === "plan") {
-    console.log(JSON.stringify({ version: 8, tables, bucket }, null, 2));
+    console.log(
+      JSON.stringify(
+        { version: 9, tables, bucket, publicationBucket },
+        null,
+        2,
+      ),
+    );
   } else {
     try {
       assert(["check", "apply"].includes(mode), "unknown mode");
       const c = config(process.env, true);
       await migrate(connect(c), c, mode === "apply");
-      console.log("Schema v8 verified.");
+      console.log("Schema v9 verified.");
     } catch (e) {
       console.error(
         e.message?.startsWith("Schema mismatch:") ||
