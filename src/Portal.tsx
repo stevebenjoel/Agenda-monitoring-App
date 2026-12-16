@@ -41,14 +41,30 @@ const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
 const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
+const PublicIntel = lazy(() => import("./PublicIntel"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
 const legacy =
   path === "/" &&
   ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
 const consoleRoute = legacy || path === "/admin/research";
-const list = directory.entries;
+export type PublicItem = (typeof directory.entries)[number] & {
+  metric?: string;
+  year?: number;
+  evidence?: {
+    year: number;
+    stage: string;
+    role: string;
+    published: string;
+    publisher: string;
+    url: string;
+    locator: string;
+    digest: string;
+    released: string;
+  }[];
+};
 export type RequestItem = {
+  institution?: string;
   id: string;
   org: string;
   kind: string;
@@ -79,6 +95,8 @@ export type Me = Member & {
   saved: string[];
 };
 type Site = {
+  records?: PublicItem[];
+  assistance?: boolean;
   backend?: string;
   me: Me | null;
   setup: boolean;
@@ -148,7 +166,7 @@ const icons = [Zap, Wifi, Droplets];
 const ids = countries.map((c) => c.code),
   year = years.at(-1)!;
 const swatches = ["#305b52", "#3f8171", "#65ab8f", "#9ed3ad", "#f1cc7e"];
-function Home() {
+function Home({ hosted }: { hosted: boolean }) {
   const [selected, choose] = useState("NGA");
   const c = countries.find((c) => c.code === selected)!;
   return (
@@ -167,8 +185,8 @@ function Home() {
             <a className="gold" href="/countries">
               Explore the atlas <ArrowRight size={18} />
             </a>
-            <a href="/framework">
-              View the framework <ArrowUpRight size={16} />
+            <a href="/ask">
+              Ask Agenda 2063 AI <ArrowUpRight size={16} />
             </a>
           </div>
         </div>
@@ -252,9 +270,14 @@ function Home() {
           <h2>Continental indicators</h2>
           <p>Median across reporting members · {year} · World Bank WDI</p>
         </div>
-        <a href="/compare">
-          Compare countries <ArrowRight size={16} />
-        </a>
+        <div className="buttons">
+          <a href="/intelligence">
+            Continental dashboard <ArrowRight size={16} />
+          </a>
+          <a href="/compare">
+            Compare countries <ArrowRight size={16} />
+          </a>
+        </div>
       </div>
       <div className="cards">
         {metrics.map((m, i) => {
@@ -319,7 +342,9 @@ function Home() {
           [
             "institutions",
             "Institution directory",
-            "Explore sample institutions and the initiatives they support.",
+            hosted
+              ? "Explore released institutional profiles, projects and original evidence."
+              : "Explore sample institutions and the initiatives they support.",
           ],
           [
             "framework",
@@ -341,12 +366,19 @@ function Home() {
     </>
   );
 }
-function Directory({ projects = false }: { projects?: boolean }) {
+function Directory({
+  projects = false,
+  records,
+}: {
+  projects?: boolean;
+  records?: PublicItem[];
+}) {
+  const list = records ?? directory.entries;
   const [q, set] = useState(""),
     [type, filter] = useState(""),
     [region, group] = useState(""),
     [sector, focus] = useState("");
-  const rows = list.filter(
+  const filtered = list.filter(
     (x) =>
       (!region ||
         countries.find((c) => c.code === x.country)?.region === region) &&
@@ -357,6 +389,9 @@ function Directory({ projects = false }: { projects?: boolean }) {
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
   );
+  const rows = projects
+    ? filtered
+    : [...new Map(filtered.map((x) => [x.id, x])).values()];
   return (
     <>
       <div className="filters">
@@ -393,17 +428,22 @@ function Directory({ projects = false }: { projects?: boolean }) {
           onChange={(e) => focus(e.target.value)}
         >
           <option value="">All sectors</option>
-          {list.map((x) => (
-            <option key={x.id}>{x.topic}</option>
+          {[...new Set(list.map((x) => x.topic))].map((topic) => (
+            <option key={topic}>{topic}</option>
           ))}
         </select>
       </div>
-      <p>{rows.length} results · Fictional records for demonstration only</p>
+      <p>
+        {rows.length} results ·{" "}
+        {records
+          ? "Public evidence reviewed for release"
+          : "Fictional records for demonstration only"}
+      </p>
       <div className="cards">
         {rows.map((x) => (
           <a
             className="portalCard"
-            key={x.id}
+            key={x.projectId}
             href={
               projects ? "/projects/" + x.projectId : "/institutions/" + x.id
             }
@@ -423,7 +463,13 @@ function Directory({ projects = false }: { projects?: boolean }) {
           </a>
         ))}
       </div>
-      {!rows.length && <p>Try removing a filter or changing your search.</p>}
+      {!rows.length && (
+        <p>
+          {!list.length
+            ? "No records have been released yet."
+            : "Try removing a filter or changing your search."}
+        </p>
+      )}
     </>
   );
 }
@@ -433,7 +479,7 @@ function Profile({
   run,
   project,
 }: {
-  item: (typeof list)[number];
+  item: PublicItem;
   site: Site;
   run: Run;
   project: boolean;
@@ -447,35 +493,105 @@ function Profile({
   return (
     <div className="columns">
       <section className="portalCard">
-        <div className="eyebrow">Fictional directory record</div>
+        <div className="eyebrow">
+          {x.evidence
+            ? "Published institutional record"
+            : "Fictional directory record"}
+        </div>
         <h2>{x.name}</h2>
         <p>
           {x.type} · <a href={"/countries/" + x.country}>{nameOf(x.country)}</a>{" "}
           · {x.registry}
         </p>
         {edits.length > 0 && <p>{edits.at(-1)?.body}</p>}
-        <h3>Development initiative</h3>
-        <p>
-          <a
-            href={
-              project ? "/institutions/" + x.id : "/projects/" + x.projectId
-            }
-          >
-            {project ? x.name : x.project} ↗
-          </a>{" "}
-          · {x.role}
-        </p>
-        <p>
-          {x.topic} · {x.stage}
-        </p>
-        <h3>Evidence timeline</h3>
-        <p>
-          {directory.published} · {directory.title}
-        </p>
-        <p>
-          The directory reports this stage. Its entry alone cannot establish
-          outcomes or award eligibility.
-        </p>
+        {x.evidence ? (
+          <>
+            {site.records
+              ?.filter(
+                (i) =>
+                  i.id === x.id && (!project || i.projectId === x.projectId),
+              )
+              .map((i) => (
+                <article key={i.projectId}>
+                  <h3>
+                    <a
+                      href={
+                        project
+                          ? "/institutions/" + i.id
+                          : "/projects/" + i.projectId
+                      }
+                    >
+                      {project ? i.name : i.project} ↗
+                    </a>
+                  </h3>
+                  <p>
+                    {i.topic} · {i.role} · {i.stage} · {i.year}
+                  </p>
+                  <h3>Evidence timeline</h3>
+                  {i.evidence?.map((e) => (
+                    <details key={e.digest}>
+                      <summary>
+                        {e.year} · {e.publisher} · {e.stage}
+                      </summary>
+                      <p>
+                        {e.role} ·{" "}
+                        <a target="_blank" rel="noreferrer" href={e.url}>
+                          {e.locator} ↗
+                        </a>
+                      </p>
+                      <small>
+                        Published {e.published} · Released{" "}
+                        {e.released.slice(0, 10)} · SHA-256 {e.digest}
+                      </small>
+                    </details>
+                  ))}
+                  <a
+                    href={
+                      "/intelligence?country=" +
+                      i.country +
+                      "&metric=" +
+                      i.metric +
+                      "&year=" +
+                      i.year
+                    }
+                  >
+                    View national context ·{" "}
+                    {i.year && i.year >= 2015 && i.year <= 2024 ? i.year : 2024}{" "}
+                    →
+                  </a>
+                </article>
+              ))}
+            <p>
+              Reported activities alone do not establish impact. National trends
+              cannot be attributed to an individual project.
+            </p>
+          </>
+        ) : (
+          <>
+            <h3>Development initiative</h3>
+            <p>
+              <a
+                href={
+                  project ? "/institutions/" + x.id : "/projects/" + x.projectId
+                }
+              >
+                {project ? x.name : x.project} ↗
+              </a>{" "}
+              · {x.role}
+            </p>
+            <p>
+              {x.topic} · {x.stage}
+            </p>
+            <h3>Evidence timeline</h3>
+            <p>
+              {directory.published} · {directory.title}
+            </p>
+            <p>
+              The directory reports this stage. Its entry alone cannot establish
+              outcomes or award eligibility.
+            </p>
+          </>
+        )}
         {edits
           .slice()
           .reverse()
@@ -525,7 +641,9 @@ function Profile({
                 <label>
                   {owner
                     ? "Proposed public description"
-                    : "Describe your fictional affiliation"}
+                    : x.evidence
+                      ? "Describe your affiliation"
+                      : "Describe your fictional affiliation"}
                   <textarea
                     name="body"
                     minLength={12}
@@ -676,7 +794,15 @@ function Login({
     </section>
   );
 }
-function Representation({ me, run }: { me: Me; run: Run }) {
+function Representation({
+  me,
+  run,
+  list,
+}: {
+  me: Me;
+  run: Run;
+  list: PublicItem[];
+}) {
   const approved = me.requests.filter(
     (t) => t.kind === "Claim" && t.state === "Approved",
   );
@@ -699,7 +825,8 @@ function Representation({ me, run }: { me: Me; run: Run }) {
             </p>
           )}
           {approved.map((t) => {
-            const org = list.find((o) => o.id === t.org)!;
+            const org = list.find((o) => o.id === t.org);
+            if (!org) return <p key={t.id}>Profile currently unavailable.</p>;
             return (
               <div className="portalEvent" key={t.id}>
                 <h3>{org.name}</h3>
@@ -745,6 +872,7 @@ function Representation({ me, run }: { me: Me; run: Run }) {
   );
 }
 function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
+  const list = site.records ?? directory.entries;
   return (
     <div className="columns">
       <section className="portalCard">
@@ -868,7 +996,7 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
           {u.saved.map((id) => (
             <p key={id}>
               <a href={"/institutions/" + id}>
-                {list.find((x) => x.id === id)?.name}
+                {list.find((x) => x.id === id)?.name ?? "Unavailable profile"}
               </a>
             </p>
           ))}
@@ -921,12 +1049,12 @@ const topics: Record<string, [string, string, string]> = {
   about: [
     "About the monitor",
     "Agenda 2063 Monitor is an independent development intelligence project. It has no official African Union mandate. Framework summaries link to African Union publications.",
-    "The atlas uses a fixed statistical snapshot. Institutional examples are fictional. The private research workspace remains separate from public pages.",
+    "The atlas uses a fixed statistical snapshot. Hosted profiles show evidence cleared for publication. The offline preview uses fictional institutions.",
   ],
   privacy: [
     "Privacy and access",
     "In the local sandbox, test accounts and profile requests stay on this computer. In Appwrite mode, the configured Appwrite project processes account data, email verification, sessions, preferences and private supporting files. The sign-in cookie lasts up to eight hours.",
-    "Administrators manage accounts and authorized reviewers can read submissions. Approved descriptions appear in the public directory. Use fictional programme details only. Keep sensitive information out of submissions. You can request deletion from your account.",
+    "Authorized reviewers can read submissions. Approved descriptions appear in the public directory. Keep sensitive information out of submissions. Ask keeps question text in this tab. Optional AI requests save the selected places, indicators, language and years with your account and send statistical data to the model provider. You can request deletion from your account.",
   ],
   participate: [
     "Participate",
@@ -937,12 +1065,15 @@ const topics: Record<string, [string, string, string]> = {
 const nav = [
   ["/", "Overview"],
   ["/countries", "Africa atlas"],
+  ["/intelligence", "Intelligence"],
   ["/institutions", "Institutions"],
   ["/framework", "Framework"],
   ["/awards", "Awards"],
+  ["/ask", "Ask AI"],
 ];
 function Portal() {
   const [site, set] = useState<Site>({
+      records: [],
       me: null,
       setup: false,
       languages: [],
@@ -961,6 +1092,7 @@ function Portal() {
   const protectedRoute =
     consoleRoute ||
     ["account", "admin", "institution", "review"].includes(section);
+  const list = site.records ?? directory.entries;
   const item = list.find((x) =>
     section === "institutions" ? x.id === slug : x.projectId === slug,
   );
@@ -972,32 +1104,48 @@ function Portal() {
     "indicators",
     "opportunities",
   ].includes(section);
-  const title = consoleRoute
-    ? "Research workspace"
-    : section === "admin" || section === "review"
-      ? "Administration"
-      : section === "institution"
-        ? "Institution dashboard"
-        : section === "account"
-          ? "My account"
-          : section === "institutions"
-            ? slug
-              ? item?.name
-              : "Institution directory"
-            : section === "projects"
-              ? slug
-                ? item?.project
-                : "Project directory"
-              : section === "framework"
-                ? "Agenda 2063 framework"
-                : isAtlas
-                  ? (country?.name ?? metrics[metric]?.name ?? "Africa atlas")
-                  : topics[section]?.[0];
+  const title =
+    section === "ask"
+      ? "Ask Agenda 2063 AI"
+      : section === "intelligence"
+        ? "Continental intelligence"
+        : consoleRoute
+          ? "Research workspace"
+          : section === "admin" || section === "review"
+            ? "Administration"
+            : section === "institution"
+              ? "Institution dashboard"
+              : section === "account"
+                ? "My account"
+                : section === "institutions"
+                  ? slug
+                    ? item?.name
+                    : "Institution directory"
+                  : section === "projects"
+                    ? slug
+                      ? item?.project
+                      : "Project directory"
+                    : section === "framework"
+                      ? "Agenda 2063 framework"
+                      : isAtlas
+                        ? (country?.name ??
+                          metrics[metric]?.name ??
+                          "Africa atlas")
+                        : topics[section]?.[0];
   useEffect(() => {
     if (title) document.title = title + " · Agenda 2063 Monitor";
     api("site")
       .then(set)
-      .catch(() => down(true))
+      .catch(async () => {
+        down(true);
+        try {
+          const health = await fetch("/health", { cache: "no-store" });
+          if (health.ok && (await health.json()).backend === "offline")
+            set((old) => ({ ...old, records: undefined }));
+        } catch {
+          // Keep the directory unavailable if the service mode is unknown.
+        }
+      })
       .finally(() => show(true));
     const restore = (e: PageTransitionEvent) => {
       if (e.persisted) location.reload();
@@ -1077,7 +1225,10 @@ function Portal() {
       </Suspense>
     );
   let content: ReactNode;
-  if ((protectedRoute || ["login", "register"].includes(section)) && !ready)
+  if (
+    (protectedRoute || ["login", "register", "ask"].includes(section)) &&
+    !ready
+  )
     content = <p>Checking your session…</p>;
   else if (
     (protectedRoute || ["login", "register"].includes(section)) &&
@@ -1163,7 +1314,7 @@ function Portal() {
       </p>
     );
   else if (me && section === "institution")
-    content = <Representation me={me} run={run} />;
+    content = <Representation me={me} run={run} list={list} />;
   else if (me && ["account", "register", "login"].includes(section))
     content = <Account me={me} site={site} run={run} />;
   else if (
@@ -1182,10 +1333,27 @@ function Portal() {
         <a href="/account">Return to your account</a>
       </p>
     );
-  else if (path === "/") content = <Home />;
+  else if (path === "/") content = <Home hosted={!!site.records} />;
+  else if (["ask", "intelligence"].includes(section))
+    content = (
+      <PublicIntel
+        ask={section === "ask"}
+        records={site.records ?? []}
+        assistance={!!site.assistance}
+        locale={me?.locale}
+      />
+    );
+  else if (!ready && ["institutions", "projects"].includes(section))
+    content = <p>Loading directory…</p>;
+  else if (
+    offline &&
+    site.records &&
+    ["institutions", "projects"].includes(section)
+  )
+    content = <p>The public directory is temporarily unavailable.</p>;
   else if (["institutions", "projects"].includes(section))
     content = !slug ? (
-      <Directory projects={section === "projects"} />
+      <Directory projects={section === "projects"} records={site.records} />
     ) : item ? (
       <Profile
         item={item}

@@ -143,7 +143,7 @@ export default function Dashboard({
               ["Projects in registry", s.projects],
               ["Authorized sources", s.allowed + " / " + s.sourceCount],
               data.hosted
-                ? ["Directory examples", s.profiles]
+                ? ["Published institutions", s.profiles]
                 : ["AI calls remaining today", s.remaining + " / 10"],
             ].map(([t, v]) => (
               <div className="portalCard" key={t}>
@@ -256,7 +256,8 @@ export default function Dashboard({
                   {r.kind} · {r.state}
                 </h3>
                 <a href={"/institutions/" + r.org}>
-                  {directory.entries.find((x) => x.id === r.org)?.name}
+                  {r.institution ??
+                    directory.entries.find((x) => x.id === r.org)?.name}
                 </a>
                 <p>
                   {r.name} · {new Date(r.at).toLocaleDateString()}

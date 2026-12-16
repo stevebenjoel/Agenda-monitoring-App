@@ -222,7 +222,7 @@ function fixture() {
     p.role = role;
     return user;
   }
-  return { app, register, files, revoked };
+  return { app, register, files, revoked, db };
 }
 test("verified email and staff MFA gate Appwrite access, session revocation follows role changes", async () => {
   const { app, register, revoked } = fixture();
@@ -299,7 +299,19 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
   );
 });
 test("private attachments, scoped claims, independent decisions and public response filtering", async () => {
-  const { app, register, files } = fixture();
+  const { app, register, files, db } = fixture();
+  const { lab } = await import("./impact-fixture.mjs");
+  const hosted = await lab();
+  await hosted.command(
+    { action: "publishSource", id: hosted.anchor, consent: true },
+    { account: "publisher", permissions: ["review"] },
+  );
+  for (const table of ["leads", "sources", "evidence", "releases"]) {
+    const [row] = await hosted.db.list(table);
+    const { $id, $updatedAt, ...data } = row;
+    await db.add(table, $id, data);
+  }
+  const org = (await app.site()).records[0].id;
   const owner = await register("applicant@example.test"),
     reviewer = await register("review@example.test", "Editor"),
     other = await register("other@example.test");

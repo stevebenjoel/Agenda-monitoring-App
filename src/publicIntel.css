@@ -1,0 +1,195 @@
+.researchPage {
+  overflow-wrap: anywhere;
+}
+.portal .researchPage .questionBox {
+  padding: clamp(20px, 4vw, 50px);
+  background: #0c4036;
+  color: #faf9f3;
+  border-radius: 20px;
+}
+.portal .questionBox h2 {
+  font:
+    clamp(24px, 3vw, 38px)/1.22 Georgia,
+    serif;
+  color: #fff;
+  max-width: 780px;
+  margin: 26px 0;
+}
+.researchBar,
+.researchBar > span,
+.askLine,
+.examples,
+.reader .playbar,
+.reader .playbar > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.researchBar {
+  justify-content: space-between;
+}
+.portal .questionBox .researchBar select {
+  width: auto;
+  margin: 0;
+  color: #073c30;
+  max-width: 100%;
+}
+.portal .questionBox label {
+  color: #fff;
+}
+.portal .researchPage .askLine {
+  background: white;
+  border-radius: 14px;
+  padding: 10px;
+}
+.portal .researchPage .askLine textarea {
+  flex: 1;
+  min-width: min(190px, 100%);
+  margin: 0;
+  min-height: 64px;
+  resize: vertical;
+  border: none;
+  font-size: 16px;
+}
+.portal .researchPage .askLine button {
+  min-height: 46px;
+}
+.portal .examples {
+  margin-top: 18px;
+  gap: 9px;
+}
+.portal .examples button {
+  background: transparent;
+  color: #f9f9ee;
+  border: 1px solid #65978b;
+  border-radius: 18px;
+  padding: 8px 13px;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.portal .examples button:hover {
+  background: #1b594c;
+}
+.portal .response {
+  margin: 16px 0;
+}
+.portal .response h2 {
+  margin-top: 14px;
+}
+.portal .response .answerIntro {
+  font:
+    24px/1.5 Georgia,
+    serif;
+  color: #115747;
+}
+.response section,
+.regional,
+.released a {
+  border-top: 1px solid #dce6df;
+  padding: 12px 0;
+}
+.portal .response section p {
+  margin: 6px 0;
+}
+.portal .response details {
+  margin: 14px 0;
+}
+.portal .response summary {
+  cursor: pointer;
+}
+.portal .reader {
+  margin: 14px 0;
+}
+.portal .reader button,
+.portal .regional button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e8f4ed;
+  color: #075945;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-weight: 600;
+}
+.portal .reader select {
+  max-width: 100%;
+  width: auto;
+}
+.portal .reader mark {
+  display: block;
+  margin: 10px 0;
+}
+.portal .released a {
+  display: grid;
+  gap: 6px;
+}
+.portal .released span {
+  font-weight: 400;
+  font-size: 14px;
+}
+.portal .intelFilters,
+.intelStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.portal .intelFilters label {
+  margin: 0;
+}
+.intelStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0 24px;
+  background: #0b4137;
+  color: white;
+  border-radius: 16px;
+  padding: 24px;
+}
+.intelStats b {
+  display: block;
+  font:
+    32px Georgia,
+    serif;
+  color: #f8dd9e;
+  margin-top: 6px;
+}
+.researchPage .columns > div {
+  min-width: 0;
+}
+.researchPage progress {
+  accent-color: #137e63;
+  width: 100%;
+  height: 13px;
+}
+.trendPanel {
+  margin-bottom: 18px;
+}
+.trendPanel > div {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 75px;
+  align-items: center;
+  margin: 12px 0;
+  gap: 8px;
+}
+.trendPanel > div b {
+  text-align: end;
+}
+@media (max-width: 720px) {
+  .intelStats {
+    grid-template-columns: 1fr 1fr;
+    padding: 18px;
+    font-size: 13px;
+  }
+  .intelStats b {
+    font-size: 23px;
+  }
+  .portal .intelFilters {
+    grid-template-columns: 1fr;
+  }
+  .portal .researchPage .askLine button {
+    width: 100%;
+  }
+}

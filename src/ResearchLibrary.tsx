@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Form, type Me, type Run } from "./Portal";
 import type { Monitor, Job } from "./Director";
 export type RecordItem = {
+  reviewer?: string;
+  publishedPublicly?: boolean;
   id: string;
   country: string;
   metric: string;
@@ -55,6 +57,32 @@ function Source({ item: r, me, run }: { item: RecordItem; me: Me; run: Run }) {
           {r.state} · {r.note}
         </p>
       )}
+      {r.state === "Verified" &&
+        me.permissions.includes("review") &&
+        (r.publishedPublicly ? (
+          <button
+            className="plain"
+            onClick={() =>
+              run({ op: "director", action: "withdrawSource", id: r.id })
+            }
+          >
+            Withdraw from public directory
+          </button>
+        ) : [r.actor, r.reviewer].includes(me.id) ? (
+          <p>A separate editor must authorize public release.</p>
+        ) : (
+          <Form
+            run={run}
+            op="director"
+            extra={{ action: "publishSource", id: r.id }}
+            label="Publish evidence to directory"
+          >
+            <label>
+              <input required type="checkbox" name="consent" />I checked
+              publication rights, privacy, attribution and the linked document.
+            </label>
+          </Form>
+        ))}
       {me.permissions.includes("review") &&
         (pending || r.state === "Verified") &&
         (me.id === r.actor ? (
@@ -246,7 +274,7 @@ export function Library({ data, me, run, mode }: Props) {
           <p>
             {mode === "Reports"
               ? "Internal editions from the latest 50 missions. Review in Missions. Running again uses current records with live checks and paid AI off."
-              : "Projects from the latest 50 accepted records. Multiple publishers may rely on the same underlying information."}
+              : "Recent verified projects and, for reviewers, older public releases. Multiple publishers may rely on the same underlying information."}
           </p>
           <label>
             Filter {mode.toLowerCase()}

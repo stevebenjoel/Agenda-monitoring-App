@@ -7,7 +7,8 @@ import { awardAction } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
-import directory from "../src/portfolio.json" with { type: "json" };
+import { publicRecords } from "./public.mjs";
+import { available, enqueueQuestion, answer } from "./questions.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 
 const roles = {
@@ -130,7 +131,10 @@ export function service(
     };
   }
   async function site(secret) {
+    const records = await publicRecords(db);
+    const ids = new Set(records.map((x) => x.id));
     const data = {
+      records,
       backend: "appwrite",
       setup: false,
       languages,
@@ -138,6 +142,7 @@ export function service(
       updates: (
         await db.list("requests", { kind: "Profile", state: "Approved" })
       )
+        .filter((r) => ids.has(r.org))
         .map((r) => ({
           org: r.org,
           body: r.body,
@@ -154,6 +159,7 @@ export function service(
       throw e;
     }
     const { account, profile: p, user, permissions, verified, mfa } = actor;
+    data.assistance = verified && (await available(db));
     data.me = {
       ...view(p),
       email: user.email,
@@ -181,6 +187,9 @@ export function service(
       ),
     );
     const can = (p) => permissions.includes(p);
+    const publicNames = new Map(
+      (await publicRecords(db)).map((r) => [r.id, r.name]),
+    );
     const [
       missions,
       backlog,
@@ -211,7 +220,7 @@ export function service(
         reviewed,
         sourceCount,
         allowed,
-        profiles: directory.entries.length,
+        profiles: publicNames.size,
         remaining: 0,
         model: false,
         failures: 0,
@@ -227,7 +236,11 @@ export function service(
             !byId.get(r.account).disabled &&
             (r.state === "Pending" || r.kind !== "Correction"),
         )
-        .map((r) => ({ ...request(r), name: byId.get(r.account).name })),
+        .map((r) => ({
+          ...request(r),
+          institution: publicNames.get(r.org) ?? "Unavailable institution",
+          name: byId.get(r.account).name,
+        })),
       events: can("audit")
         ? (await db.list("events", {}, 100)).map((e) => ({
             at: Date.parse(e.$createdAt),
@@ -259,7 +272,7 @@ export function service(
         x.op
       ],
       id = randomUUID();
-    check(directory.entries.some((o) => o.id === org));
+    check((await publicRecords(db)).some((o) => o.id === org));
     const body = text(x.body, 12, 800);
     let attachment;
     if (x.attachment !== undefined) {
@@ -443,6 +456,14 @@ export function service(
       return {};
     }
     check(actor.verified, 403, "Verify your email first.");
+    if (op === "ask") {
+      try {
+        return await db.transaction((t) => enqueueQuestion(t, actor, x));
+      } catch (e) {
+        if (e.name === "ImpactError") throw new Failure(422, e.message);
+        throw e;
+      }
+    }
     if (op === "enableMfa") {
       await auth.updateMFA({ mfa: true });
       await auth.deleteSessions();
@@ -514,7 +535,11 @@ export function service(
       } else if (op === "removal") {
         await t.patch("profiles", account, { removal: x.request === true });
       } else if (op === "save") {
-        check(directory.entries.some((o) => o.id === org));
+        check(
+          validId(org) &&
+            typeof x.saved === "boolean" &&
+            (!x.saved || (await publicRecords(t)).some((o) => o.id === org)),
+        );
         const rowId = identifier(account, org),
           exists = await t.get("bookmarks", rowId);
         if (x.saved === true && !exists)
@@ -640,5 +665,24 @@ export function service(
       throw e;
     }
   }
-  return { site, dashboard, account, download, ready, impact, awards };
+  async function question(secret, id) {
+    const actor = await identity(secret);
+    try {
+      return await answer(db, actor, id);
+    } catch (e) {
+      if (e.name === "ImpactError")
+        throw new Failure(404, "Unavailable request.");
+      throw e;
+    }
+  }
+  return {
+    site,
+    dashboard,
+    account,
+    download,
+    ready,
+    impact,
+    awards,
+    question,
+  };
 }

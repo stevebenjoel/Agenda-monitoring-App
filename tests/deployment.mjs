@@ -8,6 +8,7 @@ import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
 import { awardsLab, secret, judge } from "./awards-fixture.mjs";
 import { awardView } from "../backend/award-view.mjs";
+import { publicRecords } from "../backend/public.mjs";
 const lab = fixture();
 const award = await awardsLab();
 const http = server(null);
@@ -47,6 +48,15 @@ try {
   await page.getByText("Account services offline").waitFor();
   await page.goto(base + "/institutions/riverlight-networks");
   await page.getByText("Evidence timeline").waitFor();
+  await page.route("**/health", (route) =>
+    route.fulfill({ json: { backend: "appwrite" } }),
+  );
+  await page.reload();
+  await page
+    .getByText("The public directory is temporarily unavailable.")
+    .waitFor();
+  assert.equal(await page.getByText("Evidence timeline").count(), 0);
+  await page.unroute("**/health");
   // Browser-only contract fixture. The HTTP process remains offline.
   const site = {
     backend: "appwrite",
@@ -331,6 +341,63 @@ try {
   await page
     .getByRole("button", { name: "Submit independent marks" })
     .waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  const [verified] = await lab.db.list("leads", { state: "Verified" });
+  await lab.act(
+    { action: "publishSource", id: verified.$id, consent: true },
+    { account: "publisher", permissions: ["review"] },
+  );
+  site.records = await publicRecords(lab.db);
+  site.me = null;
+  await page.goto(base + "/institutions");
+  await page
+    .getByText("Sample Energy Cooperative", { exact: true })
+    .first()
+    .click();
+  await page.getByText(/2024 · Example registry/).click();
+  await page.getByText(/View national context/).click();
+  await page.getByText("National level").waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByLabel("Geography").selectOption("AFR");
+  await page.getByText("Reporting median").waitFor();
+  await page.screenshot({ path: ".local/continental.png", fullPage: true });
+  await page.goto(base + "/ask");
+  await page
+    .getByLabel("Your question")
+    .fill("Electricity in Nigeria and Ghana 2019 to 2024");
+  await click("Ask");
+  await page.locator(".response").getByText(/62.5%/).first().waitFor();
+  await page.screenshot({ path: ".local/ask.png", fullPage: true });
+  await page.getByLabel("Answer language").selectOption("ar");
+  await page
+    .locator('[dir="rtl"] .response')
+    .getByText(/نيجيريا/)
+    .first()
+    .waitFor();
+  await page.locator(".examples button").last().click();
+  await click("اسأل");
+  await page
+    .locator(".response")
+    .first()
+    .getByText(/البنية التحتية القارية/)
+    .waitFor();
+  await page.getByLabel("لغة الإجابة").selectOption("fr");
+  await page
+    .locator(".response")
+    .first()
+    .getByText(/Infrastructures continentales/)
+    .waitFor();
+  await page.getByLabel("Langue de réponse").selectOption("ar");
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
     await page.evaluate(

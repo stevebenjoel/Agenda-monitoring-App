@@ -194,7 +194,7 @@ export async function discover(db, cp, origin, send, job, now) {
       " invalid or unavailable",
   };
 }
-export async function decide(t, actor, x) {
+export async function decide(t, actor, x, now = Date.now()) {
   const r = await t.get("leads", x.id);
   requireValid(
     actor.permissions.includes("review") &&
@@ -267,6 +267,14 @@ export async function decide(t, actor, x) {
       evidence: x.id,
     });
   } else if (state === "Revoked") {
+    const release = await t.get("releases", x.id);
+    if (release?.state === "Public")
+      await t.patch("releases", x.id, {
+        state: "Withdrawn",
+        actor: actor.account,
+        version: release.version + 1,
+        at: iso(now),
+      });
     await t.patch("sources", x.id, { state });
     await t.patch("evidence", x.id, { state });
   }

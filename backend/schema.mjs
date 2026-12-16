@@ -1,9 +1,25 @@
-// v5 is additive. Positive integers specify bounded strings.
+// v6 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  releases: [
+    { actor: id, digest: hash, state: 20, at: 24, version: num },
+    ["state"],
+  ],
+  questions: [
+    {
+      actor: id,
+      spec: 512,
+      claims: 512,
+      state: 24,
+      wake: 24,
+      deadline: 24,
+      lease: id,
+    },
+    ["actor", "wake"],
+  ],
   awardResults: [{ roundId: id, body: 6500 }, ["!roundId"]],
   awardEntries: [
     {

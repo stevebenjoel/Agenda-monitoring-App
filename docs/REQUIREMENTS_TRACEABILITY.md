@@ -41,7 +41,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v5 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v6 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -56,6 +56,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |AWD-05|Hosted annual rounds and screened institutional nominations|backend/awards.mjs, impact.mjs|tests/hosted-awards.test.mjs — live assessment checks, permissions, schedule freeze and rollback detection|
 |AWD-06|Pseudonymous ballots, holds and appeals|backend/award-view.mjs, awards.mjs|tests/hosted-awards.test.mjs and deployment.mjs — expiry, duplicate attempts, confidential receipts, velocity and independent adjudication|
 |AWD-07|Assigned jury, independent audit and certified publication|src/HostedAwards.tsx, research/tally.mjs, docs/HOSTED_AWARDS.md|tests/hosted-awards.test.mjs — recusals, quorum, tampering, two approvals and revocation. Live staging and load tests pending.|
+|WEB-14|Hosted evidence releases and profile withdrawal|backend/public.mjs, src/Portal.tsx, src/ResearchLibrary.tsx|tests/public-intelligence.test.mjs, tests/deployment.mjs|
+|DAT-14|Continental, regional and country dashboards with citations|src/PublicIntel.tsx, src/atlasData.ts|tests/deployment.mjs|
+|ASK-14|Five-language statistical and framework assistance, metered highlight selection|src/AgendaAnswers.tsx, backend/questions.mjs, research/briefing.mjs|tests/public-intelligence.test.mjs, tests/deployment.mjs. Live services pending|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -363,7 +366,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L352|Statistics correct units, periods, historical revisions, missing not zero, comparable/uncomparable indicators, per-capita calculations and no dou…|Planned|tests / record fixture results against stated expectations|
 |S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|In progress|tests / record fixture results against stated expectations|
 |S21-L354|Category-specific nomination/vote eligibility; duplicate and simultaneous votes, opening/closing time, invalid role, idempotency, rate limiting, …|Planned|tests / record fixture results against stated expectations|
-|S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|Planned|tests / record fixture results against stated expectations|
+|S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|In progress|tests/deployment.mjs, tests/browser.mjs. Verify device voices and staging permissions before launch.|
 |S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
 |S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
 |S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|Planned|tests / record fixture results against stated expectations|

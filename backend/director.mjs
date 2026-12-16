@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { release } from "./public.mjs";
+import { questionTick } from "./questions.mjs";
 import { surveyTick } from "./survey-worker.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 import {
@@ -129,11 +131,16 @@ export async function command(t, actor, x, now) {
     return;
   }
   validate(typeof x.id === "string" && /^[a-zA-Z0-9_-]{1,36}$/.test(x.id));
-  if (x.action === "evidence") return decide(t, actor, x);
+  if (x.action === "evidence") return decide(t, actor, x, now);
+  if (["publishSource", "withdrawSource"].includes(x.action))
+    return release(t, actor, x, now);
   if (x.action === "reconcile") {
     validate(admin && x.consent === true);
     const c = await t.get("charges", x.id),
-      j = (await t.get("jobs", x.id)) ?? (await t.get("surveys", x.id));
+      j =
+        (await t.get("jobs", x.id)) ??
+        (await t.get("surveys", x.id)) ??
+        (await t.get("questions", x.id));
     validate(
       c?.state === "Reserved" &&
         j &&
@@ -506,6 +513,7 @@ export function director(
       await heartbeat(next ? "Processing" : "Idle", next?.$id);
       if (next) await work(next.$id);
       await surveyTick(db, settings, send, clock);
+      await questionTick(db, settings, send, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;
@@ -590,7 +598,23 @@ export async function monitor(db, actor, now = Date.now()) {
       : [],
     reviewer ? db.list("leads", { state: ["Rejected", "Revoked"] }, 20) : [],
   ]);
+  const published = new Set(
+    reviewer
+      ? (await db.list("releases", { state: "Public" })).map((r) => r.$id)
+      : [],
+  );
+  const older = [...published].filter(
+    (id) => !approved.some((r) => r.$id === id),
+  );
+  for (let i = 0; i < older.length; i += 50) {
+    const ids = older.slice(i, i + 50);
+    approved.push(...(await db.list("leads", { $id: ids }, ids.length)));
+  }
+  const current = [];
+  for (let i = 0; i < approved.length; i += 50)
+    current.push(...(await active(db, approved.slice(i, i + 50))));
   const show = (r) => ({
+    publishedPublicly: published.has(r.$id),
     ...decode(r),
     id: r.$id,
     url: r.url,
@@ -605,7 +629,7 @@ export async function monitor(db, actor, now = Date.now()) {
     invalidEvidence: [...pending, ...approved, ...closed].filter(
       (r) => !intact(r),
     ).length,
-    institutions: profiles((await active(db, approved)).map(show)),
+    institutions: profiles(current.map(show)),
     paused: cfg.paused,
     paid: cfg.paid,
     agents,

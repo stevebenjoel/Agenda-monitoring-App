@@ -16,6 +16,9 @@ research/*
 !research/assessment.mjs
 !research/questionnaire.mjs
 !research/tally.mjs
+!research/briefing.mjs
+!research/briefing.d.mts
+!research/peers.mjs
 !data/
 data/*
 !data/members.mjs
