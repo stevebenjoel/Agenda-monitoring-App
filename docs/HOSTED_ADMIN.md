@@ -42,7 +42,7 @@ Export each required page as JSON and protect it as confidential audit data. Ret
 
 ## Staging and rollback
 
-1. Run `pnpm schema:plan`. Back up and verify restoration before following the [Coolify runbook](APPWRITE_COOLIFY.md) to apply and check schema v7. It adds accessChanges and sessionLocks and lookup indexes on events and profiles. Retain server-only permissions.
+1. Run `pnpm schema:plan`. Back up and verify restoration before following the [Coolify runbook](APPWRITE_COOLIFY.md) to apply and check schema v8. Phase 15 introduced accessChanges and sessionLocks and lookup indexes on events and profiles. Retain server-only permissions.
 2. Run `pnpm test`, `pnpm build`, `pnpm test:deployment` and `pnpm test:browser`. These use simulated services. Deploy the same revision of gateway and worker in isolated staging.
 3. Verify real two-factor sessions and server permissions for each role. Test simultaneous changes, forced sign-out, failed revocation and retry with disposable accounts. Check storage policy, worker outages, the audit export and mobile layout.
 4. Before rollback restrict traffic and resolve outstanding session locks. Older gateways do not enforce them. Verify affected Auth sessions are revoked, preserve audit tables and backups, and restore matched service revisions.

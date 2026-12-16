@@ -465,6 +465,44 @@ test("administration endpoints verify origin, identity and scope, audit denials 
   assert.equal(health.storage, false);
   assert.equal(health.recentDenials, 2);
 });
+test("inbox HTTP permissions and subscription changes stay bound to the signed-in account", async () => {
+  const { app, register, db } = fixture(),
+    http = server(c, app);
+  const u = await register("reader@example.test"),
+    other = await register("another@example.test");
+  const headers = { cookie: "__Host-agenda=" + u.email };
+  const view = () => send(http, "/api/inbox", null, headers);
+  assert.equal((await send(http, "/api/inbox")).status, 401);
+  assert.equal((await view()).status, 403);
+  u.emailVerification = true;
+  const subscribe = {
+    op: "subscribe",
+    version: 0,
+    cadence: "Weekly",
+    metric: "all",
+    place: "AFR",
+    watch: true,
+    mailAlerts: true,
+    mailReports: true,
+    consent: true,
+    account: other.$id,
+  };
+  assert.equal(
+    (await send(http, "/api/account", subscribe, headers)).status,
+    200,
+  );
+  assert.equal(await db.get("subscriptions", other.$id), undefined);
+  assert.equal(JSON.parse((await view()).data).subscription.cadence, "Weekly");
+  assert.equal(
+    (await send(http, "/api/account", subscribe, headers)).status,
+    422,
+  );
+  await app.account(u.email, { op: "removal", request: true });
+  const stopped = JSON.parse((await view()).data).subscription;
+  assert.equal(stopped.cadence, "Off");
+  assert.equal(stopped.mailAlerts, false);
+  assert.equal((await app.site(u.email)).me.updates, false);
+});
 test("production handler defaults offline, validates origin and limits requests, never returns session secrets in JSON", async () => {
   const offline = server(null);
   assert.equal((await send(offline, "/health")).status, 200);

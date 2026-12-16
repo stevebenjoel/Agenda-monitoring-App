@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { validId } from "./config.mjs";
+import { notify } from "./notifications.mjs";
 
 export const roles = {
   Member: [],
@@ -128,6 +129,18 @@ export async function changeAccess(db, users, actor, x) {
     await t.add("sessionLocks", id, { changeId: key });
     if (Object.keys(patch).length) await t.patch("profiles", id, patch);
     await event(t, account, change.action, id);
+    await notify(
+      t,
+      id,
+      key,
+      "Access",
+      "Account access updated",
+      change.action +
+        " · " +
+        change.result +
+        ". Review your account and contact the administrator if unexpected.",
+      "/account",
+    );
     return key;
   });
   // Auth operations cannot be part of the TablesDB transaction. Deny access until confirmed.
@@ -159,6 +172,9 @@ export async function operations(db) {
     pendingSources: ["leads", { state: "Pending" }],
     reserved: ["charges", { state: "Reserved" }],
     releases: ["releases", { state: "Public" }],
+    queuedMail: ["notifications", { state: "Queued" }],
+    failedMail: ["notifications", { state: "Failed" }],
+    uncertainMail: ["notifications", { state: "Unconfirmed" }],
   };
   const entries = await Promise.all(
     Object.entries(counts).map(async ([k, args]) => [

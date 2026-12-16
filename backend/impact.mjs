@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { notify } from "./notifications.mjs";
 import {
   criteria,
   check,
@@ -409,6 +410,16 @@ export async function impactAction(t, a, x, now = Date.now()) {
       note: text(x.note, 8, 400),
       reviewed: iso(now),
     });
+    await notify(
+      t,
+      r.actor,
+      x.id + "-" + state,
+      "Participation",
+      "Submission · " + state,
+      "An assessment contribution has been reviewed. Open participation to check the decision.",
+      "/participate",
+      now,
+    );
     action = state + " " + x.id;
   } else if (action === "issue" || action === "survey") {
     check(role(a, action === "issue" ? "review" : "research"));

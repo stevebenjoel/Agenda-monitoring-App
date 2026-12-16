@@ -41,7 +41,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v7 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v8 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -62,6 +62,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ADM-15|Hosted accounts, role enforcement, administrator safeguards and session recovery|backend/administration.mjs, service.mjs, src/Administration.tsx|tests/appwrite.test.mjs, tests/deployment.mjs|
 |OPS-15|Worker status, storage policy, queues, denial alerts and AI spending|src/Dashboard.tsx, backend/administration.mjs|tests/appwrite.test.mjs, tests/deployment.mjs|
 |AUD-15|Security events and linked access decisions|backend/administration.mjs, docs/HOSTED_ADMIN.md|tests/appwrite.test.mjs, tests/deployment.mjs. External retention pending|
+|NTF-16|Private alerts, scoped inbox, consent and subscription cancellation|backend/notifications.mjs, src/Inbox.tsx, backend/service.mjs|tests/notifications.test.mjs, tests/appwrite.test.mjs, tests/deployment.mjs|
+|EML-16|Opt-in email, recipient checks, replay controls and delivery audit|backend/notifications.mjs, backend/worker.mjs, docs/HOSTED_NOTIFICATIONS.md|tests/notifications.test.mjs. Provider and live delivery validation pending|
+|RPT-16|Scheduled statistical reports and evidence watches|backend/notifications.mjs, research/briefing.mjs|tests/notifications.test.mjs, tests/deployment.mjs|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage

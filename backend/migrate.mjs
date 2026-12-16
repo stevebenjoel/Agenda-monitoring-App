@@ -114,13 +114,13 @@ export async function migrate(
 if (import.meta.main) {
   const mode = process.argv[2] || "plan";
   if (mode === "plan") {
-    console.log(JSON.stringify({ version: 7, tables, bucket }, null, 2));
+    console.log(JSON.stringify({ version: 8, tables, bucket }, null, 2));
   } else {
     try {
       assert(["check", "apply"].includes(mode), "unknown mode");
       const c = config(process.env, true);
       await migrate(connect(c), c, mode === "apply");
-      console.log("Schema v7 verified.");
+      console.log("Schema v8 verified.");
     } catch (e) {
       console.error(
         e.message?.startsWith("Schema mismatch:") ||

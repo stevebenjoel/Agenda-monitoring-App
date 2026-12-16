@@ -448,7 +448,9 @@ function Intelligence({ records }: Props) {
     years.find((y) => y === Number(params.get("year"))) ?? years.at(-1)!,
   );
   const [area, scope] = useState(
-    countries.find((c) => c.code === params.get("country"))?.code ?? "AFR",
+    countries.find((c) => c.code === params.get("country"))?.code ??
+      regions.find((r) => r === params.get("country")) ??
+      "AFR",
   );
   const m = metrics[index],
     base = Math.max(years[0], year - 5);

@@ -42,6 +42,7 @@ const Dashboard = lazy(() => import("./Dashboard"));
 const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
 const PublicIntel = lazy(() => import("./PublicIntel"));
+const Inbox = lazy(() => import("./Inbox"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
 const legacy =
@@ -85,6 +86,7 @@ export type Member = {
   removal: boolean;
 };
 export type Me = Member & {
+  unread?: number;
   verified?: boolean;
   mfa?: boolean;
   permissions: string[];
@@ -883,6 +885,9 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
         </p>
         {site.backend && u.verified && (
           <p>
+            <a className="plain" href="/account/notifications">
+              Notifications &amp; subscriptions · {u.unread ?? 0} unread
+            </a>{" "}
             <a href="/participate">
               Share project evidence or answer a questionnaire →
             </a>
@@ -936,10 +941,16 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
               ))}
             </select>
           </label>
-          <label>
-            <input name="updates" type="checkbox" defaultChecked={u.updates} />
-            Research updates when email becomes available
-          </label>
+          {!site.backend && (
+            <label>
+              <input
+                name="updates"
+                type="checkbox"
+                defaultChecked={u.updates}
+              />
+              Research updates when email becomes available
+            </label>
+          )}
         </Form>
         <details>
           <summary>Change password</summary>
@@ -1053,7 +1064,7 @@ const topics: Record<string, [string, string, string]> = {
   ],
   privacy: [
     "Privacy and access",
-    "In the local sandbox, test accounts and profile requests stay on this computer. In Appwrite mode, the configured Appwrite project processes account data, email verification, sessions, preferences and private supporting files. The sign-in cookie lasts up to eight hours.",
+    "In the local sandbox, test accounts and profile requests stay on this computer. In Appwrite mode, the configured Appwrite project processes account data, email verification, sessions, preferences and private supporting files. The sign-in cookie lasts up to eight hours. Your private inbox stores updates and scheduled reports. Optional emails share your verified address and reminders or selected reports with the configured email provider. Manage consent in Notifications.",
     "Authorized reviewers can read submissions. Approved descriptions appear in the public directory. Keep sensitive information out of submissions. Ask keeps question text in this tab. Optional AI requests save the selected places, indicators, language and years with your account and send statistical data to the model provider. You can request deletion from your account.",
   ],
   participate: [
@@ -1116,7 +1127,9 @@ function Portal() {
             : section === "institution"
               ? "Institution dashboard"
               : section === "account"
-                ? "My account"
+                ? slug === "notifications"
+                  ? "Notifications"
+                  : "My account"
                 : section === "institutions"
                   ? slug
                     ? item?.name
@@ -1315,6 +1328,13 @@ function Portal() {
     );
   else if (me && section === "institution")
     content = <Representation me={me} run={run} list={list} />;
+  else if (
+    me &&
+    path === "/account/notifications" &&
+    site.backend &&
+    me.verified
+  )
+    content = <Inbox run={run} revision={revision} me={me} />;
   else if (me && ["account", "register", "login"].includes(section))
     content = <Account me={me} site={site} run={run} />;
   else if (
@@ -1442,6 +1462,14 @@ function Portal() {
           <a className="signin" href={me ? "/account" : "/login"}>
             <UserRound size={17} />
             {me ? "My account" : "Sign in"}
+            {!!me?.unread && (
+              <span
+                className="inboxBadge"
+                aria-label={me.unread + " unread notifications"}
+              >
+                {me.unread > 99 ? "99+" : me.unread}
+              </span>
+            )}
           </a>
           <button
             className="hamb"

@@ -8,6 +8,7 @@ import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import { publicRecords } from "./public.mjs";
+import { inbox, preference, notify } from "./notifications.mjs";
 import { available, enqueueQuestion, answer } from "./questions.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 
@@ -155,6 +156,9 @@ export function service(
     data.assistance = verified && (await available(db));
     data.me = {
       ...view(p),
+      unread: verified
+        ? await db.count("notifications", { account, unread: true })
+        : 0,
       email: user.email,
       locale: p.locale,
       country: p.country === "-" ? "" : p.country,
@@ -457,6 +461,22 @@ export function service(
       return {};
     }
     check(actor.verified, 403, "Verify your email first.");
+    if (["readNotice", "subscribe", "unsubscribe"].includes(op)) {
+      try {
+        return await db.transaction(async (t) => {
+          const profile = await t.get("profiles", account);
+          check(
+            profile &&
+              !profile.disabled &&
+              !(await t.get("sessionLocks", account)),
+          );
+          return preference(t, { ...actor, profile }, x);
+        });
+      } catch (e) {
+        if (e.notice) throw new Failure(422, e.message);
+        throw e;
+      }
+    }
     if (op === "ask") {
       try {
         return await db.transaction((t) => enqueueQuestion(t, actor, x));
@@ -532,9 +552,10 @@ export function service(
           name: text(x.name, 2, 60),
           locale: x.locale,
           country: x.country || "-",
-          updates: x.updates === true,
         });
       } else if (op === "removal") {
+        if (x.request === true)
+          await preference(t, actor, { op: "unsubscribe" });
         await t.patch("profiles", account, { removal: x.request === true });
       } else if (op === "save") {
         check(
@@ -597,6 +618,15 @@ export function service(
             });
         }
         action = r.kind + " " + state;
+        await notify(
+          t,
+          r.account,
+          id + "-" + state,
+          "Profile",
+          r.kind + " · " + state,
+          "Your institutional request has been updated. Sign in to review the decision.",
+          "/account",
+        );
         subject = id;
       } else if (op === "create") {
         check(
@@ -688,6 +718,16 @@ export function service(
   }
   return {
     site,
+    async inbox(secret, after) {
+      const actor = await identity(secret);
+      check(actor.verified);
+      try {
+        return await inbox(db, actor, after);
+      } catch (e) {
+        if (e.notice) throw new Failure(422, e.message);
+        throw e;
+      }
+    },
     async dashboard(secret) {
       return guarded(secret, "Dashboard", () => dashboard(secret));
     },

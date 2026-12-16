@@ -160,6 +160,8 @@ export function server(
       }
       if (req.method === "GET") {
         if (path === "/api/site") return respond(200, await app.site(secret));
+        if (/^\/api\/inbox(?:\/[\w.-]+)?$/.test(path))
+          return respond(200, await app.inbox(secret, path.split("/")[3]));
         if (/^\/api\/ask\/[\w-]+$/.test(path))
           return respond(200, await app.question(secret, path.split("/")[3]));
         if (/^\/api\/awards(?:\/[\w.-]+)?$/.test(path))

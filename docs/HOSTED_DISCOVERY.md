@@ -4,7 +4,7 @@
 
 No network settings are needed for development. Use `pnpm test`, `pnpm build` and `pnpm test:deployment`. The deployment test uses a fictional JSON catalogue and an in-memory repository. The [worker runbook](HOSTED_RESEARCH.md) describes the runtime, keys, scheduling, monitoring and billing controls.
 
-Apply and verify schema v7 in isolated staging before deploying the new gateway and worker together. It adds private leads and briefs tables. Existing missions without an edition retain their original checkpoints. Run a new mission to generate a report. The reports table remains reserved for file-backed publications.
+Apply and verify schema v8 in isolated staging before deploying the new gateway and worker together. It adds private leads and briefs tables. Existing missions without an edition retain their original checkpoints. Run a new mission to generate a report. The reports table remains reserved for file-backed publications.
 
 ## Catalogue adapter
 

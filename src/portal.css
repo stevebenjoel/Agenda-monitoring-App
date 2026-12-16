@@ -1,3 +1,10 @@
+.portal .inboxBadge {
+  background: #f8df93;
+  color: #123d34;
+  border-radius: 20px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
 .portal {
   min-height: 100vh;
   background: #f8f9f5;

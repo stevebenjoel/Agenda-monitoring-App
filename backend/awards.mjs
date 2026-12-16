@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { notify } from "./notifications.mjs";
 import { check, digest, text } from "../research/assessment.mjs";
 import { tally } from "../research/tally.mjs";
 import { countries } from "../research/connectors.mjs";
@@ -439,6 +440,16 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
     const meta = await t.get("awardEntries", e.id);
     const patch = { reviewer: actor, note: text(x.note, 8, 400) };
     await t.patch("nominations", e.id, { state: x.decision });
+    await notify(
+      t,
+      meta.actor,
+      e.id + "-" + x.decision,
+      "Awards",
+      "Nomination update",
+      "Your nomination has a new review decision. Check the awards desk for its current status.",
+      "/awards",
+      now,
+    );
     const signature = seal(
       secret,
       { roundId: r.id, assessment: e.card.id, state: x.decision },

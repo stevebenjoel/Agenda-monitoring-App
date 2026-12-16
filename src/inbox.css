@@ -1,0 +1,85 @@
+.portal .inboxGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.portal .inboxGrid .buttons {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.portal .inboxGrid h2 {
+  margin: 0;
+}
+.portal .inboxGrid label {
+  display: block;
+  margin: 16px 0;
+}
+.portal .inboxMode {
+  background: #e8f4ec;
+  color: #155347;
+  border-radius: 9px;
+  padding: 12px 16px;
+}
+.portal .inboxGrid .inboxMessage {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.portal .noticeSummary {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  color: #114638;
+  background: none;
+  padding: 10px 0;
+  border: none;
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
+}
+.portal .noticeSummary small {
+  display: block;
+  margin-top: 6px;
+}
+.portal .newNotice {
+  white-space: nowrap;
+  margin-left: auto;
+  background: #faebbd;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.portal .noticeBody {
+  font-size: 15px;
+  padding: 16px;
+  background: #f7faf7;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+.portal .noticeBody .reportHeading {
+  font:
+    600 20px Georgia,
+    serif;
+  margin-bottom: 10px;
+}
+.portal .noticeBody details {
+  padding: 6px 0;
+  font-size: 13px;
+}
+.portal .noticeBody .buttons {
+  margin-top: 15px;
+}
+@media (max-width: 820px) {
+  .portal .inboxGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal .inboxGrid .portalCard {
+    padding: 17px;
+  }
+}

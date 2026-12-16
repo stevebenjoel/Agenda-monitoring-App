@@ -1,9 +1,42 @@
-// v7 is additive. Positive integers specify bounded strings.
+// v8 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  subscriptions: [
+    {
+      version: num,
+      place: 40,
+      metric: 32,
+      cadence: 16,
+      watch: flag,
+      mailReports: flag,
+      mailAlerts: flag,
+      changed: 24,
+      reportSince: 24,
+      checked: 24,
+      nextReport: 24,
+      wake: 24,
+    },
+    ["wake"],
+  ],
+  notifications: [
+    {
+      account: id,
+      kind: 20,
+      title: 160,
+      body: 6000,
+      link: 180,
+      at: 24,
+      unread: flag,
+      state: 20,
+      wake: 24,
+      attempts: num,
+      version: num,
+    },
+    ["account", "account,unread", "wake", "state"],
+  ],
   sessionLocks: [{ changeId: id }, []],
   accessChanges: [
     {

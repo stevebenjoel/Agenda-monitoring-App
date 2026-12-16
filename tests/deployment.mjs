@@ -10,6 +10,12 @@ import { awardsLab, secret, judge } from "./awards-fixture.mjs";
 import { awardView } from "../backend/award-view.mjs";
 import { publicRecords } from "../backend/public.mjs";
 import {
+  inbox,
+  preference,
+  notificationTick,
+} from "../backend/notifications.mjs";
+const notices = fixture();
+import {
   roles,
   operations,
   changeAccess,
@@ -109,6 +115,8 @@ try {
         new URL(req.url()).pathname.split("/")[3],
         lab.clock(),
       );
+    else if (req.url().endsWith("/inbox"))
+      json = await inbox(notices.db, actor);
     else if (req.url().endsWith("/site")) json = site;
     else if (req.url().includes("/api/admin/"))
       json = await adminPage(
@@ -140,6 +148,12 @@ try {
       };
     else {
       const x = req.postDataJSON();
+      if (["subscribe", "unsubscribe", "readNotice"].includes(x.op)) {
+        await notices.db.transaction((t) =>
+          preference(t, actor, x, notices.clock()),
+        );
+        site.me.unread = (await inbox(notices.db, actor)).unread;
+      }
       if (x.op === "role")
         await changeAccess(
           lab.db,
@@ -195,6 +209,37 @@ try {
   await page.getByLabel("Email code").fill("123456");
   await page.getByText("Confirm code").click();
   await page.getByText("Two-step sign-in enabled").waitFor();
+  await notices.db.add("profiles", "member", {
+    locale: "English",
+    disabled: false,
+    updates: false,
+    removal: false,
+  });
+  await page.getByText(/Notifications & subscriptions/).click();
+  await page.getByLabel("Geography").selectOption("NGA");
+  await page.getByLabel("Report schedule").selectOption("Daily");
+  await page.getByLabel("Email scheduled reports").check();
+  await page.getByLabel(/I agree to receive/).check();
+  await page.getByText("Save subscriptions").click();
+  await page.getByText(/Next report/).waitFor();
+  notices.advance(8 * 3600000);
+  await notificationTick(notices.db, null, notices.clock);
+  await page.getByText("Refresh inbox").click();
+  await page.getByText(/Daily intelligence report/).click();
+  await page.locator(".noticeBody").getByText(/62.5%/).first().waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: ".local/inbox.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.getByText("Mark as read").click();
+  await page.getByText("Inbox · 0 unread").waitFor();
+  await page.getByText("Unsubscribe from all updates").click();
+  await page.getByText("No scheduled reports").waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(base + "/institutions/riverlight-networks");
   await page
     .getByLabel("Describe your fictional affiliation")

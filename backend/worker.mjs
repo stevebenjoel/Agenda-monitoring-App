@@ -5,6 +5,7 @@ import { connect, repository } from "./sdk.mjs";
 import { limits } from "./spending.mjs";
 import { director } from "./director.mjs";
 import { catalogueOrigin } from "./discovery.mjs";
+import { emailChannel } from "./notifications.mjs";
 export function hosted(env, make = connect) {
   const c = config(env, false, true);
   if (!c) return null;
@@ -13,7 +14,9 @@ export function hosted(env, make = connect) {
     ...(env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
     ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
   ];
-  return director(repository(make(c).db, c.databaseId), {
+  const sdk = make(c);
+  return director(repository(sdk.db, c.databaseId), {
+    email: emailChannel(env, sdk),
     settings,
     catalogue: catalogueOrigin(env),
     providers,

@@ -8,6 +8,9 @@ export type Operations = {
   at: string;
   storage: boolean;
   recentDenials: number;
+  queuedMail: number;
+  failedMail: number;
+  uncertainMail: number;
   accounts: number;
   suspended: number;
   locked: number;
@@ -90,6 +93,8 @@ export function Health({ o, d }: { o: Operations; d: Monitor }) {
     d.invalidEvidence > 0 && "Evidence integrity requires review.",
     o.recentDenials >= 10 &&
       "Frequent access denials. Review recent security events.",
+    o.failedMail + o.uncertainMail > 0 &&
+      "Check unresolved email submissions in Appwrite Messaging before any manual follow-up.",
     d.counts.failed + d.counts.expired > 0 &&
       "Review failed or expired jobs in Research Director.",
   ].filter(Boolean);
@@ -148,6 +153,20 @@ export function Health({ o, d }: { o: Operations; d: Monitor }) {
         <div className="portalCard">
           <span>Pending session resets</span>
           <strong>{o.locked}</strong>
+        </div>
+      </div>
+      <div className="cards">
+        <div className="portalCard">
+          <span>Queued emails</span>
+          <strong>{o.queuedMail}</strong>
+        </div>
+        <div className="portalCard">
+          <span>Submission failures</span>
+          <strong>{o.failedMail}</strong>
+        </div>
+        <div className="portalCard">
+          <span>Unconfirmed submissions</span>
+          <strong>{o.uncertainMail}</strong>
         </div>
       </div>
       <div className="columns">

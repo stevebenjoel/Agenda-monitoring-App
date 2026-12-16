@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
 import { questionTick } from "./questions.mjs";
 import { surveyTick } from "./survey-worker.mjs";
@@ -104,6 +105,21 @@ async function transition(t, j, patch, actor, action) {
   await t.patch("jobs", j.$id, { ...patch, version: j.version + 1 });
   if (patch.state && patch.state !== j.state)
     await t.patch("missions", j.$id, { state: patch.state });
+  if (
+    patch.state !== j.state &&
+    ["Failed", "Blocked", "Expired", "Review required", "Reviewed"].includes(
+      patch.state,
+    )
+  )
+    await notify(
+      t,
+      j.actor,
+      j.$id + "-" + j.version,
+      "Research",
+      "Research · " + patch.state,
+      "A research mission has changed status. Review its current record in Research Director.",
+      "/admin",
+    );
 }
 async function scheduleChange(t, row, patch, actor, action) {
   await t.add("events", key("schedule", row.$id, row.version), {
@@ -321,6 +337,7 @@ export function director(
   {
     clock = Date.now,
     settings = null,
+    email = null,
     providers = [],
     catalogue = null,
     send = fetch,
@@ -340,6 +357,7 @@ export function director(
       errors: failures,
       limits: JSON.stringify({
         policy: policy ?? null,
+        email: !!email,
         providers: catalogue ? [...providers, "Catalogue"] : providers,
       }),
     };
@@ -514,6 +532,7 @@ export function director(
       if (next) await work(next.$id);
       await surveyTick(db, settings, send, clock);
       await questionTick(db, settings, send, clock);
+      await notificationTick(db, email, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;
