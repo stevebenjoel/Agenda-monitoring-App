@@ -25,6 +25,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |GEO-01|55 AU members, five regions and offline map|data/members.mjs, data/build-atlas.mjs, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — membership, geometry, no API and map navigation|
 |GEO-02|Country profiles, indicator series, regional comparison and CSV|src/atlasData.ts, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — coverage, dashboard, selections and export|
 |GEO-03|Scenario gaps and missing observations|src/atlasData.ts, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — paired differences, shortfall and missing data|
+|PUB-01|Snapshot drafts, review, withdrawal, CSV and print|research/editorial.mjs, src/Studio.tsx|tests/editorial.test.mjs and tests/browser.mjs — monthly idempotency, notes and print layout|
+|PUB-02|Five-language questions, evidence and history|research/briefing.mjs, research/peers.mjs|tests/editorial.test.mjs — locale parity, peer selection, refusal, feedback and deletion|
+|PUB-03|Model-selected summaries with test doubles|research/editorial.mjs|tests/editorial.test.mjs — invented IDs, fallback and shared allowance|
+|PUB-04|Local speech and readable fallback|src/ReadAloud.tsx|tests/browser.mjs — native voice enumeration and simulated playback controls|
 
 ## Specification coverage
 
@@ -217,9 +221,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S14-L243|Auto-generate source-grounded publications from approved dataset snapshots: daily development intelligence digest; weekly sector brief; monthly c…|Planned|publishing / check citations, access controls and accessible exports|
-|S14-L245|Ask Agenda 2063 AI: conversational assistant grounded in the user's authorized approved evidence database; multilingual chat, conversation histor…|Planned|publishing / check citations, access controls and accessible exports|
-|S14-L247|Include Read Aloud / text-to-speech on every AI message and report, plus optional listen-to-entire-conversation. Player supports play/pause/resum…|Planned|publishing / check citations, access controls and accessible exports|
+|S14-L243|Auto-generate source-grounded publications from approved dataset snapshots: daily development intelligence digest; weekly sector brief; monthly c…|In progress|publishing / check citations, access controls and accessible exports|
+|S14-L245|Ask Agenda 2063 AI: conversational assistant grounded in the user's authorized approved evidence database; multilingual chat, conversation histor…|In progress|publishing / check citations, access controls and accessible exports|
+|S14-L247|Include Read Aloud / text-to-speech on every AI message and report, plus optional listen-to-entire-conversation. Player supports play/pause/resum…|In progress|publishing / check citations, access controls and accessible exports|
 
 ## 15. Screen-by-screen frontend specification
 
@@ -238,9 +242,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L262|/intelligence — verified intelligence feed, filters, source/original and development stage.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L263|/evidence/[id] — claim/evidence detail, status, source links, corrections.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L264|/research, /research/[id] — public approved mission outputs, questions, methodology and evidence; do not reveal private prompts/PII.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L265|/reports, /reports/[slug] — publications, citations, translation, listen/read/export.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L265|/reports, /reports/[slug] — publications, citations, translation, listen/read/export.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L266|/opportunities — development gap intelligence, uncertainty and relevant evidence.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L267|/ask — AI conversational research assistant with sources and TTS controls.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L267|/ask — AI conversational research assistant with sources and TTS controls.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L268|/participate — submit evidence, citizen survey, feedback, nomination and eligibility.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L269|/awards, /awards/[cycle], /awards/[cycle]/[category] — categories/candidate cards, criteria, schedule and ballot with secure submit/receipt; resu…|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L270|/verify-award/[ref] — certificate verification and status.|Planned|web / exercise listed journeys on mobile and desktop by role|

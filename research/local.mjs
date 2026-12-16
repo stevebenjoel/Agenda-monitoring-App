@@ -53,6 +53,10 @@ export function middleware(store, port) {
         if (body.length > 4096) return reply(413, {});
       }
       const data = JSON.parse(body);
+      if (req.url === "/api/reports")
+        return reply(200, await store.editorial.request(data));
+      if (req.url === "/api/ask")
+        return reply(200, await store.editorial.chat(data));
       if (req.url === "/api/intelligence") {
         store.intelligence.command(data);
         return reply(200, {});

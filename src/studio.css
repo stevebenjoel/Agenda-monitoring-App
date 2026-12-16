@@ -1,0 +1,352 @@
+.studio {
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.studiohead,
+.studiohead label,
+.studiohead small,
+.utilities,
+.playbar,
+.pubhead,
+.copy a,
+.prompts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studiohead,
+.pubhead {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.studiohead {
+  padding: 12px 18px;
+  border: 1px solid #dce6e0;
+  border-radius: 12px;
+  background: #edf5f0;
+}
+.studiohead label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.studio select,
+.studio input[type="search"] {
+  background: white;
+  color: #173b30;
+  border: 1px solid #cfded5;
+  padding: 10px;
+  max-width: 100%;
+}
+.reportdesk {
+  display: grid;
+  grid-template-columns: minmax(230px, 27%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.studio .composer {
+  padding: 19px;
+}
+.composer label {
+  display: block;
+  margin: 15px 0 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.composer input,
+.composer select,
+.composer .primary {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+}
+.composer .primary {
+  display: flex;
+  margin-top: 16px;
+}
+.ask .composer .primary {
+  margin-top: 0;
+}
+.composer .pair {
+  gap: 8px;
+}
+.archive {
+  max-height: 410px;
+  overflow: auto;
+  margin-top: 10px;
+}
+.archive button {
+  display: block;
+  width: 100%;
+  padding: 12px 9px;
+  line-height: 1.45;
+  font-size: 13px;
+  font-weight: 600;
+}
+.archive small {
+  margin-top: 6px;
+}
+.archive [aria-pressed="true"],
+.utilities [aria-pressed="true"] {
+  background: #e4f2e9;
+  color: #13583e;
+}
+.studio .paper,
+.studio .dialogue {
+  padding: clamp(18px, 3vw, 42px);
+}
+.pubhead {
+  color: #12583e;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  border-bottom: 2px solid #bb913e;
+  padding-bottom: 14px;
+  font-weight: 700;
+}
+.pubhead strong {
+  letter-spacing: 0.3px;
+  background: #f9f2dd;
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #72541a;
+}
+.utilities {
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.utilities button {
+  margin: 0;
+}
+.utilities svg,
+.playbar svg {
+  width: 16px;
+  height: 16px;
+}
+.playbar button {
+  padding: 7px;
+  background: #e6f3ec;
+}
+.playbar select {
+  max-width: 170px;
+  font-size: 12px;
+  padding: 6px;
+}
+.reader {
+  max-width: 100%;
+}
+.reader mark {
+  background: #fff3c8;
+  display: block;
+  padding: 8px;
+  margin: 6px 0;
+}
+.copy h2,
+.welcome h2 {
+  font:
+    normal clamp(24px, 2.2vw, 36px)/1.2 Georgia,
+    serif;
+  color: #143f32;
+}
+.copy .lead {
+  background: #eef6f0;
+  border-inline-start: 3px solid #267a5c;
+  padding: 16px;
+  font-size: 15px;
+  color: #20483c;
+}
+.finding {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+  break-inside: avoid;
+}
+.finding h3 {
+  color: #104c38;
+  font-size: 17px;
+}
+.finding sup {
+  color: #946520;
+  font-size: 11px;
+}
+.finding p {
+  margin: 5px 0;
+}
+.finding .columns {
+  height: 158px;
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #becfc6;
+  padding-top: 25px;
+  margin: 15px 0 36px;
+  align-items: end;
+}
+.columns > div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  position: relative;
+  flex: 1;
+  align-items: center;
+}
+.columns > div > div {
+  flex-shrink: 0;
+  background: #4b927a;
+  width: 80%;
+  max-width: 78px;
+  border-radius: 4px 4px 0 0;
+}
+.columns > div:last-child > div {
+  background: #0b5941;
+}
+.columns b,
+.columns small {
+  font-size: 11px;
+}
+.columns small {
+  position: absolute;
+  top: 102%;
+}
+.copy a {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 13px 0 6px;
+}
+.copy .method {
+  font-size: 13px;
+}
+.welcome {
+  text-align: center;
+  padding: 32px 5% 12px;
+}
+.welcome > svg {
+  width: 50px;
+  height: 50px;
+  padding: 12px;
+  color: #0d694c;
+  background: #e2f2eb;
+  border-radius: 14px;
+  margin: 0 auto 15px;
+}
+.prompts button {
+  padding: 12px;
+  border: 1px solid #dae6de;
+  color: #24543e;
+  font-size: 13px;
+  text-align: start;
+}
+.dialogue textarea {
+  min-height: 100px;
+  margin: 18px 0 12px;
+}
+.dialogue form button {
+  margin: 0;
+}
+.question {
+  background: #0d563f;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 15px 15px 2px 15px;
+  width: fit-content;
+  max-width: 90%;
+  margin: 16px 0 18px auto;
+  white-space: pre-wrap;
+}
+.turn {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  scroll-margin-top: 15px;
+}
+.turn h2 {
+  font:
+    600 18px/1.4 "Segoe UI",
+    sans-serif;
+  letter-spacing: 0;
+  margin-top: 12px;
+}
+.studio [role="alert"] {
+  color: #913411;
+}
+@media (max-width: 1100px) {
+  .columns b,
+  .columns small {
+    font-size: 9px;
+  }
+  .finding .columns {
+    gap: 2px;
+  }
+}
+@media (max-width: 760px) {
+  .reportdesk {
+    grid-template-columns: 1fr;
+  }
+  .archive {
+    max-height: 140px;
+  }
+  .studiohead {
+    padding: 10px;
+  }
+  .finding .columns {
+    height: 120px;
+  }
+  .columns b {
+    font-size: 8px;
+  }
+  .dialogue .bar {
+    gap: 8px;
+  }
+  .studio .paper,
+  .studio .dialogue {
+    padding: 15px;
+  }
+  .columns small {
+    font-size: 8px;
+  }
+  .studiohead label {
+    font-size: 12px;
+  }
+  .studiohead select {
+    padding: 7px;
+  }
+  .composer .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media print {
+  body:has(.paper) {
+    background: white;
+  }
+  body:has(.paper)
+    :is(
+      aside,
+      header,
+      article > .bar,
+      .composer,
+      .studiohead,
+      .utilities,
+      form
+    ) {
+    display: none !important;
+  }
+  body:has(.paper) main {
+    margin: 0;
+  }
+  .studio,
+  .reportdesk,
+  .studio .paper,
+  body:has(.paper) article {
+    display: block;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+  }
+  .columns > div > div {
+    print-color-adjust: exact;
+  }
+  .copy a::after {
+    content: attr(href);
+    font-size: 9px;
+  }
+}

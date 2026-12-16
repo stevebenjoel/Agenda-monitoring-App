@@ -149,6 +149,95 @@ try {
   await page.locator(".atlas .continent").waitFor();
   assert.equal(await page.locator("[data-country]").count(), 55);
   assert.equal(await page.locator(".overlay").count(), 0);
+  await page.unroute("**/api/state");
+  await page.goto("http://127.0.0.1:5198/?voice#reports");
+  await page.getByText("Read aloud", { exact: true }).click();
+  console.log(
+    "Native local voices",
+    await page.evaluate(() =>
+      window.speechSynthesis
+        ?.getVoices()
+        .filter((v) => v.localService)
+        .map((v) => v.lang),
+    ),
+  );
+  await page.getByLabel("Stop speech").click();
+  await page.addInitScript(() => {
+    window.spoken = [];
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: class {
+        constructor(text) {
+          this.text = text;
+        }
+      },
+    });
+    const synth = new EventTarget();
+    Object.assign(synth, {
+      getVoices: () => [
+        { lang: "en-GB", voiceURI: "test", name: "Test", localService: true },
+        { lang: "ar", voiceURI: "remote", name: "Remote", localService: false },
+      ],
+      speak: (u) => window.spoken.push(u.text),
+      cancel() {},
+      resume() {},
+      pause() {},
+    });
+    Object.defineProperty(window, "speechSynthesis", { value: synth });
+  });
+  await page.goto("http://127.0.0.1:5198/?studio#reports");
+  await page.getByText("Generate report").waitFor();
+  await page
+    .getByLabel("Coverage", { exact: false })
+    .first()
+    .selectOption("NGA");
+  await page.getByText("Generate report").click();
+  await page.locator(".paper h2").filter({ hasText: "Nigeria" }).waitFor();
+  await page.getByText("Read aloud", { exact: true }).click();
+  await page.getByLabel("Pause speech").click();
+  await page.getByLabel("Resume speech").click();
+  await page.getByLabel("Next sentence").click();
+  await page.getByLabel("Speech speed").selectOption("1.5");
+  await page.getByLabel("Stop speech").click();
+  assert.equal(await page.evaluate(() => window.spoken.length), 3);
+  await page.getByLabel("Response language").selectOption("ar");
+  await page.locator(".paper .copy[dir=rtl]").waitFor();
+  await page.getByText("Read aloud", { exact: true }).click();
+  await page.getByText(/No local voice/).waitFor();
+  assert.equal(await page.evaluate(() => window.spoken.length), 3);
+  await page.getByLabel("Stop speech").click();
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.screenshot({ path: ".local/reports-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.getByLabel("Response language").selectOption("en");
+  await page.locator(".paper .copy[lang=en]").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/reports.png" });
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.locator(".composer").isVisible(), false);
+  assert.ok((await page.pdf({ format: "A4" })).length > 5000);
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "Ask Agenda 2063 AI" }).click();
+  await page
+    .getByLabel("Research question")
+    .fill("Electricity in Nigeria in 2024");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByText(/reached 62.5%/).waitFor();
+  await page.getByLabel("Research question").fill("And Ghana?");
+  await page.getByLabel("Research question").press("Enter");
+  await page
+    .locator(".turn")
+    .nth(1)
+    .getByText(/Ghana · Electricity/)
+    .first()
+    .waitFor();
+  await page.getByLabel("helpful").last().click();
+  await page.locator("[aria-label=helpful][aria-pressed=true]").waitFor();
+  await page.getByText("New conversation").click();
+  await page.getByLabel("Search chats").fill("Ghana");
+  await page.locator(".archive button").first().click();
+  assert.equal(await page.locator(".turn").count(), 2);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/ask.png" });
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

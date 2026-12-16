@@ -2,8 +2,16 @@ import { createRoot } from "react-dom/client";
 import { IntelligenceView, type Intelligence } from "./Intelligence";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 const Atlas = lazy(() => import("./Atlas"));
+const Studio = lazy(() => import("./Studio"));
+const routes = ["#atlas", "#reports", "#ask"];
+function routePage() {
+  const index = routes.indexOf(location.hash);
+  return index < 0 ? 0 : index + 11;
+}
 import {
   Activity,
+  Newspaper,
+  MessagesSquare,
   Globe2,
   Radio,
   Building2,
@@ -136,6 +144,8 @@ const pages = [
   "Institutions",
   "Knowledge graph",
   "Africa atlas",
+  "Intelligence reports",
+  "Ask Agenda 2063 AI",
 ];
 const icons = [
   LayoutDashboard,
@@ -150,6 +160,8 @@ const icons = [
   Building2,
   Network,
   Globe2,
+  Newspaper,
+  MessagesSquare,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -265,7 +277,7 @@ function EvidenceRow({ r }: { r: Evidence }) {
 function App() {
   const [data, set] = useState<State>(),
     [error, fail] = useState(false),
-    [page, go] = useState(location.hash === "#atlas" ? 11 : 0),
+    [page, go] = useState(routePage),
     [menu, toggle] = useState(false);
   const [selected, select] = useState(""),
     [search, query] = useState(""),
@@ -291,7 +303,7 @@ function App() {
   }
   useEffect(() => {
     refresh();
-    const route = () => go(location.hash === "#atlas" ? 11 : 0);
+    const route = () => go(routePage());
     window.addEventListener("hashchange", route);
     const timer = setInterval(refresh, 3000);
     return () => {
@@ -307,11 +319,11 @@ function App() {
     .sort((a, b) => b.at - a.at);
   const records = missions.flatMap((m) => m.records.map((r) => ({ m, r })));
   function navigate(n: number) {
-    if (n === 11 || location.hash === "#atlas")
+    if (n >= 11 || routes.includes(location.hash))
       history.replaceState(
         null,
         "",
-        location.pathname + location.search + (n === 11 ? "#atlas" : ""),
+        location.pathname + location.search + (routes[n - 11] ?? ""),
       );
     go(n);
     toggle(false);
@@ -408,7 +420,7 @@ function App() {
           </div>
         </div>
         <nav>
-          {[0, 11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
+          {[0, 11, 12, 13, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
             const p = pages[i];
             const Icon = icons[i];
             return (
@@ -490,12 +502,24 @@ function App() {
             <p>Opening workspace…</p>
           ) : (
             <>
-              <p className="notice">
-                <ShieldCheck size={16} />
-                Synthetic project evidence ·{" "}
-                {data.model ? "Local model enabled" : "Offline classifier"} ·
-                Paid AI disabled
-              </p>
+              {page >= 12 ? (
+                <Suspense fallback={<p>Loading research tools…</p>}>
+                  <Studio
+                    api={api}
+                    page={page}
+                    model={data.model}
+                    remaining={data.remaining}
+                    refresh={refresh}
+                  />
+                </Suspense>
+              ) : (
+                <p className="notice">
+                  <ShieldCheck size={16} />
+                  Synthetic project evidence ·{" "}
+                  {data.model ? "Local model enabled" : "Offline classifier"} ·
+                  Paid AI disabled
+                </p>
+              )}
               {page === 0 && (
                 <div className="stats">
                   {[

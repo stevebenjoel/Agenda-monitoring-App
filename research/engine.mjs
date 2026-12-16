@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { editorialService } from "./editorial.mjs";
 import { discoveryService } from "./discovery.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { retrieve, topics } from "./catalog.mjs";
@@ -206,9 +207,12 @@ export function openStore(
     return m;
   }
   function quota(list, day) {
-    return list
-      .flatMap((x) => [x.inference, x.analysis])
-      .filter((x) => x?.day === day && x.state !== "Denied").length;
+    return (
+      editorial.calls(day) +
+      list
+        .flatMap((x) => [x.inference, x.analysis])
+        .filter((x) => x?.day === day && x.state !== "Denied").length
+    );
   }
   async function research(id) {
     const request = tx(() => {
@@ -243,7 +247,16 @@ export function openStore(
     });
   }
   const intelligence = discoveryService(db, clock, tx, all, create, feed);
+  const editorial = editorialService({
+    db,
+    tx,
+    clock,
+    model,
+    send,
+    quota: (day) => quota(all(), day),
+  });
   async function tick() {
+    editorial.schedule();
     if (db.prepare("SELECT 1 FROM settings WHERE key='seed'").get())
       intelligence.scan();
     const request = tx(() => {
@@ -346,6 +359,7 @@ export function openStore(
     });
   }
   function discover() {
+    editorial.schedule();
     tx(() => {
       if (db.prepare("SELECT 1 FROM settings WHERE key=?").get("seed")) return;
       db.exec("INSERT INTO settings VALUES('seed','v1')");
@@ -407,6 +421,7 @@ export function openStore(
     });
   }
   return {
+    editorial,
     intelligence,
     research,
     capabilities: () => ({

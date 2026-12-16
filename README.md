@@ -17,6 +17,8 @@ Open the [phase 3 walkthrough](docs/RESEARCH_PHASE_3.md) for autonomous local di
 
 The [Africa atlas](http://127.0.0.1:5173/#atlas) uses an offline public statistical extract. See the [phase 4 guide](docs/GEOGRAPHIC_INTELLIGENCE.md) for data sources, method, comparisons and limitations.
 
+Open [Intelligence reports](http://127.0.0.1:5173/#reports) or [Ask Agenda 2063 AI](http://127.0.0.1:5173/#ask). See the [phase 5 guide](docs/INTELLIGENCE_STUDIO.md) for language, speech, historical evidence and model limits.
+
 ## Walkthrough
 
 1. Open Rural broadband rollout. Compare the bulletin and digest, then inspect the two operational rows. Check the source locators and hashes.
