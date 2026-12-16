@@ -168,7 +168,7 @@ export async function infer(cp, settings, send = fetch) {
     {
       role: "system",
       content:
-        "Return JSON only with keys refs (all supplied observation IDs), priority (zero-based index of the most useful question) and followup (one neutral English research question without figures). No conclusions or claims.",
+        "Draft an internal research report. Return JSON only: refs (all supplied observation IDs), priority (zero-based index of the most useful question), followup (one neutral English research question without figures), report:{title,overview}. Write a short descriptive English title and one or two interpretive sentences starting with Check, Compare, Review, Examine, Verify or Investigate. Discuss data limitations and needed verification. No numbers, proper names, new claims, causality or scores. The system inserts the cited findings.",
     },
     {
       role: "user",
@@ -176,6 +176,16 @@ export async function infer(cp, settings, send = fetch) {
         refs,
         questions: cp.questions,
         verdict: cp.summary.verdict,
+        indicator: cp.name,
+        coverage: cp.refs
+          .filter((r) => r.id === "snapshot")
+          .map(({ reported, eligible, change }) => ({
+            reported,
+            eligible,
+            change,
+          })),
+        projects: cp.institutions?.count,
+        disputed: cp.institutions?.conflicts,
       }),
     },
   ];
@@ -223,6 +233,16 @@ export async function infer(cp, settings, send = fetch) {
   try {
     const r = JSON.parse(data.choices[0].message.content);
     if (
+      r.report !== undefined &&
+      (typeof r.report?.title !== "string" ||
+        !/^([A-Za-z][a-zA-Z ,'’-]{6,79})$/.test(r.report.title) ||
+        typeof r.report.overview !== "string" ||
+        !/^(?:(?:Check|Compare|Review|Examine|Verify|Investigate) [A-Za-z ,'’-]{15,210}\. ?){1,2}$/.test(
+          r.report.overview,
+        ))
+    )
+      throw Error("Invalid draft");
+    if (
       meter.over ||
       !Number.isInteger(r.priority) ||
       !cp.questions[r.priority] ||
@@ -238,6 +258,9 @@ export async function infer(cp, settings, send = fetch) {
     return {
       meter,
       suggestion: {
+        ...(r.report
+          ? { report: { title: r.report.title, overview: r.report.overview } }
+          : {}),
         question: cp.questions[r.priority],
         followup: r.followup,
         refs: r.refs,

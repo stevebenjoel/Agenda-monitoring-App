@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
+import { Library, type RecordItem } from "./ResearchLibrary";
 type Policy = {
   daily: number;
   monthly: number;
@@ -23,7 +24,31 @@ type Evidence = {
   updated: string;
   readings?: { code: string; value: number | null; base: number | null }[];
 };
-type Job = {
+export type Job = {
+  stale?: boolean;
+  report?: {
+    title: string;
+    mode: string;
+    overview: string;
+    verdict: string;
+    findings: string[];
+    question: string;
+    limitation: string;
+    digest: string;
+    created: string;
+    limited: boolean;
+    citations: RecordItem[];
+    projects: {
+      status: string;
+      claims: {
+        name: string;
+        title: string;
+        role: string;
+        stage: string;
+        ref: string;
+      }[];
+    }[];
+  };
   id: string;
   actor: string;
   objective: string;
@@ -34,7 +59,7 @@ type Job = {
   deadline: string;
   retries: number;
   wake: string;
-  options: { country: string; days: number; parent?: string };
+  options: { country: string; days: number; parent?: string; metric: string };
   cp: {
     questions?: string[];
     name?: string;
@@ -49,11 +74,16 @@ type Job = {
     suggestion?: { question: string; followup: string; refs: string[] };
     ai?: string;
     connector?: string;
+    discovery?: string;
     refs?: Evidence[];
     review?: { note: string; at: string };
   };
 };
 export type Monitor = {
+  invalidEvidence: number;
+  candidates: RecordItem[];
+  historyOfEvidence: RecordItem[];
+  institutions: { status: string; items: RecordItem[] }[];
   paused: boolean;
   paid: boolean;
   metrics: { title: string; code: string }[];
@@ -109,6 +139,7 @@ function Launch({ data, run }: Props) {
           days: Number(f.days),
           ai: !!f.ai,
           external: !!f.external,
+          discovery: !!f.discovery,
         },
         "create",
       )
@@ -205,8 +236,12 @@ function Launch({ data, run }: Props) {
           Check an authorized live series if available
         </label>
         <label>
+          <input type="checkbox" name="discovery" />
+          Discover project documents for a country and indicator
+        </label>
+        <label>
           <input type="checkbox" name="ai" />
-          Allow one metered AI follow-up per run within approved limits
+          Allow one metered AI report draft per run within approved limits
         </label>
         <button className="solid">Queue investigation</button>
       </form>
@@ -265,7 +300,14 @@ function Mission({ j, me, run }: { j: Job; me: Me; run: Run }) {
           </details>
         </>
       )}
-      {cp.summary && (
+      {cp.discovery && <p>Discovery · {cp.discovery}</p>}
+      {j.stale && (
+        <p role="alert">
+          Evidence changed or report integrity check failed. Run a fresh
+          investigation before review.
+        </p>
+      )}
+      {!j.stale && cp.summary && (
         <>
           <h3>{cp.summary.verdict}</h3>
           {cp.summary.findings.map((f) => (
@@ -275,31 +317,32 @@ function Mission({ j, me, run }: { j: Job; me: Me; run: Run }) {
           <small>{cp.summary.limitation}</small>
         </>
       )}
-      {cp.refs?.map((r) => (
-        <details key={r.id}>
-          <summary>
-            {r.id} · {r.provider}
-          </summary>
-          <p>
-            <a href={r.url} target="_blank" rel="noreferrer">
-              {r.code} ↗
-            </a>{" "}
-            · {r.period} · {r.value === null ? "Missing" : r.value + r.unit}
-          </p>
-          <small>
-            Edition {r.updated} · SHA-256 {r.hash}
-          </small>
-          {r.readings?.map((v) => (
-            <p key={v.code}>
-              {v.code} · {r.period} / {r.period - 5} · {v.value ?? "Missing"} /{" "}
-              {v.base ?? "Missing"}
+      {!j.stale &&
+        cp.refs?.map((r) => (
+          <details key={r.id}>
+            <summary>
+              {r.id} · {r.provider}
+            </summary>
+            <p>
+              <a href={r.url} target="_blank" rel="noreferrer">
+                {r.code} ↗
+              </a>{" "}
+              · {r.period} · {r.value === null ? "Missing" : r.value + r.unit}
             </p>
-          ))}
-        </details>
-      ))}
+            <small>
+              Edition {r.updated} · SHA-256 {r.hash}
+            </small>
+            {r.readings?.map((v) => (
+              <p key={v.code}>
+                {v.code} · {r.period} / {r.period - 5} · {v.value ?? "Missing"}{" "}
+                / {v.base ?? "Missing"}
+              </p>
+            ))}
+          </details>
+        ))}
       {cp.connector && <p>External check · {cp.connector}</p>}
       {cp.ai && <p>AI · {cp.ai}</p>}
-      {cp.suggestion && (
+      {!j.stale && cp.suggestion && (
         <>
           <p>{cp.suggestion.question}</p>
           <p>
@@ -312,7 +355,11 @@ function Mission({ j, me, run }: { j: Job; me: Me; run: Run }) {
           Reviewed {date(cp.review.at)} · {cp.review.note}
         </p>
       )}
-      {j.state === "Review required" &&
+      {j.report && (
+        <p>Read the full draft in Reports before recording a review.</p>
+      )}
+      {!j.stale &&
+        j.state === "Review required" &&
         me.permissions.includes("review") &&
         j.actor !== me.id && (
           <Form
@@ -461,7 +508,15 @@ export default function Director(props: Props) {
   return (
     <div className="director">
       <div className="buttons">
-        {["Missions", "Schedules", "Operations"].map((m) => (
+        {[
+          "Missions",
+          ...(me.permissions.includes("review") ? ["Evidence"] : []),
+          ...(me.permissions.some((p) => ["research", "review"].includes(p))
+            ? ["Institutions", "Reports"]
+            : []),
+          "Schedules",
+          "Operations",
+        ].map((m) => (
           <button
             key={m}
             aria-pressed={mode === m}
@@ -472,6 +527,12 @@ export default function Director(props: Props) {
           </button>
         ))}
       </div>
+      {data.invalidEvidence > 0 && (
+        <p role="alert">
+          {data.invalidEvidence} document(s) failed integrity checks and were
+          excluded. Contact the administrator.
+        </p>
+      )}
       {data.paused && (
         <p role="alert">
           Execution paused. In-flight requests can still finish.
@@ -482,6 +543,9 @@ export default function Director(props: Props) {
           No healthy worker reporting. Check Operations before expecting
           results.
         </p>
+      )}
+      {["Evidence", "Institutions", "Reports"].includes(mode) && (
+        <Library {...props} mode={mode} />
       )}
       {mode === "Missions" && (
         <div className="columns">

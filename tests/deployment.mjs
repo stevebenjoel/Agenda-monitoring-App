@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 import { once } from "node:events";
 import { server } from "../backend/server.mjs";
 import { fixture, ticks } from "./hosted-fixture.mjs";
+import { feed } from "./catalogue-fixture.mjs";
 import { mkdir } from "node:fs/promises";
 const lab = fixture();
 const http = server(null);
@@ -89,8 +90,11 @@ try {
     else {
       const x = req.postDataJSON();
       if (x.op === "create") {
-        await lab.request("browser", { ...x, period: x.year });
-        await ticks(lab.run());
+        await lab.request("browser" + (await lab.db.count("jobs")), {
+          ...x,
+          period: x.year,
+        });
+        await ticks(lab.run(feed()), x.discovery ? 6 : 5);
       }
       if (x.op === "director") await lab.act(x);
       if (x.op === "register") site.me = { ...member };
@@ -157,6 +161,7 @@ try {
     .fill("Electricity access in Nigeria");
   await page.locator("select[name=country]").selectOption("NGA");
   await page.locator("select[name=days]").selectOption("7");
+  await page.locator("input[name=discovery]").check();
   await click("Queue investigation");
   await page.locator("details.mission > summary").click();
   await page
@@ -165,6 +170,34 @@ try {
     .waitFor();
   await mkdir(".local", { recursive: true });
   await page.screenshot({ path: ".local/director.png", fullPage: true });
+  await click("Evidence");
+  await page
+    .getByText(/Example registry/)
+    .first()
+    .click();
+  await page.getByLabel("Evidence decision").selectOption("Verified");
+  await page.getByLabel("Verification note").fill("Checked sample register");
+  await page.getByRole("button", { name: /Record decision/ }).click();
+  await page.getByText("No documents awaiting verification.").waitFor();
+  await click("Institutions");
+  await page
+    .getByRole("heading", { name: "Sample Energy Cooperative" })
+    .waitFor();
+  await click("Reports");
+  await page.getByText(/Recheck required/).click();
+  await click("Run again with current evidence");
+  await page.getByText(/Rules-based draft/).click();
+  await page
+    .getByText(/Village grid pilot/)
+    .first()
+    .waitFor();
+  await page.screenshot({ path: ".local/reports.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   await click("Schedules");
   await click("Stop schedule");
   await page.getByText("Resume schedule").waitFor();

@@ -49,3 +49,18 @@
   background: #f5f7f4;
   border-radius: 10px;
 }
+.director .library {
+  max-width: 860px;
+  margin: 20px auto;
+  overflow-wrap: anywhere;
+}
+.director .library article {
+  border-top: 1px solid #d8e3dc;
+  padding: 20px 0;
+}
+.director .library input {
+  max-width: 100%;
+}
+.director .library .mission {
+  margin: 12px 0;
+}

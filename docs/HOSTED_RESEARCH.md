@@ -1,4 +1,6 @@
-# Hosted Research Director · Phase 10
+# Hosted Research Director · Phases 10–11
+
+See [hosted discovery](HOSTED_DISCOVERY.md) for catalogue settings, institutional verification and report generation.
 
 The web gateway queues investigations in Appwrite. A separate Node process schedules recurring work and advances one durable step per tick. No credentials are configured. The SQLite development workspace remains separate.
 
@@ -8,7 +10,7 @@ Run `pnpm schema:plan`, `node backend/worker.mjs --once`, `pnpm test`, `pnpm bui
 
 ## Staging after domain setup
 
-1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups, identity, web deployment and schema v2. Check the schema before starting either process. Keep the schema key out of runtime services.
+1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups, identity, web deployment and schema v3. Check the schema before starting either process. Keep the schema key out of runtime services.
 2. Create a private Coolify service from the same image. Override its command with `node backend/worker.mjs`. Use port 8080 internally and no public route. Start with one replica. Give it BACKEND_MODE=appwrite, APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, APPWRITE_DATABASE_ID, APPWRITE_BUCKET_ID and a separate APPWRITE_WORKER_KEY for row reads, writes and transactions. The bucket ID is validated by shared configuration. The worker needs no storage, user management or schema permissions. Keep keys out of builds, logs and the browser.
 3. Check GET /health for process liveness and GET /ready for a successful tick in the past 90 seconds. Alert on sustained readiness failures, stale heartbeats, unexpected pauses, queue growth, expired or failed runs and unresolved reservations. A paused worker can still be ready. The dashboard refreshes every 30 seconds while visible and shows recent jobs, schedules, worker identities, errors and usage. External alert delivery requires operator configuration.
 4. In Administration → Research Director, use a verified researcher with MFA to queue a weekly electricity investigation for Nigeria for 2024. Inspect the plan, references, five-year comparison and coverage. Restart between steps and verify recovery. Confirm that another editor can record a review and that the author cannot. Stop the schedule. Test duplicate claims with two staging workers before scaling. Use identical policies across replicas.
@@ -35,7 +37,7 @@ Paid assistance defaults off. Enable only with an approved provider, a provider-
 | ARD_MISSION_MICRO_USD, ARD_DAILY_MICRO_USD, ARD_USER_DAILY_MICRO_USD, ARD_MONTHLY_MICRO_USD | Positive integer limits in millionths of a US dollar. One dollar equals 1,000,000 units. |
 | ARD_DAILY_CALLS | Positive integer maximum authorized attempts per UTC day |
 
-The worker sends curated observation IDs, codes, periods, values, generated questions and the evidence verdict. It excludes raw objectives, user details and uploaded material. The endpoint must support messages, max_tokens and non-streaming results with usage.prompt_tokens, usage.completion_tokens and choices[0].message.content. Only a question priority, matching references and a constrained follow-up question can be accepted. Statistical findings are calculated locally.
+The worker sends curated observation IDs, codes, periods, values, generated questions and the evidence verdict. It excludes raw objectives, user details and uploaded material. The endpoint must support messages, max_tokens and non-streaming results with usage.prompt_tokens, usage.completion_tokens and choices[0].message.content. Drafts can include a constrained title and overview, a question priority, matching references and a follow-up question. The worker also sends aggregate project and conflict counts and indicator coverage. Statistical findings are calculated locally.
 
 Before dispatch the worker reserves 4,096 input and 256 output tokens at configured rates, rounded up to whole microdollars. Verify that the provider's tokenizer and formatting fit this allowance. Estimates exclude unconfigured fees. Actual metered cost replaces the hold against the original UTC windows. An observed token overrun disables paid processing. Inspect rates and provider limits before reauthorizing.
 

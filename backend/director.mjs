@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
 import atlas from "../src/atlas.json" with { type: "json" };
 import {
+  decide,
+  discover,
+  intelligence,
+  decode,
+  intact,
+  active,
+  profiles,
+} from "./discovery.mjs";
+import { attach, report, library } from "./briefs.mjs";
+import {
   design,
   lookup,
   verify,
@@ -45,6 +55,7 @@ export function options(x) {
     days,
     ai: x.ai === true,
     external: x.external === true,
+    discovery: x.discovery === true,
   };
 }
 const clean = (m) => ({
@@ -117,6 +128,7 @@ export async function command(t, actor, x, now) {
     return;
   }
   validate(typeof x.id === "string" && /^[a-zA-Z0-9_-]{1,36}$/.test(x.id));
+  if (x.action === "evidence") return decide(t, actor, x);
   if (x.action === "reconcile") {
     validate(admin && x.consent === true);
     const c = await t.get("charges", x.id),
@@ -169,6 +181,9 @@ export async function command(t, actor, x, now) {
         x.note.trim().length >= 8 &&
         x.note.length <= 400,
     );
+    const draft = { id: j.$id, cp: brief(j), stage: j.stage };
+    await library(t, [draft]);
+    validate(!draft.stale);
     patch = {
       state: "Reviewed",
       checkpoint: JSON.stringify({
@@ -251,8 +266,8 @@ async function claim(db, id, at, settings) {
     else if (j.deadline <= iso(at)) stop = "Expired";
     else if (j.attempts >= 3) stop = "Failed";
     else if (
-      brief(j).used >= m.cap &&
-      ["Snapshot", "Registry", "Connector"].includes(j.stage)
+      (brief(j).used || 0) + (j.stage === "Discovery" ? 4 : 1) > m.cap &&
+      ["Snapshot", "Registry", "Connector", "Discovery"].includes(j.stage)
     )
       stop = "Budget exhausted";
     if (stop) {
@@ -269,11 +284,14 @@ async function claim(db, id, at, settings) {
       cp = brief(j),
       lease = randomUUID();
     const dispatch =
-      j.stage === "Synthesis" && opt.ai && cp.summary.findings.length
+      j.stage === "Synthesis" &&
+      opt.ai &&
+      (cp.summary.findings.length || cp.institutions?.count)
         ? await reserve(t, j, at, settings?.policy)
         : null;
     if (["Snapshot", "Registry", "Connector"].includes(j.stage))
       cp.used = (cp.used || 0) + 1;
+    if (j.stage === "Discovery") cp.used = (cp.used || 0) + 4;
     await transition(
       t,
       j,
@@ -296,6 +314,7 @@ export function director(
     clock = Date.now,
     settings = null,
     providers = [],
+    catalogue = null,
     send = fetch,
     agent = randomUUID(),
   } = {},
@@ -311,7 +330,10 @@ export function director(
       status,
       current,
       errors: failures,
-      limits: JSON.stringify({ policy: policy ?? null, providers }),
+      limits: JSON.stringify({
+        policy: policy ?? null,
+        providers: catalogue ? [...providers, "Catalogue"] : providers,
+      }),
     };
     if (await db.get("workers", agent)) await db.patch("workers", agent, row);
     else await db.add("workers", agent, row);
@@ -324,6 +346,8 @@ export function director(
     let cp = task.cp,
       stage = j.stage,
       meter,
+      leads = [],
+      draft,
       failed = false;
     try {
       if (stage === "Plan") {
@@ -341,12 +365,24 @@ export function director(
           : opt.external
             ? "Not authorized or out of scope"
             : "Off";
-        stage = enabled ? "Connector" : "Verification";
+        stage = enabled
+          ? "Connector"
+          : opt.discovery
+            ? "Discovery"
+            : "Verification";
       } else if (stage === "Connector") {
         if (providers.includes(cp.remote) && opt.external) {
           cp.refs.push(await online(cp, send));
           cp.connector = "Checked";
         } else cp.connector = "Disabled before retrieval";
+        stage = opt.discovery ? "Discovery" : "Verification";
+      } else if (stage === "Discovery") {
+        if (opt.discovery) {
+          const result = await discover(db, cp, catalogue, send, j, clock());
+          cp.discovery = result.status;
+          cp.used -= 4 - result.calls;
+          leads = result.leads;
+        } else cp.discovery = "Insufficient retrieval budget";
         stage = "Verification";
       } else if (stage === "Verification") {
         const registered = cp.refs.find((r) => r.id === "registry");
@@ -356,8 +392,24 @@ export function director(
             cp.refs = cp.refs.filter((r) => r !== registered);
         }
         cp.summary = verify(cp);
+        attach(cp, await intelligence(db, cp));
         stage = "Synthesis";
       } else if (stage === "Synthesis") {
+        const records = await intelligence(db, cp);
+        attach(cp, records);
+        const existing = cp.refs.find((r) => r.id === "registry");
+        if (existing) {
+          const current = (await registry(db, cp))[0];
+          if (
+            !current ||
+            current.hash !== existing.hash ||
+            current.value !== existing.value ||
+            current.url !== existing.url
+          ) {
+            cp.refs = cp.refs.filter((r) => r !== existing);
+            cp.summary = verify(cp);
+          }
+        }
         cp.ai =
           dispatch ?? (opt.ai ? "No usable observations" : "Not requested");
         if (dispatch === "Reserved") {
@@ -365,6 +417,7 @@ export function director(
             const cfg = await controls(db);
             const current = await db.get("jobs", id);
             if (
+              (!cp.institutions.count && !cp.summary.findings.length) ||
               !cfg.paid ||
               cfg.paused ||
               current.lease !== lease ||
@@ -383,6 +436,7 @@ export function director(
             cp.ai = "Unconfirmed usage · reservation retained";
           }
         }
+        draft = report(cp, records, id, clock());
         stage = "Review";
       } else throw Error("Unknown step");
     } catch {
@@ -394,6 +448,12 @@ export function director(
       if (meter) await settle(t, id, meter);
       if (latest.lease !== lease || latest.state !== "Running") return;
       const expired = latest.deadline <= iso(now);
+      if (!failed && !expired) {
+        for (const lead of leads)
+          if (!(await t.get("leads", lead.id)))
+            await t.add("leads", lead.id, lead.data);
+        if (draft) await t.add("briefs", id, draft);
+      }
       const state = expired
         ? "Expired"
         : failed
@@ -518,7 +578,32 @@ export async function monitor(db, actor, now = Date.now()) {
     });
   }
   const [queued, running, retry, failed, expired, review, blocked] = rows;
+  await library(db, details);
+  for (const j of details) if (j.stale) j.cp = { discovery: j.cp.discovery };
+  const reviewer = permissions.includes("review");
+  const [pending, approved, closed] = await Promise.all([
+    reviewer ? db.list("leads", { state: "Pending" }, 50) : [],
+    reviewer || permissions.includes("research")
+      ? db.list("leads", { state: "Verified" }, 50)
+      : [],
+    reviewer ? db.list("leads", { state: ["Rejected", "Revoked"] }, 20) : [],
+  ]);
+  const show = (r) => ({
+    ...decode(r),
+    id: r.$id,
+    url: r.url,
+    digest: r.digest,
+    state: r.state,
+    found: r.found,
+    ...(reviewer ? { actor: r.actor, note: r.note, reviewer: r.reviewer } : {}),
+  });
   return {
+    candidates: pending.filter(intact).map(show),
+    historyOfEvidence: closed.filter(intact).map(show),
+    invalidEvidence: [...pending, ...approved, ...closed].filter(
+      (r) => !intact(r),
+    ).length,
+    institutions: profiles((await active(db, approved)).map(show)),
     paused: cfg.paused,
     paid: cfg.paid,
     agents,

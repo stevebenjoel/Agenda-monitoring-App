@@ -4,6 +4,7 @@ import { config } from "./config.mjs";
 import { connect, repository } from "./sdk.mjs";
 import { limits } from "./spending.mjs";
 import { director } from "./director.mjs";
+import { catalogueOrigin } from "./discovery.mjs";
 export function hosted(env, make = connect) {
   const c = config(env, false, true);
   if (!c) return null;
@@ -14,6 +15,7 @@ export function hosted(env, make = connect) {
   ];
   return director(repository(make(c).db, c.databaseId), {
     settings,
+    catalogue: catalogueOrigin(env),
     providers,
   });
 }

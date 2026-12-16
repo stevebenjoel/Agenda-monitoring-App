@@ -1,9 +1,28 @@
-// v2 is additive. Positive integers specify bounded strings.
+// v3 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  leads: [
+    {
+      mission: id,
+      actor: id,
+      scope: 96,
+      state: 20,
+      url: 512,
+      digest: hash,
+      body: 3000,
+      reviewer: id,
+      note: 400,
+      found: 24,
+    },
+    ["scope,state", "state", "!digest"],
+  ],
+  briefs: [
+    { mission: id, body: 12000, digest: hash, created: 24 },
+    ["!mission"],
+  ],
   profiles: [
     {
       email: 180,

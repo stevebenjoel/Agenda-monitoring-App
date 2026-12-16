@@ -228,7 +228,13 @@ export function service(
           }))
         : [],
       missions: can("research")
-        ? (await db.list("missions", {}, 100)).map((m) => ({
+        ? (
+            await db.list(
+              "missions",
+              can("review") ? {} : { actor: actor.account },
+              100,
+            )
+          ).map((m) => ({
             id: m.$id,
             objective: m.objective,
             status: m.state,
