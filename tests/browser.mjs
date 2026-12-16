@@ -238,6 +238,104 @@ try {
   assert.equal(await page.locator(".turn").count(), 2);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: ".local/ask.png" });
+  await page.getByRole("button", { name: "Impact & participation" }).click();
+  const impact = page.locator(".impact");
+  await impact.getByText("Not scored").waitFor();
+  await page.screenshot({ path: ".local/impact.png" });
+  await impact.getByText("Methodology", { exact: true }).click();
+  await impact
+    .getByLabel("Methodology rationale")
+    .fill("Fictional pilot weights only");
+  await impact.getByText("Save methodology draft").click();
+  await impact
+    .getByLabel("Panel review note")
+    .fill("Checked the pilot formula");
+  await impact.getByText("Freeze for simulation").click();
+  await impact.getByText(/Methodology frozen/).waitFor();
+  await impact.getByText("Participate", { exact: true }).click();
+  await impact
+    .getByLabel("Observation date")
+    .fill(new Date().getFullYear() + "-01-01");
+  await impact
+    .getByLabel("Description")
+    .fill("Fictional neighbourhood reported a service interruption.");
+  await impact.getByLabel("Optional text evidence").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Synthetic test note"),
+  });
+  await impact.getByLabel(/I consent/).check();
+  await impact.getByText("Submit observation").click();
+  await impact.getByText(/Observation · Pending/).waitFor();
+  await impact.getByText("Evidence review", { exact: true }).click();
+  await impact.getByText(/Observation · Pending/).click();
+  await impact.getByText("Synthetic test note").waitFor();
+  await impact
+    .getByLabel("Decision reason")
+    .fill("For research follow-up only");
+  await impact.getByText("Accept as lead").click();
+  await impact.getByText(/Observation · Accepted lead/).waitFor();
+  await impact.getByText("Questionnaires", { exact: true }).click();
+  await impact.getByText("Generate questionnaire").click();
+  await impact
+    .getByLabel(/Review note for saved/)
+    .fill("Reviewed local questions");
+  await impact.getByText("Open local response").click();
+  await impact.getByText(/One local response/).waitFor();
+  await impact.locator('select[name="6"]').selectOption("yes");
+  await impact.locator('textarea[name="7"]').waitFor();
+  for (const field of await impact
+    .locator("textarea[name]:not([name=note])")
+    .all())
+    await field.fill("Example research response");
+  await impact.locator('input[name="2"]').fill("50");
+  await impact.getByLabel(/I consent/).check();
+  await impact.getByText("Submit response").click();
+  await impact.getByText(/View this response/).waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await impact.getByText("Assessment", { exact: true }).click();
+  await impact.getByText("Not scored").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/impact-mobile.png", fullPage: true });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await impact.getByText("Evidence review", { exact: true }).click();
+  for (let k = 0; k < 6; k++) {
+    await impact
+      .getByRole("combobox", { name: "Criterion", exact: true })
+      .selectOption(String(k));
+    await impact.locator("input[name=locator]").fill("Table " + (k + 1));
+    if (!k) await impact.locator("input[name=baseline]").fill("0");
+    for (const [field, val] of Object.entries({
+      actual: "80",
+      target: "100",
+      date: new Date().getFullYear() + "-01-01",
+    }))
+      await impact.locator("input[name=" + field + "]").fill(val);
+    await impact
+      .locator("textarea[name=description]")
+      .fill("Fictional counts checked for criterion " + k);
+    await impact.locator("input[name=consent]").check();
+    await impact.getByText("Submit document").click();
+    const item = impact
+      .locator("details")
+      .filter({ hasText: "Document · Pending" });
+    await item.locator("summary").click();
+    await item
+      .locator("textarea[name=note]")
+      .fill("Independently checked the fictional source");
+    await item.locator("input[name=check]").check();
+    await item.getByText("Verify document").click();
+    await item.waitFor({ state: "detached" });
+  }
+  await impact.getByText("Assessment", { exact: true }).click();
+  await impact.getByText("80.00 / 100").waitFor();
+  await impact
+    .locator("textarea[name=note]")
+    .fill("Synthetic example with limited attribution");
+  await impact.locator("input[name=declare]").check();
+  await impact.getByText("Save scorecard").click();
+  await impact.getByText("80.00 · Current").waitFor();
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

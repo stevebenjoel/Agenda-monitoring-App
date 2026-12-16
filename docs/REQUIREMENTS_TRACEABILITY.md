@@ -29,6 +29,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |PUB-02|Five-language questions, evidence and history|research/briefing.mjs, research/peers.mjs|tests/editorial.test.mjs — locale parity, peer selection, refusal, feedback and deletion|
 |PUB-03|Model-selected summaries with test doubles|research/editorial.mjs|tests/editorial.test.mjs — invented IDs, fallback and shared allowance|
 |PUB-04|Local speech and readable fallback|src/ReadAloud.tsx|tests/browser.mjs — native voice enumeration and simulated playback controls|
+|IMP-01|Eligibility, coverage, weighted scoring and frozen versions|research/assessment.mjs|tests/impact.test.mjs — missing, conflict, cap and reweighting|
+|IMP-02|Local moderation and snapshots|research/participation.mjs|tests/impact.test.mjs — consent, review, appeal, restart and stale records|
+|IMP-03|Multilingual gap questionnaires|research/questionnaire.mjs|tests/impact.test.mjs — model doubles, allowance, versions and expiry|
+|IMP-04|Local participant and reviewer interface|src/Impact.tsx|tests/browser.mjs — draft, freeze, submit, moderate and respond|
 
 ## Specification coverage
 
@@ -198,14 +202,14 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S11-L221|Create independent ADII (Agenda 2063 Development Impact Index) methodology for eligible non-political organizations/projects, distinct from offic…|Planned|assessment / recompute a frozen rubric with incomplete data|
+|S11-L221|Create independent ADII (Agenda 2063 Development Impact Index) methodology for eligible non-political organizations/projects, distinct from offic…|In progress|assessment / recompute a frozen rubric with incomplete data|
 
 ## 12. Citizen participation, questionnaires and feedback
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S12-L225|Support account registration/login, email verification, opt-in country/diaspora attribution, profile privacy, notification preferences, consent a…|Planned|participation / verify consent, moderation and token expiry|
-|S12-L227|AI generates targeted institutional questionnaires, community/beneficiary surveys, expert interview guides and project inspection forms from unan…|Planned|participation / verify consent, moderation and token expiry|
+|S12-L225|Support account registration/login, email verification, opt-in country/diaspora attribution, profile privacy, notification preferences, consent a…|In progress|participation / verify consent, moderation and token expiry|
+|S12-L227|AI generates targeted institutional questionnaires, community/beneficiary surveys, expert interview guides and project inspection forms from unan…|In progress|participation / verify consent, moderation and token expiry|
 
 ## 13. Nominations, public voting and continental awards
 

@@ -3,13 +3,15 @@ import { IntelligenceView, type Intelligence } from "./Intelligence";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 const Atlas = lazy(() => import("./Atlas"));
 const Studio = lazy(() => import("./Studio"));
-const routes = ["#atlas", "#reports", "#ask"];
+const Impact = lazy(() => import("./Impact"));
+const routes = ["#atlas", "#reports", "#ask", "#impact"];
 function routePage() {
   const index = routes.indexOf(location.hash);
   return index < 0 ? 0 : index + 11;
 }
 import {
   Activity,
+  Scale,
   Newspaper,
   MessagesSquare,
   Globe2,
@@ -146,6 +148,7 @@ const pages = [
   "Africa atlas",
   "Intelligence reports",
   "Ask Agenda 2063 AI",
+  "Impact & participation",
 ];
 const icons = [
   LayoutDashboard,
@@ -162,6 +165,7 @@ const icons = [
   Globe2,
   Newspaper,
   MessagesSquare,
+  Scale,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -420,7 +424,7 @@ function App() {
           </div>
         </div>
         <nav>
-          {[0, 11, 12, 13, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
+          {[0, 11, 12, 13, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
             const p = pages[i];
             const Icon = icons[i];
             return (
@@ -502,7 +506,17 @@ function App() {
             <p>Opening workspace…</p>
           ) : (
             <>
-              {page >= 12 ? (
+              {page === 14 ? (
+                <Suspense fallback={<p>Opening impact desk…</p>}>
+                  <Impact
+                    graph={data.intelligence}
+                    model={data.model}
+                    remaining={data.remaining}
+                    identity={() => navigate(9)}
+                    refresh={refresh}
+                  />
+                </Suspense>
+              ) : page >= 12 ? (
                 <Suspense fallback={<p>Loading research tools…</p>}>
                   <Studio
                     api={api}

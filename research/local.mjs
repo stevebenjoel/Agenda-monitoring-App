@@ -50,9 +50,22 @@ export function middleware(store, port) {
       req.setEncoding("utf8");
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 4096) return reply(413, {});
+        if (body.length > (req.url === "/api/impact" ? 24576 : 4096))
+          return reply(413, {});
       }
       const data = JSON.parse(body);
+      if (req.url === "/api/impact") {
+        try {
+          return reply(200, await store.participation.command(data));
+        } catch (error) {
+          return reply(400, {
+            error:
+              error.name === "ImpactError"
+                ? error.message
+                : "Invalid action or record state.",
+          });
+        }
+      }
       if (req.url === "/api/reports")
         return reply(200, await store.editorial.request(data));
       if (req.url === "/api/ask")
