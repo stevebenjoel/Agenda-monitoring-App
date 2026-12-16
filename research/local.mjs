@@ -2,6 +2,8 @@ import { openStore } from "./engine.mjs";
 import { sources } from "./catalog.mjs";
 import { plan, validate } from "./plan.mjs";
 import { mkdirSync } from "node:fs";
+import { framework } from "./framework.mjs";
+import { countries, series } from "./connectors.mjs";
 export function middleware(store, port) {
   let count = 0,
     windowStart = Date.now();
@@ -28,7 +30,14 @@ export function middleware(store, port) {
     }
     if (++count > 180) return reply(429, {});
     if (req.method === "GET" && req.url === "/api/state")
-      return reply(200, { missions: store.all(), sources });
+      return reply(200, {
+        missions: store.all(),
+        sources,
+        framework,
+        countries,
+        series,
+        ...store.capabilities(),
+      });
     if (
       req.method !== "POST" ||
       req.headers.origin !== "http://" + host ||
@@ -43,6 +52,10 @@ export function middleware(store, port) {
         if (body.length > 4096) return reply(413, {});
       }
       const data = JSON.parse(body);
+      if (req.url === "/api/research") {
+        await store.research(data.id);
+        return reply(200, {});
+      }
       if (req.url === "/api/plan") {
         const draft = plan(data);
         validate(draft);
@@ -50,7 +63,7 @@ export function middleware(store, port) {
       }
       if (req.url === "/api/create") return reply(201, store.create(data));
       if (req.url === "/api/action") {
-        store.action(data.id, data.op, data.reason);
+        store.action(data.id, data.op, data.reason, data.goal);
         return reply(200, {});
       }
       reply(404, {});
@@ -63,6 +76,10 @@ export function start() {
   mkdirSync(".local", { recursive: true });
   const store = openStore(".local/research.sqlite", {
     model: process.env.ARD_LOCAL_MODEL,
+    providers: [
+      ...(process.env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
+      ...(process.env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
+    ],
   });
   store.discover();
   const timer = setInterval(

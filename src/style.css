@@ -704,3 +704,24 @@ details {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+.alignment {
+  background: #edf6f1;
+  padding: 16px;
+  border-radius: 10px;
+  margin: 15px 0;
+}
+.framework input {
+  width: 100%;
+}
+.framework h3 {
+  padding: 14px;
+  background: #eaf3ed;
+  border-radius: 8px;
+}
+.framework .row strong {
+  min-width: 64px;
+  color: var(--green);
+}
+a {
+  color: #075944;
+}

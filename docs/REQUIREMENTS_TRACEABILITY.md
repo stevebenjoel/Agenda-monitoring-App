@@ -15,6 +15,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-07|Local request restrictions|research/local.mjs|tests/research.test.mjs — origin, host, size, role|
 |ARD-08|Local operator workflow|src/main.tsx|tests/browser.mjs — Edge desktop and 360px|
 |ARD-09|Real model, approved external data, Appwrite auth, shared hosting|Blocked|Await approved configuration and live smoke tests|
+|ARD-10|Versioned goals, selected targets and classifier|research/framework.mjs|tests/phase2.test.mjs — numbering, ambiguity and abstention|
+|ARD-11|Mapping decisions and search|src/Framework.tsx, research/engine.mjs|tests/browser.mjs and tests/phase2.test.mjs — select, reject invalid IDs and search|
+|ARD-12|Opt-in contextual series|research/connectors.mjs|tests/phase2.test.mjs and RESEARCH_PHASE_2.md — provider contracts, scope, limits and isolation|
+|ARD-13|Grounded review with test doubles|research/brief.mjs, research/model.mjs|tests/phase2.test.mjs — exact citations, quota and fallback|
 
 ## Specification coverage
 
@@ -36,12 +40,12 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S2-L35|Use the AU's official Agenda 2063 framework with seven aspirations, 20 goals and Second Ten-Year Implementation Plan (STYIP) 2024–2033, including…|Planned|framework / verify versioned indicators against approved imports|
-|S2-L36|Aspirations: https://www.au.int/en/agenda2063/aspirations|Planned|framework / verify versioned indicators against approved imports|
-|S2-L37|STYIP launch version: https://au.int/sites/default/files/newsevents/workingdocuments/43517-wd-Agenda_2063_STYIP_Feb_2024_Launch_Version.pdf|Planned|framework / verify versioned indicators against approved imports|
-|S2-L39|Create a versioned taxonomy hierarchy: framework → implementation plan → aspiration/goal and Moonshot → strategic objective → priority/interventi…|Planned|framework / verify versioned indicators against approved imports|
-|S2-L41|Seed seven aspiration themes: prosperity and sustainability; integration; governance and justice; peace; culture; people-driven development; inte…|Planned|framework / verify versioned indicators against approved imports|
-|S2-L43|Each indicator supports identifier, name/localizations, definition, numerator/denominator, unit, directionality, aggregation method, scope, appli…|Planned|framework / verify versioned indicators against approved imports|
+|S2-L35|Use the AU's official Agenda 2063 framework with seven aspirations, 20 goals and Second Ten-Year Implementation Plan (STYIP) 2024–2033, including…|In progress|framework / verify versioned indicators against approved imports|
+|S2-L36|Aspirations: https://www.au.int/en/agenda2063/aspirations|In progress|framework / verify versioned indicators against approved imports|
+|S2-L37|STYIP launch version: https://au.int/sites/default/files/newsevents/workingdocuments/43517-wd-Agenda_2063_STYIP_Feb_2024_Launch_Version.pdf|In progress|framework / verify versioned indicators against approved imports|
+|S2-L39|Create a versioned taxonomy hierarchy: framework → implementation plan → aspiration/goal and Moonshot → strategic objective → priority/interventi…|In progress|framework / verify versioned indicators against approved imports|
+|S2-L41|Seed seven aspiration themes: prosperity and sustainability; integration; governance and justice; peace; culture; people-driven development; inte…|In progress|framework / verify versioned indicators against approved imports|
+|S2-L43|Each indicator supports identifier, name/localizations, definition, numerator/denominator, unit, directionality, aggregation method, scope, appli…|In progress|framework / verify versioned indicators against approved imports|
 
 ## 3. Complete monitoring taxonomy
 
@@ -127,7 +131,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S6-L154|Corporate Researcher and Institution Discovery Analyst: identity, investments, outputs.|Planned|research / run mission through recovery and adjudication|
 |S6-L155|Sector specialists: economic, agricultural, industrial, technology, environment/climate, health, education, trade, infrastructure, finance, youth…|Planned|research / run mission through recovery and adjudication|
 |S6-L156|Statistical Analyst: standardized quantitative time series, comparisons and uncertainty.|Planned|research / run mission through recovery and adjudication|
-|S6-L157|Framework Mapping Agent: proposed goal/Moonshot/indicator links.|Planned|research / run mission through recovery and adjudication|
+|S6-L157|Framework Mapping Agent: proposed goal/Moonshot/indicator links.|In progress|research / run mission through recovery and adjudication|
 |S6-L158|Evidence Fact Checker: corroboration, original-source detection, discrepancy checking.|In progress|research / run mission through recovery and adjudication|
 |S6-L159|Critical Reviewer: challenge causal claims and omissions, separate invalid conclusions.|In progress|research / run mission through recovery and adjudication|
 |S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|Planned|research / run mission through recovery and adjudication|
@@ -145,8 +149,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S7-L180|Implement Source Registry with URL/domain, owner, type, jurisdiction/language, access method, credentials reference, allowed endpoints, robots/te…|Planned|sources / prove permissions, provenance and revocation|
-|S7-L182|Candidate sources to evaluate and configure (URLs are starting points, not guaranteed APIs):|Planned|sources / prove permissions, provenance and revocation|
+|S7-L180|Implement Source Registry with URL/domain, owner, type, jurisdiction/language, access method, credentials reference, allowed endpoints, robots/te…|In progress|sources / prove permissions, provenance and revocation|
+|S7-L182|Candidate sources to evaluate and configure (URLs are starting points, not guaranteed APIs):|In progress|sources / prove permissions, provenance and revocation|
 |S7-L183|African Union (au.int), AUDA-NEPAD (nepad.org), AfDB (afdb.org), World Bank Open Data (data.worldbank.org), UNECA (uneca.org), APRM (aprm.au.int)…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L184|National statistical offices, ministries, central banks, regulators, official government gazettes, procurement/completion records, development fi…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L185|Public company registries, official financial disclosures and sustainability reports, corporate websites.|Planned|sources / prove permissions, provenance and revocation|

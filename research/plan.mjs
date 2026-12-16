@@ -1,4 +1,6 @@
 import { topics, sources } from "./catalog.mjs";
+import { mapObjective } from "./framework.mjs";
+import { countries, target } from "./connectors.mjs";
 export const limits = {
   Rapid: [6, 20, 2],
   Comprehensive: [15, 80, 4],
@@ -57,6 +59,13 @@ export function plan(input) {
   )
     throw Error("Invalid mission");
   const match = classify(objective);
+  const country = input.country ?? "";
+  if (
+    country !== "" &&
+    !countries.some(([iso, , r]) => iso === country && r === region)
+  )
+    throw Error("Invalid geography");
+  const context = target({ country, region, year, topic: match?.[0] });
   const metric = match?.[3] || "measurable outcomes";
   const focus = objective.trim() + " · " + region + " · " + year;
   const questions = [
@@ -89,6 +98,9 @@ export function plan(input) {
     depth,
     cap,
     topic: match?.[0] ?? null,
+    alignment: mapObjective(objective, year),
+    country,
+    context: context ? { ...context, state: "Pending" } : null,
     questions,
     tasks,
   };

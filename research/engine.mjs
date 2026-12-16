@@ -2,7 +2,10 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { retrieve, topics } from "./catalog.mjs";
 import { plan, roles, validate } from "./plan.mjs";
-import { generate } from "./model.mjs";
+import { generate, analyze } from "./model.mjs";
+import { mapObjective } from "./framework.mjs";
+import { brief } from "./brief.mjs";
+import { readContext } from "./connectors.mjs";
 
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 function log(m, text, now) {
@@ -101,6 +104,7 @@ function step(m, now, fetchRecord) {
       ? "Synthetic records only. Announcements excluded. No causal inference."
       : "No supported topic matched. Clarify the objective or expand the authorized catalog.";
     m.recheck = now + 30 * 86400000;
+    m.brief = brief(m);
     log(m, "Report prepared · " + m.status, now);
   } else {
     if (m.used >= m.cap) {
@@ -137,7 +141,14 @@ function step(m, now, fetchRecord) {
 }
 export function openStore(
   path,
-  { clock = Date.now, fetchRecord = retrieve, model, send } = {},
+  {
+    clock = Date.now,
+    fetchRecord = retrieve,
+    model,
+    send,
+    providers = [],
+    sourceSend,
+  } = {},
 ) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout=3000;
@@ -158,7 +169,12 @@ export function openStore(
     db
       .prepare("SELECT body FROM missions ORDER BY rowid DESC")
       .all()
-      .map((r) => JSON.parse(r.body));
+      .map((r) => {
+        const m = JSON.parse(r.body);
+        m.alignment ??= mapObjective(m.objective, m.year);
+        if (m.findings) m.brief ??= brief(m);
+        return m;
+      });
   const save = (m) =>
     db
       .prepare("UPDATE missions SET body=? WHERE id=?")
@@ -176,7 +192,7 @@ export function openStore(
       records: [],
       events: [],
       history: [],
-      method: "local-v1",
+      method: "local-v2",
     };
     validate(m);
     log(m, trigger ? "Monitoring mission created" : "Mission launched", now);
@@ -187,10 +203,54 @@ export function openStore(
     );
     return m;
   }
+  function quota(list, day) {
+    return list
+      .flatMap((x) => [x.inference, x.analysis])
+      .filter((x) => x?.day === day && x.state !== "Denied").length;
+  }
+  async function research(id) {
+    const request = tx(() => {
+      const list = all(),
+        m = list.find((x) => x.id === id),
+        now = clock(),
+        day = new Date(now).toISOString().slice(0, 10);
+      if (
+        !model ||
+        !m?.brief ||
+        m.analysis ||
+        m.status === "Reviewed" ||
+        now >= m.deadline ||
+        quota(list, day) >= 10
+      )
+        throw Error("Review unavailable");
+      m.analysis = { model, day, at: now, state: "Reserved" };
+      log(m, "Research review reserved", now);
+      save(m);
+      return m;
+    });
+    const result = await analyze(request, model, send).catch(() => null);
+    tx(() => {
+      const m = all().find((x) => x.id === id);
+      if (m.analysis.state !== "Reserved") return;
+      if (result && m.status !== "Reviewed" && clock() < m.deadline) {
+        Object.assign(m.brief, result);
+        m.analysis.state = "Applied";
+      } else m.analysis.state = "Fallback";
+      log(m, "Research review · " + m.analysis.state, clock());
+      save(m);
+    });
+  }
   async function tick() {
     const request = tx(() => {
       const list = all(),
         now = clock();
+      for (const x of list) {
+        if (x.analysis?.state === "Reserved" && now - x.analysis.at >= 25000) {
+          x.analysis.state = "Expired";
+          log(x, "Review timed out", now);
+          save(x);
+        }
+      }
       const due = list.find((m) => m.recheck <= now && !m.successor);
       if (due) {
         const next = create(due, "recheck:" + due.id);
@@ -212,9 +272,7 @@ export function openStore(
       }
       if (model && m && !m.used && !m.inference && now < m.deadline) {
         const today = new Date(now).toISOString().slice(0, 10);
-        const count = list.filter(
-          (x) => x.inference?.day === today && x.inference.state !== "Denied",
-        ).length;
+        const count = quota(list, today);
         m.inference = {
           day: today,
           at: now,
@@ -226,11 +284,47 @@ export function openStore(
         return count >= 10 ? null : m;
       }
       if (m) {
+        if (m.context?.state === "Reserved") {
+          if (now - m.context.at < 27000) return;
+          m.context.state = "Expired";
+        }
+        if (
+          m.context?.state === "Pending" &&
+          m.tasks.find((t) => t.state !== "Done")?.id === "report" &&
+          now < m.deadline
+        ) {
+          if (!providers.includes(m.context.provider))
+            m.context.state = "Disabled";
+          else if (m.used >= m.cap) m.context.state = "Budget exhausted";
+          else {
+            m.used++;
+            m.context.state = "Reserved";
+            m.context.at = now;
+            save(m);
+            return { contextRequest: m };
+          }
+        }
         step(m, now, fetchRecord);
         save(m);
       }
     });
     if (!request) return;
+    if (request.contextRequest) {
+      const result = await readContext(
+        request.contextRequest,
+        sourceSend,
+      ).catch(() => null);
+      tx(() => {
+        const m = all().find((x) => x.id === request.contextRequest.id);
+        if (m.context.state !== "Reserved") return;
+        if (result && m.status === "Running" && clock() < m.deadline)
+          m.context = result;
+        else m.context.state = "Unavailable";
+        log(m, "National context · " + m.context.state, clock());
+        save(m);
+      });
+      return;
+    }
     const output = await generate(request, model, send).catch(() => null);
     tx(() => {
       const m = all().find((x) => x.id === request.id);
@@ -265,7 +359,7 @@ export function openStore(
       }
     });
   }
-  function action(id, op, reason) {
+  function action(id, op, reason, goal) {
     tx(() => {
       const m = all().find((m) => m.id === id);
       if (!m) throw Error("Unknown mission");
@@ -288,6 +382,18 @@ export function openStore(
         )
           throw Error("Review note required");
         m.reason = reason.trim();
+        if (goal !== undefined && goal !== null) {
+          if (goal !== 0 && !m.alignment.links.some((l) => l.goal === goal))
+            throw Error("Unknown mapping");
+          m.alignment.decision = { goal, at: clock() };
+          log(
+            m,
+            goal
+              ? "Operator selected goal " + goal
+              : "Operator rejected mapping",
+            clock(),
+          );
+        }
       }
       m.status = transitions[op][1];
       log(m, m.status, clock());
@@ -295,6 +401,15 @@ export function openStore(
     });
   }
   return {
+    research,
+    capabilities: () => ({
+      model: Boolean(model),
+      providers,
+      remaining: Math.max(
+        0,
+        10 - quota(all(), new Date(clock()).toISOString().slice(0, 10)),
+      ),
+    }),
     all,
     tick,
     discover,

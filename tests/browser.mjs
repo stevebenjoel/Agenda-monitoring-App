@@ -44,17 +44,23 @@ try {
     .getByLabel("Research objective")
     .fill("Review rural broadband rollout");
   await page.getByText("Preview plan").click();
+  await page.getByText(/Goal 10 · Continental infrastructure/).waitFor();
   await page.getByText("Launch mission").click();
   await page.getByText("pause", { exact: true }).click();
   await page.getByText("resume", { exact: true }).click();
   await page.getByText("pause", { exact: true }).waitFor();
   for (let i = 0; i < 8; i++) await store.tick();
   await page.getByText("Corroborated · Internal only").waitFor();
+  await page.getByLabel("Mapping decision").selectOption("10");
   await page
     .getByLabel("Internal review note")
     .fill("Checked independent sources");
   await page.getByText("Mark reviewed").click();
   await page.getByText("Review note · Checked independent sources").waitFor();
+  await page
+    .getByText("Operator selected goal 10", { exact: true })
+    .first()
+    .waitFor();
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 360, height: 800 });
   await page.screenshot({ path: ".local/mobile.png" });
@@ -62,6 +68,14 @@ try {
   await page.getByLabel("Open menu").click();
   await page.getByText("Source registry").click();
   await page.getByText("Restricted archive").waitFor();
+  await page.getByLabel("Open menu").click();
+  await page.getByText("Agenda framework").click();
+  assert.equal(await page.locator(".framework .row").count(), 20);
+  await page.getByLabel("Search framework").fill("biodiversity-no-match");
+  await page.getByText("No matching entries.").waitFor();
+  await page.getByLabel("Search framework").fill("education");
+  assert.equal(await page.locator(".framework .row").count(), 1);
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

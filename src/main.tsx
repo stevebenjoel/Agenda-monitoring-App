@@ -28,6 +28,12 @@ import {
   X,
 } from "lucide-react";
 import { Globe } from "./Globe";
+import {
+  Alignment,
+  FrameworkView,
+  type Framework,
+  type Mapping,
+} from "./Framework";
 import "./style.css";
 
 type Source = {
@@ -53,6 +59,26 @@ type Task = {
   attempts: number;
 };
 type Mission = {
+  alignment: Mapping;
+  brief?: {
+    refs: string[];
+    priority: number;
+    questions: string[];
+    question?: string;
+  };
+  analysis?: { state: string };
+  context?: {
+    state: string;
+    provider: string;
+    title: string;
+    request: string;
+    country: string;
+    value?: number | null;
+    unit: string;
+    hash?: string;
+    locator?: string;
+    fetched?: number;
+  };
   id: string;
   objective: string;
   region: string;
@@ -75,7 +101,22 @@ type Mission = {
   reason?: string;
   findings?: { claim: string; source: string; locator: string }[];
 };
-type State = { missions: Mission[]; sources: Source[] };
+type State = {
+  missions: Mission[];
+  sources: Source[];
+  framework: Framework;
+  countries: string[][];
+  model: boolean;
+  remaining: number;
+  providers: string[];
+  series: {
+    title: string;
+    provider: string;
+    code: string;
+    url: string;
+    unit: string;
+  }[];
+};
 const pages = [
   "Overview",
   "Missions",
@@ -84,6 +125,7 @@ const pages = [
   "Source registry",
   "Activity log",
   "Usage & limits",
+  "Agenda framework",
 ];
 const icons = [
   LayoutDashboard,
@@ -93,6 +135,7 @@ const icons = [
   Database,
   Activity,
   CircleDollarSign,
+  GraduationCap,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -218,6 +261,7 @@ function App() {
     [warning, warn] = useState("");
   const [form, edit] = useState({
     objective: "",
+    country: "",
     region: "West Africa",
     year: 2026,
     depth: "Rapid",
@@ -416,7 +460,9 @@ function App() {
             <>
               <p className="notice">
                 <ShieldCheck size={16} />
-                Synthetic evidence only · Local planner · Paid AI disabled
+                Synthetic project evidence ·{" "}
+                {data.model ? "Local model enabled" : "Offline classifier"} ·
+                Paid AI disabled
               </p>
               {page === 0 && (
                 <div className="stats">
@@ -544,6 +590,33 @@ function App() {
                 )}
                 {page === 4 && (
                   <section className="panel">
+                    <h2>National context</h2>
+                    <p>
+                      Contextual indicators only. These cannot verify a project
+                      or measure progress against a continental target.
+                    </p>
+                    {data.series
+                      .filter(
+                        (s, i) =>
+                          data.series.findIndex((x) => x.code === s.code) === i,
+                      )
+                      .map((s) => (
+                        <div key={s.code} className="row">
+                          <Database />
+                          <span className="name">
+                            <a href={s.url} target="_blank" rel="noreferrer">
+                              {s.provider} · {s.title}
+                            </a>
+                            <small>
+                              {s.code} · {s.unit}
+                            </small>
+                          </span>
+                          {data.providers.includes(s.provider)
+                            ? "Enabled"
+                            : "Disabled"}
+                        </div>
+                      ))}
+                    <br />
                     <h2>Local catalog</h2>
                     <p>
                       Fictional English-language tables · synthetic-v1 · No
@@ -563,9 +636,15 @@ function App() {
                     ))}
                   </section>
                 )}
+                {page === 7 && <FrameworkView framework={data.framework} />}
                 {page === 6 && (
                   <section className="panel">
                     <h2>Provider budget · $0.00</h2>
+                    <p>
+                      Local model {data.model ? "enabled" : "disabled"} ·{" "}
+                      {data.remaining} of 10 daily calls remaining · Resets at
+                      midnight UTC
+                    </p>
                     <p>
                       Paid tools and external models are disabled. Local
                       retrieval attempts include retries. Each mission expires
@@ -614,7 +693,9 @@ function App() {
                 Region
                 <select
                   value={form.region}
-                  onChange={(e) => edit({ ...form, region: e.target.value })}
+                  onChange={(e) =>
+                    edit({ ...form, region: e.target.value, country: "" })
+                  }
                 >
                   {["West", "East", "North", "Southern", "Central"].map((x) => (
                     <option key={x}>{x} Africa</option>
@@ -667,6 +748,22 @@ function App() {
                 />
               </label>
             </div>
+            <label>
+              National context (optional)
+              <select
+                value={form.country}
+                onChange={(e) => edit({ ...form, country: e.target.value })}
+              >
+                <option value="">No country selected</option>
+                {data?.countries
+                  .filter((c) => c[2] === form.region)
+                  .map((c) => (
+                    <option value={c[0]} key={c[0]}>
+                      {c[1]}
+                    </option>
+                  ))}
+              </select>
+            </label>
             <p>
               Local exercise with synthetic 2026 records. Use fictional,
               non-sensitive objectives only.
@@ -678,6 +775,23 @@ function App() {
                     ? "Catalog match · " + draft.topic
                     : "No catalog match. Expect an inconclusive report."}
                 </strong>
+                {data && (
+                  <Alignment
+                    mapping={draft.alignment}
+                    framework={data.framework}
+                  />
+                )}
+                {form.country && (
+                  <p>
+                    {draft.context
+                      ? draft.context.title +
+                        " · " +
+                        (data?.providers.includes(draft.context.provider)
+                          ? "One retrieval if budget permits"
+                          : "Connector disabled")
+                      : "No matching national series"}
+                  </p>
+                )}
                 <Plan m={draft} />
               </>
             )}
@@ -718,6 +832,64 @@ function App() {
             </p>
           ))}
           <p>{current.limit}</p>
+          {data && (
+            <Alignment mapping={current.alignment} framework={data.framework} />
+          )}
+          {current.context && (
+            <details>
+              <summary>
+                National context · {current.context.country} ·{" "}
+                {current.context.state}
+              </summary>
+              <p>
+                {current.context.provider} · {current.context.title} ·{" "}
+                {current.context.value ?? "Unavailable"} {current.context.unit}
+              </p>
+              <small>Separate from synthetic project evidence.</small>
+              {current.context.hash && (
+                <small>
+                  <a
+                    href={current.context.request}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Source query
+                  </a>{" "}
+                  · {current.context.locator} · {date(current.context.fetched!)}
+                  <br />
+                  SHA-256 {current.context.hash}
+                </small>
+              )}
+            </details>
+          )}
+          {current.brief && (
+            <>
+              <h3>Research follow-up</h3>
+              <p>{current.brief.questions[current.brief.priority]}</p>
+              <small>
+                Operational sources · {current.brief.refs.join(", ") || "None"}{" "}
+                ·{" "}
+                {current.analysis?.state ??
+                  (data?.model
+                    ? "Model review available"
+                    : "Local model disabled")}
+              </small>
+              {current.brief.question && (
+                <p>Model suggestion · {current.brief.question}</p>
+              )}
+              {data?.model &&
+                !current.analysis &&
+                current.status !== "Reviewed" && (
+                  <button
+                    className="link"
+                    disabled={busy || !data.remaining}
+                    onClick={() => perform("research", { id: selected })}
+                  >
+                    Request model review · 1 call
+                  </button>
+                )}
+            </>
+          )}
           {current.recheck && (
             <small>
               Recheck scheduled for{" "}
@@ -732,10 +904,27 @@ function App() {
                 perform("action", {
                   id: selected,
                   op: "review",
+                  goal: new FormData(e.currentTarget).get("goal")
+                    ? Number(new FormData(e.currentTarget).get("goal"))
+                    : null,
                   reason: new FormData(e.currentTarget).get("reason"),
                 });
               }}
             >
+              {!!current.alignment.links.length && (
+                <label>
+                  Mapping decision
+                  <select name="goal">
+                    <option value="">Leave open</option>
+                    {current.alignment.links.map((l) => (
+                      <option key={l.goal} value={l.goal}>
+                        Select goal {l.goal}
+                      </option>
+                    ))}
+                    <option value="0">Reject suggestions</option>
+                  </select>
+                </label>
+              )}
               <label>
                 Internal review note
                 <textarea

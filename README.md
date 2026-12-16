@@ -1,6 +1,6 @@
 # Agenda 2063 Monitor
 
-Local Research Director exercise. All observations and citations are synthetic. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
+Local Research Director exercise. Project evidence is synthetic. Framework summaries link to AU references. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
 
 ## Local development
 
@@ -19,7 +19,7 @@ Open http://127.0.0.1:5173. Both development and preview start a loopback API an
 2. Inspect Solar energy access for conflicting values. Inspect Agricultural processing for a single origin and the follow-up audit. Regional trade corridors has announcements only.
 3. Create a mission for rural broadband rollout in West Africa in 2026. Preview, launch, pause and resume. Enter an internal review note after completion. Repeat with a retrieval cap of 2 to see the budget stop.
 
-The default planner uses local text similarity and fixed question patterns. An optional local model adapter is inactive. See [architecture and safeguards](docs/ARCHITECTURE.md), [delivery plan](docs/IMPLEMENTATION_PLAN.md) and [traceability](docs/REQUIREMENTS_TRACEABILITY.md).
+See the [phase 2 guide](docs/RESEARCH_PHASE_2.md) for framework search, mapping decisions, provider verification and AI review. The default planner uses local text similarity, a goal classifier and fixed question patterns. An optional local model adapter is inactive. See [architecture and safeguards](docs/ARCHITECTURE.md), [delivery plan](docs/IMPLEMENTATION_PLAN.md) and [traceability](docs/REQUIREMENTS_TRACEABILITY.md).
 
 ## Validation
 
