@@ -44,7 +44,7 @@ export function repository(db, databaseId, transactionId) {
       db.createRow({ ...table(t), rowId, data, permissions: [] }),
     patch: (t, rowId, data) => db.updateRow({ ...table(t), rowId, data }),
     remove: (t, rowId) => db.deleteRow({ ...table(t), rowId }),
-    async list(t, where = {}, limit = 2000, order = "$createdAt") {
+    async list(t, where = {}, limit = 2000, order = "$createdAt", after) {
       const rows = [];
       while (rows.length < limit) {
         const size = Math.min(100, limit - rows.length);
@@ -55,7 +55,8 @@ export function repository(db, databaseId, transactionId) {
           Query.orderDesc(order),
           Query.limit(size),
         ];
-        if (rows.length) queries.push(Query.cursorAfter(rows.at(-1).$id));
+        const cursor = rows.at(-1)?.$id ?? after;
+        if (cursor) queries.push(Query.cursorAfter(cursor));
         const response = await db.listRows({
           ...table(t),
           queries,

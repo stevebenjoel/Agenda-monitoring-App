@@ -28,6 +28,9 @@ export function fixture() {
     async get(t, id) {
       return structuredClone(rows.get(t).get(id));
     },
+    async remove(t, id) {
+      rows.get(t).delete(id);
+    },
     async add(t, id, data) {
       const cols = tables.find((table) => table.tableId === t).columns;
       if (rows.get(t).has(id))
@@ -45,13 +48,11 @@ export function fixture() {
               t + "." + col.key,
             );
       }
-      rows
-        .get(t)
-        .set(id, {
-          $id: id,
-          $updatedAt: new Date(now).toISOString(),
-          ...structuredClone(data),
-        });
+      rows.get(t).set(id, {
+        $id: id,
+        $updatedAt: new Date(now).toISOString(),
+        ...structuredClone(data),
+      });
     },
     async patch(t, id, patch) {
       const row = rows.get(t).get(id);

@@ -4,7 +4,7 @@ The hosted gateway serves /awards. The separate [local simulation](ANNUAL_AWARDS
 
 ## Activation after domain setup
 
-1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for staging and backups. Apply and verify schema v6 in a dedicated staging project. The gateway uses rounds, nominations, ballots, jury, appeals and citations plus the new awardEntries, awardTrail and awardResults tables. They remain private.
+1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for staging and backups. Apply and verify schema v7 in a dedicated staging project. The gateway uses rounds, nominations, ballots, jury, appeals and citations plus the new awardEntries, awardTrail and awardResults tables. They remain private.
 2. Leave AWARDS_SIGNING_KEY blank to disable hosted awards. Later provision a dedicated, randomly generated 32-byte secret encoded as 64 hexadecimal characters in the web runtime only. Keep it stable across replicas and restarts. Use distinct keys for staging and production. Never pass it to Vite, the worker, schema process or build. Back it up securely. Changing it invalidates verification of prior signed records and requires a planned migration.
 3. Assign separate named accounts with verified email and MFA to the staff roles below. Validate session revocation on role changes. Keep original evidence available and the underlying [assessment cycle](HOSTED_IMPACT.md) open. Closing it, withdrawing evidence or changing the current score can withhold the shortlist or results.
 4. Run a full rehearsal before accepting real votes. Agree on eligibility, data retention, appeal handling, accessibility and independent oversight. Configure shared edge throttling and load test before scaling. The existing gateway rate limits are process-local.

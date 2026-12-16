@@ -11,25 +11,19 @@ import { publicRecords } from "./public.mjs";
 import { available, enqueueQuestion, answer } from "./questions.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 
-const roles = {
-  Member: [],
-  Researcher: ["research"],
-  Editor: ["review"],
-  Auditor: ["audit"],
-  Judge: ["judge"],
-  Integrity: ["integrity"],
-  Administrator: ["research", "review", "audit", "manage"],
-};
+import {
+  roles,
+  Failure,
+  event,
+  adminPage,
+  changeAccess,
+  operations,
+} from "./administration.mjs";
+export { Failure };
 const languages = ["English", "French", "Swahili", "Arabic", "Portuguese"];
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const key = (...pieces) => hash(JSON.stringify(pieces));
 const identifier = (...parts) => key(...parts).slice(0, 36);
-export class Failure extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 function check(ok, status = 403, message = "Access denied.") {
   if (!ok) throw new Failure(status, message);
 }
@@ -80,8 +74,6 @@ const request = (r) => ({
   at: Date.parse(r.$createdAt),
   attached: r.attached,
 });
-const event = (db, actor, action, subject = "-") =>
-  db.add("events", randomUUID(), { actor, action, subject });
 const activeClaim = async (db, account, org) =>
   (
     await db.list(
@@ -105,6 +97,7 @@ export function service(
       user.status &&
         profile &&
         !profile.disabled &&
+        !(await db.get("sessionLocks", user.$id)) &&
         user.registration === profile.registered &&
         Object.hasOwn(roles, profile.role),
     );
@@ -206,11 +199,16 @@ export function service(
       db.count("institutions", { state: "Reviewed" }),
       db.count("sources"),
       db.count("sources", { state: "Allowed" }),
-      can("review") || can("manage") ? db.list("profiles") : [],
+      [],
       can("review")
         ? db.list("requests", { state: ["Pending", "Approved"] })
         : [],
     ]);
+    const ids = [...new Set(rows.map((r) => r.account))];
+    for (let i = 0; i < ids.length; i += 50)
+      profiles.push(
+        ...(await db.list("profiles", { $id: ids.slice(i, i + 50) }, 50)),
+      );
     const byId = new Map(profiles.map((p) => [p.$id, p]));
     return {
       summary: {
@@ -228,7 +226,17 @@ export function service(
       hosted: true,
       director: await monitor(db, actor),
       roles: Object.keys(roles),
-      users: can("manage") ? profiles.map(view) : [],
+      access: can("audit") ? roles : undefined,
+      operations: can("audit")
+        ? {
+            ...(await operations(db)),
+            storage: await ready().then(
+              () => true,
+              () => false,
+            ),
+          }
+        : undefined,
+      users: [],
       queue: rows
         .filter(
           (r) =>
@@ -241,14 +249,7 @@ export function service(
           institution: publicNames.get(r.org) ?? "Unavailable institution",
           name: byId.get(r.account).name,
         })),
-      events: can("audit")
-        ? (await db.list("events", {}, 100)).map((e) => ({
-            at: Date.parse(e.$createdAt),
-            actor: e.actor,
-            action: e.action,
-            subject: e.subject,
-          }))
-        : [],
+      events: [],
       missions: can("research")
         ? (
             await db.list(
@@ -467,6 +468,7 @@ export function service(
     if (op === "enableMfa") {
       await auth.updateMFA({ mfa: true });
       await auth.deleteSessions();
+      await event(db, account, "MFA enabled");
       return { cookie: "", signedOut: true };
     }
     if (op === "password") {
@@ -475,23 +477,23 @@ export function service(
         password: password(x.password),
       });
       await auth.deleteSessions({ current: false });
+      await event(db, account, "Password changed");
       return {};
     }
     if (["claim", "profile", "correction"].includes(op)) {
       await submit(actor, x);
       return {};
     }
-    if (["role", "disable"].includes(op)) {
-      check(permissions.includes("manage") && validId(id) && id !== account);
-      if (op === "role")
-        check(Object.hasOwn(roles, x.role) && typeof x.role === "string");
-      else check(typeof x.disabled === "boolean");
-      check(await db.get("profiles", id));
-      await sdk.users.deleteSessions({ userId: id });
-    }
+    if (["role", "disable", "revokeSessions", "retrySessions"].includes(op))
+      return changeAccess(db, sdk.users, actor, x);
     await db.transaction(async (t) => {
       const latest = await t.get("profiles", account);
-      check(latest && !latest.disabled && latest.role === actor.profile.role);
+      check(
+        latest &&
+          !latest.disabled &&
+          latest.role === actor.profile.role &&
+          !(await t.get("sessionLocks", account)),
+      );
       let subject = account,
         action = op;
       if (op === "awards") {
@@ -546,18 +548,6 @@ export function service(
           await t.add("bookmarks", rowId, { account, org });
         if (!x.saved && exists) await t.remove("bookmarks", rowId);
         subject = org;
-      } else if (op === "role" || op === "disable") {
-        check(await t.get("profiles", id));
-        const patch =
-          op === "role" ? { role: x.role } : { disabled: x.disabled };
-        await t.patch("profiles", id, patch);
-        subject = id;
-        action =
-          op === "role"
-            ? "Assigned " + x.role
-            : x.disabled
-              ? "Suspended"
-              : "Restored";
       } else if (op === "decide" || op === "withdraw") {
         check(validId(id));
         const r = await t.get("requests", id);
@@ -665,6 +655,27 @@ export function service(
       throw e;
     }
   }
+  async function guarded(secret, category, fn) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (
+        [401, 403].includes(e.status ?? e.code) &&
+        e.type !== "user_more_factors_required"
+      ) {
+        const id =
+          secret && category !== "Authentication"
+            ? await identity(secret)
+                .then((a) => a.account)
+                .catch(() => "anonymous")
+            : "anonymous";
+        await event(db, id, category + " denied").catch(() =>
+          console.error("Access event unavailable"),
+        );
+      }
+      throw e;
+    }
+  }
   async function question(secret, id) {
     const actor = await identity(secret);
     try {
@@ -677,8 +688,50 @@ export function service(
   }
   return {
     site,
-    dashboard,
-    account,
+    async dashboard(secret) {
+      return guarded(secret, "Dashboard", () => dashboard(secret));
+    },
+    async administration(secret, section, query) {
+      return guarded(secret, "Administration", async () => {
+        const actor = await identity(secret);
+        const result = await adminPage(db, actor, section, query);
+        if (section !== "audit")
+          await event(
+            db,
+            actor.account,
+            "Viewed administration records",
+            section,
+          );
+        return result;
+      });
+    },
+    async account(secret, x) {
+      const category = [
+        "login",
+        "challenge",
+        "reset",
+        "verify",
+        "password",
+        "enableMfa",
+      ].includes(x.op)
+        ? "Authentication"
+        : [
+              "role",
+              "disable",
+              "revokeSessions",
+              "retrySessions",
+              "director",
+              "decide",
+              "create",
+              "awards",
+              "impact",
+            ].includes(x.op)
+          ? "Privileged action"
+          : null;
+      return category
+        ? guarded(secret, category, () => account(secret, x))
+        : account(secret, x);
+    },
     download,
     ready,
     impact,

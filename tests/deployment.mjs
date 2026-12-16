@@ -9,6 +9,12 @@ import { mkdir } from "node:fs/promises";
 import { awardsLab, secret, judge } from "./awards-fixture.mjs";
 import { awardView } from "../backend/award-view.mjs";
 import { publicRecords } from "../backend/public.mjs";
+import {
+  roles,
+  operations,
+  changeAccess,
+  adminPage,
+} from "../backend/administration.mjs";
 const lab = fixture();
 const award = await awardsLab();
 const http = server(null);
@@ -104,9 +110,19 @@ try {
         lab.clock(),
       );
     else if (req.url().endsWith("/site")) json = site;
+    else if (req.url().includes("/api/admin/"))
+      json = await adminPage(
+        lab.db,
+        actor,
+        req.url().split("/").at(-1),
+        req.postDataJSON(),
+      );
     else if (req.url().endsWith("/dashboard"))
       json = {
         hosted: true,
+        roles: Object.keys(roles),
+        access: roles,
+        operations: { ...(await operations(lab.db)), storage: true },
         director: await lab.view(),
         summary: {
           missions: 1,
@@ -124,6 +140,13 @@ try {
       };
     else {
       const x = req.postDataJSON();
+      if (x.op === "role")
+        await changeAccess(
+          lab.db,
+          { deleteSessions: async () => {} },
+          actor,
+          x,
+        );
       if (x.op === "awards") await award.act(actor, x);
       if (x.op === "create") {
         await lab.request("browser" + (await lab.db.count("jobs")), {
@@ -193,6 +216,58 @@ try {
   await page.goto(base + "/admin");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  await lab.db.add("profiles", "admin", {
+    role: "Administrator",
+    disabled: false,
+  });
+  await lab.db.add("profiles", "member", {
+    role: "Member",
+    name: "Sample member",
+    email: member.email,
+    registered: "2026-12-16T00:00:00Z",
+    disabled: false,
+    removal: false,
+  });
+  await page.setViewportSize({ width: 1280, height: 920 });
+  await click("Monitoring");
+  await page.getByText("System monitoring").waitFor();
+  await page.screenshot({ path: ".local/monitoring.png", fullPage: true });
+  await click("Roles");
+  await page.getByText("Score assigned nominations").waitFor();
+  await click("Accounts");
+  await page.getByLabel("Filter by").selectOption("email");
+  await page.locator("input[name=value]").fill(member.email);
+  await click("Apply filter");
+  await page
+    .locator(".adminRow")
+    .filter({ hasText: member.email })
+    .getByText("Manage access")
+    .click();
+  await page.getByLabel("New role").selectOption("Editor");
+  await page
+    .getByLabel("Reason for audit")
+    .fill("Approved editorial appointment");
+  await page.getByLabel(/I authorize this change/).check();
+  await click("Confirm change");
+  await page.getByText("Editor · Enabled").waitFor();
+  await click("Security audit");
+  await click("Access decisions");
+  await page.getByText("Approved editorial appointment").waitFor();
+  await page.getByText(/Digest verified/).click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.goto(base + "/admin/monitoring");
+  await page.getByText("System monitoring").waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 920 });
   await click("Research Director");
   await page
     .getByLabel("Research objective")

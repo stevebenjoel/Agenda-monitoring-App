@@ -1,9 +1,25 @@
-// v6 is additive. Positive integers specify bounded strings.
+// v7 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  sessionLocks: [{ changeId: id }, []],
+  accessChanges: [
+    {
+      actor: id,
+      subject: id,
+      action: 24,
+      prior: 40,
+      result: 40,
+      reason: 300,
+      at: 24,
+      revision: num,
+      previous: hash,
+      digest: hash,
+    },
+    ["actor", "subject", "!revision"],
+  ],
   releases: [
     { actor: id, digest: hash, state: 20, at: 24, version: num },
     ["state"],
@@ -128,7 +144,7 @@ const spec = {
       consentVersion: 20,
       registered: 48,
     },
-    ["role"],
+    ["role", "email", "disabled", "removal"],
   ],
   bookmarks: [{ account: id, org: id }, ["account", "!account,org"]],
   requests: [
@@ -152,7 +168,10 @@ const spec = {
       "!lockKey",
     ],
   ],
-  events: [{ actor: id, action: 96, subject: 80 }, ["actor"]],
+  events: [
+    { actor: id, action: 96, subject: 80 },
+    ["actor", "subject", "action"],
+  ],
   attachments: [
     { account: id, requestId: id, digest: hash, bytes: num },
     ["account", "!requestId"],

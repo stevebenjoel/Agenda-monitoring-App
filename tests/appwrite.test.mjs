@@ -130,12 +130,20 @@ function fixture() {
   const rows = new Map(tables.map((t) => [t.tableId, new Map()]));
   const db = {
     get: async (t, id) => rows.get(t).get(id),
-    list: async (t, where = {}) =>
-      [...rows.get(t).values()].filter((v) =>
-        Object.entries(where).every(([k, x]) =>
-          Array.isArray(x) ? x.includes(v[k]) : x === v[k],
-        ),
-      ),
+    list: async (t, where = {}, limit = 2000, order = "$createdAt", after) =>
+      [...rows.get(t).values()]
+        .filter((v) =>
+          Object.entries(where).every(([k, x]) =>
+            Array.isArray(x) ? x.includes(v[k]) : x === v[k],
+          ),
+        )
+        .sort((a, b) =>
+          a[order] === b[order] ? 0 : a[order] > b[order] ? -1 : 1,
+        )
+        .filter(
+          (_, i, all) => !after || i > all.findIndex((r) => r.$id === after),
+        )
+        .slice(0, limit),
     count: async (t, w) => (await db.list(t, w)).length,
     transaction: async (fn) => fn(db),
     add: async (t, id, data) => {
@@ -222,7 +230,7 @@ function fixture() {
     p.role = role;
     return user;
   }
-  return { app, register, files, revoked, db };
+  return { app, register, files, revoked, db, sdk };
 }
 test("verified email and staff MFA gate Appwrite access, session revocation follows role changes", async () => {
   const { app, register, revoked } = fixture();
@@ -256,7 +264,11 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
     challenge: result.challenge,
     otp: "123456",
   });
-  assert.equal((await app.dashboard(owner.email)).users.length, 2);
+  assert.equal((await app.dashboard(owner.email)).operations.accounts, 2);
+  assert.equal(
+    (await app.administration(owner.email, "users")).users.length,
+    2,
+  );
   assert.deepEqual(await app.awards(null), { enabled: false });
   await assert.rejects(
     app.account(owner.email, { op: "awards", action: "create" }),
@@ -290,6 +302,10 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
   await app.account(owner.email, {
     op: "role",
     role: "Editor",
+    expectedRole: "Member",
+    expectedDisabled: false,
+    consent: true,
+    reason: "Approved editorial appointment",
     id: member.$id,
   });
   assert.deepEqual(revoked, [member.$id]);
@@ -396,6 +412,59 @@ async function send(http, path, body, headers = {}) {
     http.emit("request", req, res);
   });
 }
+test("administration endpoints verify origin, identity and scope, audit denials and avoid caching", async () => {
+  const { app, register, sdk } = fixture();
+  const owner = Object.assign(
+    await register("admin@example.test", "Administrator"),
+    { emailVerification: true, mfa: true },
+  );
+  const viewer = Object.assign(
+    await register("auditor@example.test", "Auditor"),
+    { emailVerification: true, mfa: true },
+  );
+  const http = server(c, app);
+  const lookup = (user, headers = {}) =>
+    send(
+      http,
+      "/api/admin/users",
+      { op: "list", filter: "email", value: owner.email },
+      { cookie: "__Host-agenda=" + user.email, ...headers },
+    );
+  assert.equal(
+    (await lookup(owner, { origin: "https://other.example" })).status,
+    403,
+  );
+  assert.equal((await lookup(viewer)).status, 403);
+  const result = await lookup(owner);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["Cache-Control"], "no-store");
+  assert.equal(JSON.parse(result.data).users[0].id, owner.$id);
+  sdk.login.createEmailPasswordSession = async () => {
+    throw Object.assign(Error("secret"), { code: 401 });
+  };
+  await assert.rejects(
+    app.account(null, {
+      op: "login",
+      email: "unverified@example.test",
+      password: "fictional-password",
+    }),
+  );
+  const log = await app.administration(viewer.email, "audit");
+  assert.ok(
+    log.events.some(
+      (e) => e.action === "Authentication denied" && e.actor === "anonymous",
+    ),
+  );
+  assert.ok(
+    log.events.some(
+      (e) => e.action === "Administration denied" && e.actor === viewer.$id,
+    ),
+  );
+  assert.doesNotMatch(JSON.stringify(log), /@example|fictional-password/);
+  const health = (await app.dashboard(viewer.email)).operations;
+  assert.equal(health.storage, false);
+  assert.equal(health.recentDenials, 2);
+});
 test("production handler defaults offline, validates origin and limits requests, never returns session secrets in JSON", async () => {
   const offline = server(null);
   assert.equal((await send(offline, "/health")).status, 200);
@@ -432,4 +501,140 @@ test("production handler defaults offline, validates origin and limits requests,
   );
   for (let i = 0; i < 7; i++) await send(live, "/api/account", request);
   assert.equal((await send(live, "/api/account", request)).status, 429);
+});
+test("hosted staff boundaries, paginated account lookup, audit privacy and change integrity", async () => {
+  const { app, register, db } = fixture();
+  const staff = async (role) =>
+    Object.assign(await register(role.toLowerCase() + "@example.test", role), {
+      emailVerification: true,
+      mfa: true,
+    });
+  const owner = await staff("Administrator"),
+    auditor = await staff("Auditor"),
+    editor = await staff("Editor"),
+    member = await staff("Member");
+  for (const role of ["Judge", "Integrity", "Researcher"]) {
+    const user = await staff(role);
+    await assert.rejects(app.administration(user.email, "users"));
+    await assert.rejects(app.administration(user.email, "audit"));
+  }
+  await assert.rejects(app.administration(auditor.email, "users"));
+  await assert.rejects(app.administration(editor.email, "changes"));
+  await assert.rejects(app.dashboard(member.email));
+  const overview = await app.dashboard(auditor.email);
+  assert.equal(overview.access.Administrator.includes("manage"), true);
+  assert.doesNotMatch(JSON.stringify(overview), /@example.test/);
+  assert.equal((await app.dashboard(editor.email)).operations, undefined);
+  const req = {
+    op: "disable",
+    id: member.$id,
+    disabled: true,
+    expectedDisabled: false,
+    expectedRole: "Member",
+    reason: "Requested temporary hold",
+    consent: true,
+  };
+  for (const invalid of [
+    { id: owner.$id },
+    { reason: "" },
+    { consent: false },
+    { expectedRole: "Editor" },
+    { op: "role", role: "constructor" },
+  ])
+    await assert.rejects(app.account(owner.email, { ...req, ...invalid }));
+  await assert.rejects(app.account(auditor.email, req));
+  await app.account(owner.email, req);
+  await assert.rejects(app.account(owner.email, req));
+  assert.equal((await app.site(member.email)).me, null);
+  await app.account(owner.email, {
+    ...req,
+    disabled: false,
+    expectedDisabled: true,
+  });
+  await app.account(owner.email, { ...req, op: "revokeSessions" });
+  const history = await app.administration(auditor.email, "changes");
+  assert.equal(history.events.length, 3);
+  assert.ok(history.events.every((r) => r.intact));
+  assert.equal(history.events[2].result, "Member · suspended");
+  const audit = await app.administration(auditor.email, "audit", {
+    filter: "action",
+    value: "Privileged action denied",
+  });
+  assert.ok(audit.events.some((r) => r.actor === auditor.$id));
+  assert.doesNotMatch(JSON.stringify(audit), /@example.test|temporary hold/);
+  await db.patch("accessChanges", history.events[0].id, {
+    reason: "altered test reason",
+  });
+  assert.equal(
+    (await app.administration(owner.email, "changes")).events[0].intact,
+    false,
+  );
+  await assert.rejects(app.account(owner.email, req));
+  for (let i = 0; i < 18; i++) await register("user" + i + "@example.test");
+  const first = await app.administration(owner.email, "users");
+  const second = await app.administration(owner.email, "users", {
+    after: first.next,
+  });
+  assert.equal(
+    new Set([...first.users, ...second.users].map((u) => u.id)).size,
+    25,
+  );
+  assert.equal(second.next, null);
+  assert.equal(
+    (
+      await app.administration(owner.email, "users", {
+        filter: "email",
+        value: "USER1@example.test",
+      })
+    ).users.length,
+    1,
+  );
+  await assert.rejects(
+    app.administration(owner.email, "users", {
+      filter: "secret",
+      value: "bad",
+    }),
+  );
+});
+test("failed revocation locks out the target until an administrator completes the recorded reset", async () => {
+  const { app, sdk, register } = fixture();
+  const owner = Object.assign(
+    await register("owner@example.test", "Administrator"),
+    { emailVerification: true, mfa: true },
+  );
+  const target = Object.assign(await register("other@example.test"), {
+    emailVerification: true,
+    mfa: true,
+  });
+  const original = sdk.users.deleteSessions;
+  sdk.users.deleteSessions = async () => {
+    throw Error("provider down");
+  };
+  await assert.rejects(
+    app.account(owner.email, {
+      op: "role",
+      role: "Administrator",
+      expectedRole: "Member",
+      expectedDisabled: false,
+      id: target.$id,
+      consent: true,
+      reason: "Board approved appointment",
+    }),
+    { status: 503 },
+  );
+  await assert.rejects(app.dashboard(target.email));
+  assert.equal((await app.dashboard(owner.email)).operations.locked, 1);
+  const [p] = (await app.administration(owner.email, "locks")).users;
+  const retry = { op: "retrySessions", id: p.id, changeId: p.lock };
+  await assert.rejects(
+    app.account(owner.email, { ...retry, changeId: "wrong" }),
+  );
+  sdk.users.deleteSessions = original;
+  await app.account(owner.email, retry);
+  await assert.rejects(app.account(owner.email, retry));
+  assert.equal((await app.dashboard(owner.email)).operations.locked, 0);
+  assert.equal(
+    (await app.administration(owner.email, "changes")).events.length,
+    1,
+  );
 });

@@ -148,6 +148,16 @@ export function server(
       if (secret && /[\x00-\x20\x7f]/.test(secret))
         throw new Failure(400, "Invalid session.");
       if (secret) limit("session" + secret, 120);
+      if (
+        req.method === "POST" &&
+        /^\/api\/admin\/(users|locks|changes|audit)$/.test(path)
+      ) {
+        const body = await json(req);
+        return respond(
+          200,
+          await app.administration(secret, path.split("/")[3], body),
+        );
+      }
       if (req.method === "GET") {
         if (path === "/api/site") return respond(200, await app.site(secret));
         if (/^\/api\/ask\/[\w-]+$/.test(path))

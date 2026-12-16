@@ -11,7 +11,16 @@ import directory from "./portfolio.json";
 import { regions } from "./atlasData";
 import Director, { type Monitor } from "./Director";
 import HostedImpact from "./HostedImpact";
+import { Health, Records, Roles, type Operations } from "./Administration";
+const routes: Record<string, string> = {
+  manage: "users",
+  audit: "audit",
+  roles: "roles",
+  monitor: "monitoring",
+};
 type Data = {
+  operations?: Operations;
+  access?: Record<string, string[]>;
   director?: Monitor;
   hosted?: boolean;
   summary: {
@@ -46,7 +55,9 @@ export default function Dashboard({
     [page, go] = useState(
       location.pathname === "/review" && me.permissions.includes("review")
         ? "review"
-        : "Overview",
+        : (Object.keys(routes).find(
+            (k) => location.pathname === "/admin/" + routes[k],
+          ) ?? "Overview"),
     ),
     [refresh, bump] = useState(0);
   useEffect(() => {
@@ -69,19 +80,38 @@ export default function Dashboard({
     };
   }, [revision, refresh]);
   useEffect(() => {
-    if (!data?.hosted || page !== "director") return;
+    if (!data?.hosted || !["director", "monitor", "Overview"].includes(page))
+      return;
     const timer = setInterval(() => {
       if (!document.hidden) bump((v) => v + 1);
     }, 30000);
     return () => clearInterval(timer);
   }, [data?.hosted, page]);
-  if (!data) return <p>{error || "Opening dashboard…"}</p>;
+  if (!data)
+    return error ? (
+      <div role="alert">
+        {error}{" "}
+        <button
+          className="plain"
+          onClick={() => {
+            fail("");
+            bump((v) => v + 1);
+          }}
+        >
+          Retry dashboard
+        </button>
+      </div>
+    ) : (
+      <p>Opening dashboard…</p>
+    );
   const { summary: s, users, queue, events, missions } = data;
   const tabs: Record<string, string> = {
     Overview: "Overview",
     manage: "Accounts",
     review: "Profile reviews",
-    audit: "Access log",
+    audit: data.hosted ? "Security audit" : "Access log",
+    roles: "Roles",
+    monitor: "Monitoring",
     research: "Research",
     director: "Research Director",
     impact: "Impact assessments",
@@ -109,6 +139,7 @@ export default function Dashboard({
         )}
         {[
           "Overview",
+          ...(data.operations ? ["monitor", "roles"] : []),
           ...(data.director ? ["director"] : []),
           ...(data.hosted &&
           me.permissions.some((p) => ["research", "review"].includes(p))
@@ -120,13 +151,48 @@ export default function Dashboard({
         ].map((t) => (
           <button
             className={page === t ? "solid" : "plain"}
-            onClick={() => go(t)}
+            onClick={() => {
+              go(t);
+              if (data.hosted)
+                history.replaceState(
+                  null,
+                  "",
+                  routes[t] ? "/admin/" + routes[t] : "/admin",
+                );
+            }}
             key={t}
           >
             {tabs[t]}
           </button>
         ))}
       </div>
+      {data.hosted &&
+      routes[page] &&
+      (!data.access ||
+        (page === "manage" && !me.permissions.includes("manage"))) ? (
+        <p>Access restricted to authorized staff.</p>
+      ) : (
+        data.hosted &&
+        data.access && (
+          <>
+            {page === "monitor" && data.operations && data.director && (
+              <Health o={data.operations} d={data.director} />
+            )}
+            {page === "roles" && <Roles access={data.access} />}
+            {["manage", "audit"].includes(page) && (
+              <Records
+                key={page}
+                accounts={page === "manage"}
+                me={me}
+                roles={data.roles}
+                run={run}
+                revision={revision + refresh}
+                refresh={() => bump((v) => v + 1)}
+              />
+            )}
+          </>
+        )
+      )}
       {page === "impact" && data.hosted && (
         <HostedImpact staff me={me} run={run} revision={revision + refresh} />
       )}
@@ -175,7 +241,16 @@ export default function Dashboard({
             {me.permissions.includes("review") && (
               <p>
                 {queue.filter((r) => r.state === "Pending").length} pending
-                requests across {s.profiles} sample profiles
+                requests · {s.profiles} {data.hosted ? "published" : "sample"}{" "}
+                profiles
+              </p>
+            )}
+            {data.operations && (
+              <p>
+                {data.operations.accounts} accounts ·{" "}
+                {data.operations.suspended} suspended · {data.operations.locked}{" "}
+                pending session resets · {data.operations.removals} deletion
+                requests
               </p>
             )}
             {!!users.length && (
@@ -193,7 +268,7 @@ export default function Dashboard({
           </div>
         </>
       )}
-      {page === "manage" && (
+      {!data.hosted && page === "manage" && (
         <>
           <p>
             Changing a role or suspending an account ends its active sessions.
@@ -244,9 +319,9 @@ export default function Dashboard({
       {page === "review" && (
         <>
           <p>
-            Review fictional affiliations separately from profile text. Only
-            approved descriptions appear in the directory. Decline requests
-            involving a conflict of interest.
+            Review affiliations separately from profile text. Only approved
+            descriptions appear in the directory. Decline requests involving a
+            conflict of interest.
           </p>
           {!queue.length && <p>No requests to review.</p>}
           <div className="cards">
@@ -308,7 +383,7 @@ export default function Dashboard({
           </div>
         </>
       )}
-      {page === "audit" && (
+      {!data.hosted && page === "audit" && (
         <div className="portalCard">
           <h3>Latest 100 access and review events</h3>
           {events.map((e, i) => (
