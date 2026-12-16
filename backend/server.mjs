@@ -1,0 +1,237 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { config } from "./config.mjs";
+import { service, Failure } from "./service.mjs";
+
+const cookieName = "__Host-agenda";
+const headers = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Cache-Control": "no-store",
+};
+function cookie(secret) {
+  return (
+    cookieName +
+    "=" +
+    encodeURIComponent(secret) +
+    "; Path=/; Max-Age=" +
+    (secret ? 28800 : 0) +
+    "; HttpOnly; Secure; SameSite=Strict"
+  );
+}
+function limiter() {
+  const buckets = new Map();
+  let reset = 0;
+  return (key, max) => {
+    if (Date.now() >= reset) {
+      buckets.clear();
+      reset = Date.now() + 60000;
+    }
+    const digest = createHash("sha256").update(key).digest("hex");
+    const count = (buckets.get(digest) || 0) + 1;
+    buckets.set(digest, count);
+    if (count > max)
+      throw new Failure(429, "Please wait one minute and try again.");
+  };
+}
+async function json(req) {
+  if (req.headers["content-type"] !== "application/json")
+    throw new Failure(415, "JSON required.");
+  let bytes = 0;
+  const chunks = [];
+  for await (const part of req) {
+    bytes += part.length;
+    if (bytes > 24576) throw new Failure(413, "Request too large.");
+    chunks.push(part);
+  }
+  try {
+    const obj = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (
+      obj &&
+      typeof obj === "object" &&
+      !Array.isArray(obj) &&
+      typeof obj.op === "string"
+    )
+      return obj;
+  } catch {}
+  throw new Failure(400, "Invalid request.");
+}
+export function server(
+  c,
+  app = c ? service(c) : null,
+  root = new URL("../dist/", import.meta.url),
+) {
+  const limit = limiter();
+  const http = createServer(async (req, res) => {
+    const requestId = randomUUID();
+    const respond = (status, data, extra = {}) => {
+      if (res.writableEnded) return;
+      res.writeHead(status, {
+        ...headers,
+        ...(c ? { "Strict-Transport-Security": "max-age=31536000" } : {}),
+        "X-Request-Id": requestId,
+        "Content-Type": "application/json; charset=utf-8",
+        ...extra,
+      });
+      res.end(
+        req.method === "HEAD"
+          ? undefined
+          : Buffer.isBuffer(data)
+            ? data
+            : JSON.stringify(data),
+      );
+    };
+    try {
+      const path = req.url.split("?")[0];
+      const read = ["GET", "HEAD"].includes(req.method);
+      if (read && path === "/health")
+        return respond(200, {
+          status: "up",
+          backend: app ? "appwrite" : "offline",
+        });
+      if (read && path === "/ready") {
+        if (!app) return respond(503, { status: "offline" });
+        limit("ready", 30);
+        await app.ready();
+        return respond(200, { status: "ready" });
+      }
+      if (c && req.headers.host !== new URL(c.origin).host)
+        return respond(403, { error: "Unexpected host." });
+      if (!path.startsWith("/api/")) {
+        if (!read) return respond(405, { error: "Method not allowed." });
+        const asset = /^\/assets\/[a-zA-Z0-9_-]+\.(css|js)$/.exec(path);
+        if (
+          !asset &&
+          (!/^\/[a-zA-Z0-9_./-]*$/.test(path) ||
+            path.startsWith("/assets/") ||
+            (path.includes(".") &&
+              path !== "/index.html" &&
+              !path.startsWith("/indicators/")))
+        )
+          return respond(404, { error: "Not found." });
+        const file = await readFile(
+          new URL(asset ? path.slice(1) : "index.html", root),
+        );
+        return respond(200, file, {
+          "Content-Type": asset
+            ? (asset[1] === "css" ? "text/css" : "text/javascript") +
+              "; charset=utf-8"
+            : "text/html; charset=utf-8",
+          "Cache-Control": asset
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
+        });
+      }
+      if (!app) return respond(503, { error: "Account services are offline." });
+      if (
+        req.headers["sec-fetch-site"] === "cross-site" ||
+        (!read && req.headers.origin !== c.origin)
+      )
+        return respond(403, { error: "Origin rejected." });
+      limit("service", 600);
+      const raw = req.headers.cookie
+        ?.split(/;\s*/)
+        .find((v) => v.startsWith(cookieName + "="))
+        ?.slice(cookieName.length + 1);
+      let secret;
+      try {
+        secret = raw ? decodeURIComponent(raw) : undefined;
+      } catch {
+        throw new Failure(400, "Invalid session.");
+      }
+      if (secret && /[\x00-\x20\x7f]/.test(secret))
+        throw new Failure(400, "Invalid session.");
+      if (secret) limit("session" + secret, 120);
+      if (req.method === "GET") {
+        if (path === "/api/site") return respond(200, await app.site(secret));
+        if (path === "/api/dashboard")
+          return respond(200, await app.dashboard(secret));
+        if (/^\/api\/attachment\/[\w.-]+$/.test(path)) {
+          const data = await app.download(secret, path.split("/").at(-1));
+          return respond(200, data, {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="evidence.txt"',
+          });
+        }
+      }
+      if (
+        req.method === "POST" &&
+        ["/api/account", "/api/create"].includes(path)
+      ) {
+        const body = await json(req);
+        if (path === "/api/create") body.op = "create";
+        if (
+          [
+            "login",
+            "register",
+            "recover",
+            "reset",
+            "sendCode",
+            "challenge",
+            "verify",
+            "password",
+          ].includes(body.op)
+        ) {
+          limit("auth", 60);
+          limit(
+            "identity" +
+              (["register", "login", "recover"].includes(body.op) &&
+              typeof body.email === "string"
+                ? body.email.trim().toLowerCase()
+                : body.op === "reset" && typeof body.tokenId === "string"
+                  ? body.tokenId
+                  : secret || "anonymous"),
+            8,
+          );
+        }
+        const { cookie: value, ...result } = await app.account(secret, body);
+        return respond(
+          200,
+          result,
+          value === undefined ? {} : { "Set-Cookie": cookie(value) },
+        );
+      }
+      return respond(404, { error: "Unavailable endpoint." });
+    } catch (e) {
+      if (e instanceof Failure) return respond(e.status, { error: e.message });
+      if (e.code === "ENOENT") return respond(404, { error: "Not found." });
+      const status = [400, 401, 403, 409, 429].includes(e.code) ? e.code : 503;
+      if (status === 503) console.error("Backend request failed", requestId);
+      return respond(status, {
+        error:
+          {
+            400: "Check the submitted details or code.",
+            401: "Check your credentials or sign in again.",
+            403: "Access denied.",
+            409: "This record already exists or has changed.",
+            429: "Please try again later.",
+          }[status] || "Service temporarily unavailable.",
+      });
+    }
+  });
+  http.requestTimeout = 15000;
+  http.headersTimeout = 10000;
+  http.setTimeout(30000, (s) => s.destroy());
+  return http;
+}
+if (import.meta.main) {
+  const configValue = config(process.env);
+  const http = server(configValue);
+  http.listen(
+    Number(process.env.PORT || 8080),
+    process.env.HOST || "127.0.0.1",
+    () =>
+      console.log(
+        "Agenda web service ready",
+        configValue ? "Appwrite mode" : "offline mode",
+      ),
+  );
+  for (const signal of ["SIGINT", "SIGTERM"])
+    process.on(signal, () => http.close(() => process.exit(0)));
+}

@@ -10,6 +10,7 @@ import {
 import directory from "./portfolio.json";
 import { regions } from "./atlasData";
 type Data = {
+  hosted?: boolean;
   summary: {
     missions: number;
     reviewed: number;
@@ -110,7 +111,9 @@ export default function Dashboard({
               ["Identities reviewed", s.reviewed],
               ["Projects in registry", s.projects],
               ["Authorized sources", s.allowed + " / " + s.sourceCount],
-              ["AI calls remaining today", s.remaining + " / 10"],
+              data.hosted
+                ? ["Directory examples", s.profiles]
+                : ["AI calls remaining today", s.remaining + " / 10"],
             ].map(([t, v]) => (
               <div className="portalCard" key={t}>
                 <span>{t}</span>
@@ -120,10 +123,16 @@ export default function Dashboard({
           </div>
           <div className="portalCard">
             <h3>Operations</h3>
-            <p>
-              Discovery failures · {s.failures} · Local model{" "}
-              {s.model ? "enabled" : "disabled"} · Paid inference disabled
-            </p>
+            {data.hosted ? (
+              <p>
+                Appwrite connected · Hosted research processing is inactive.
+              </p>
+            ) : (
+              <p>
+                Discovery failures · {s.failures} · Local model{" "}
+                {s.model ? "enabled" : "disabled"} · Paid inference disabled
+              </p>
+            )}
             {me.permissions.includes("review") && (
               <p>
                 {queue.filter((r) => r.state === "Pending").length} pending
@@ -136,10 +145,12 @@ export default function Dashboard({
                 {users.filter((u) => u.removal).length} deletion requests
               </p>
             )}
-            <small>
-              Local workspace only. The Research Director contains simulated
-              assessment and awards desks.
-            </small>
+            {!data.hosted && (
+              <small>
+                Local workspace only. The Research Director contains simulated
+                assessment and awards desks.
+              </small>
+            )}
           </div>
         </>
       )}
@@ -212,6 +223,11 @@ export default function Dashboard({
                   {r.name} · {new Date(r.at).toLocaleDateString()}
                 </p>
                 <p>{r.body}</p>
+                {r.attached && (
+                  <a href={"/api/attachment/" + r.id}>
+                    Download private attachment
+                  </a>
+                )}
                 {r.account === me.id ? (
                   <small>Independent review required.</small>
                 ) : (
@@ -269,16 +285,25 @@ export default function Dashboard({
       {page === "research" && (
         <div className="columns">
           <section className="portalCard">
-            <h2>Launch a rapid mission</h2>
-            <p>
-              Fictional objectives only. The local worker enforces a 20-request
-              ceiling.
-            </p>
+            <h2>
+              {data.hosted ? "Queue a rapid mission" : "Launch a rapid mission"}
+            </h2>
+            {data.hosted ? (
+              <p>
+                Requests remain queued until a hosted research worker is
+                connected.
+              </p>
+            ) : (
+              <p>
+                Fictional objectives only. The local worker enforces a
+                20-request ceiling.
+              </p>
+            )}
             <Form
               op="create"
               url="create"
               run={run}
-              label="Launch research"
+              label={data.hosted ? "Queue request" : "Launch research"}
               extra={{
                 year: new Date().getFullYear(),
                 depth: "Rapid",

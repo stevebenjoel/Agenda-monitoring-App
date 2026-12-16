@@ -1,0 +1,571 @@
+import { createHash, randomUUID } from "node:crypto";
+import { connect, repository } from "./sdk.mjs";
+import { validId } from "./config.mjs";
+import { validateBucket } from "./migrate.mjs";
+import { bucket } from "./schema.mjs";
+import directory from "../src/portfolio.json" with { type: "json" };
+import atlas from "../src/atlas.json" with { type: "json" };
+
+const roles = {
+  Member: [],
+  Researcher: ["research"],
+  Editor: ["review"],
+  Auditor: ["audit"],
+  Administrator: ["research", "review", "audit", "manage"],
+};
+const languages = ["English", "French", "Swahili", "Arabic", "Portuguese"];
+const hash = (data) => createHash("sha256").update(data).digest("hex");
+const key = (...pieces) => hash(JSON.stringify(pieces));
+const identifier = (...parts) => key(...parts).slice(0, 36);
+export class Failure extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+function check(ok, status = 403, message = "Access denied.") {
+  if (!ok) throw new Failure(status, message);
+}
+function text(s, min, max) {
+  check(
+    typeof s === "string" &&
+      s.trim().length >= min &&
+      s.length <= max &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\uFFFD]/.test(s),
+    422,
+    "Check input length and formatting.",
+  );
+  return s.trim();
+}
+function password(s) {
+  text(s, 12, 128);
+  return s;
+}
+function email(s) {
+  const value = text(s, 5, 180).toLowerCase();
+  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 422, "Invalid email.");
+  return value;
+}
+function otp(s) {
+  check(
+    typeof s === "string" && /^\d{6}$/.test(s),
+    422,
+    "Enter the six-digit code.",
+  );
+  return s;
+}
+const view = (p) => ({
+  id: p.$id,
+  name: p.name,
+  email: p.email,
+  disabled: p.disabled,
+  role: p.role,
+  removal: p.removal,
+});
+const request = (r) => ({
+  id: r.$id,
+  account: r.account,
+  org: r.org,
+  kind: r.kind,
+  body: r.body,
+  state: r.state,
+  reason: r.reason === "-" ? "" : r.reason,
+  at: Date.parse(r.$createdAt),
+  attached: r.attached,
+});
+const event = (db, actor, action, subject = "-") =>
+  db.add("events", randomUUID(), { actor, action, subject });
+const activeClaim = async (db, account, org) =>
+  (
+    await db.list(
+      "requests",
+      { account, org, kind: "Claim", state: "Approved" },
+      1,
+    )
+  ).length > 0;
+export function service(
+  c,
+  sdk = connect(c),
+  db = repository(sdk.db, c.databaseId),
+) {
+  const { bucketId } = c;
+  async function identity(secret) {
+    check(secret, 401, "Please sign in.");
+    const auth = sdk.session(secret);
+    const user = await auth.get();
+    const profile = await db.get("profiles", user.$id);
+    check(
+      user.status &&
+        profile &&
+        !profile.disabled &&
+        user.registration === profile.registered &&
+        Object.hasOwn(roles, profile.role),
+    );
+    const verified = user.emailVerification === true;
+    const staff = profile.role !== "Member";
+    const mfa = user.mfa === true;
+    if (mfa) {
+      const current = await auth.getSession({ sessionId: "current" });
+      if (new Set(current.factors ?? []).size < 2) {
+        throw Object.assign(new Failure(401, "Two-step sign-in required."), {
+          type: "user_more_factors_required",
+        });
+      }
+    }
+    const permissions = verified && staff && mfa ? roles[profile.role] : [];
+    return {
+      auth,
+      user,
+      profile,
+      verified,
+      mfa,
+      permissions,
+      account: user.$id,
+    };
+  }
+  async function site(secret) {
+    const data = {
+      backend: "appwrite",
+      setup: false,
+      languages,
+      me: null,
+      updates: (
+        await db.list("requests", { kind: "Profile", state: "Approved" })
+      )
+        .map((r) => ({
+          org: r.org,
+          body: r.body,
+          decided: Date.parse(r.$updatedAt),
+        }))
+        .sort((a, b) => a.decided - b.decided),
+    };
+    if (!secret) return data;
+    let actor;
+    try {
+      actor = await identity(secret);
+    } catch (e) {
+      if (e.code === 401 || [401, 403].includes(e.status)) return data;
+      throw e;
+    }
+    const { account, profile: p, user, permissions, verified, mfa } = actor;
+    data.me = {
+      ...view(p),
+      email: user.email,
+      locale: p.locale,
+      country: p.country === "-" ? "" : p.country,
+      updates: p.updates,
+      permissions,
+      verified,
+      mfa,
+      saved: verified
+        ? (await db.list("bookmarks", { account })).map((b) => b.org)
+        : [],
+      requests: verified
+        ? (await db.list("requests", { account })).map(request)
+        : [],
+    };
+    return data;
+  }
+  async function dashboard(secret) {
+    const { permissions } = await identity(secret);
+    check(permissions.length);
+    const can = (p) => permissions.includes(p);
+    const [
+      missions,
+      backlog,
+      projects,
+      reviewed,
+      sourceCount,
+      allowed,
+      profiles,
+      rows,
+    ] = await Promise.all([
+      db.count("missions"),
+      db.count("requests", { state: "Pending" }),
+      db.count("projects"),
+      db.count("institutions", { state: "Reviewed" }),
+      db.count("sources"),
+      db.count("sources", { state: "Allowed" }),
+      can("review") || can("manage") ? db.list("profiles") : [],
+      can("review")
+        ? db.list("requests", { state: ["Pending", "Approved"] })
+        : [],
+    ]);
+    const byId = new Map(profiles.map((p) => [p.$id, p]));
+    return {
+      summary: {
+        missions,
+        backlog,
+        projects,
+        reviewed,
+        sourceCount,
+        allowed,
+        profiles: directory.entries.length,
+        remaining: 0,
+        model: false,
+        failures: 0,
+      },
+      hosted: true,
+      roles: Object.keys(roles),
+      users: can("manage") ? profiles.map(view) : [],
+      queue: rows
+        .filter(
+          (r) =>
+            byId.has(r.account) &&
+            !byId.get(r.account).disabled &&
+            (r.state === "Pending" || r.kind !== "Correction"),
+        )
+        .map((r) => ({ ...request(r), name: byId.get(r.account).name })),
+      events: can("audit")
+        ? (await db.list("events", {}, 100)).map((e) => ({
+            at: Date.parse(e.$createdAt),
+            actor: e.actor,
+            action: e.action,
+            subject: e.subject,
+          }))
+        : [],
+      missions: can("research")
+        ? (await db.list("missions", {}, 100)).map((m) => ({
+            id: m.$id,
+            objective: m.objective,
+            status: m.state,
+            created: Date.parse(m.$createdAt),
+          }))
+        : [],
+    };
+  }
+  async function submit(actor, x) {
+    const { account } = actor,
+      org = x.org,
+      kind = { claim: "Claim", profile: "Profile", correction: "Correction" }[
+        x.op
+      ],
+      id = randomUUID();
+    check(directory.entries.some((o) => o.id === org));
+    const body = text(x.body, 12, 800);
+    let attachment;
+    if (x.attachment !== undefined) {
+      text(x.attachment, 1, bucket.maximumFileSize);
+      const value = x.attachment;
+      check(
+        !/[<>\x00-\x08\x0e-\x1f]/.test(value) &&
+          Buffer.byteLength(value) <= bucket.maximumFileSize,
+        422,
+        "Only plain UTF-8 text up to 8 KiB is supported.",
+      );
+      attachment = Buffer.from(value, "utf8");
+    }
+    const lockKey = key(account, org, kind);
+    if (kind === "Profile") check(await activeClaim(db, account, org));
+    if (attachment) {
+      await sdk.storage.createFile({
+        bucketId,
+        fileId: id,
+        file: new File([attachment], "evidence.txt", { type: "text/plain" }),
+        permissions: [],
+      });
+    }
+    try {
+      await db.transaction(async (t) => {
+        if (kind === "Profile") check(await activeClaim(t, account, org));
+        await t.add("requests", id, {
+          account,
+          org,
+          kind,
+          body,
+          state: "Pending",
+          lockKey,
+          reason: "-",
+          reviewer: "-",
+          attached: !!attachment,
+        });
+        if (attachment)
+          await t.add("attachments", id, {
+            account,
+            requestId: id,
+            digest: hash(attachment),
+            bytes: attachment.length,
+          });
+        await event(t, account, "Submitted " + kind, id);
+      });
+    } catch (e) {
+      // A timeout can mean the commit succeeded. Never delete a referenced file.
+      if (
+        attachment &&
+        (e instanceof Failure || e.code === 409 || e.code === 400)
+      )
+        await sdk.storage.deleteFile({ bucketId, fileId: id }).catch(() => {});
+      throw e;
+    }
+  }
+  async function download(secret, id) {
+    const actor = await identity(secret);
+    check(actor.verified && validId(id));
+    const r = await db.get("requests", id);
+    check(
+      r?.attached &&
+        (r.account === actor.account || actor.permissions.includes("review")),
+    );
+    const meta = await db.get("attachments", id);
+    check(meta?.account === r.account && meta.requestId === id);
+    const file = Buffer.from(
+      await sdk.storage.getFileDownload({ bucketId, fileId: id }),
+    );
+    check(
+      file.length === meta.bytes && hash(file) === meta.digest,
+      409,
+      "File integrity check failed.",
+    );
+    await event(db, actor.account, "Downloaded attachment", id);
+    return file;
+  }
+  async function account(secret, x) {
+    const { op, id, org } = x;
+    if (op === "logout") {
+      if (secret)
+        await sdk
+          .session(secret)
+          .deleteSession({ sessionId: "current" })
+          .catch((e) => {
+            if (e.code !== 401 && e.code !== 404) throw e;
+          });
+      return { cookie: "" };
+    }
+    if (op === "recover") {
+      const address = email(x.email);
+      const result = await sdk.guest
+        .createRecoveryOTP({ email: address })
+        .catch((e) => {
+          if (e.code === 404) return { $id: randomUUID() };
+          throw e;
+        });
+      return { tokenId: result.$id };
+    }
+    if (op === "reset") {
+      check(validId(x.tokenId), 422);
+      await sdk.guest.updateRecoveryOTP({
+        tokenId: x.tokenId,
+        secret: otp(x.otp),
+        password: password(x.password),
+      });
+      return { cookie: "" };
+    }
+    if (op === "login" || op === "register") {
+      const credentials = {
+        email: email(x.email),
+        password: password(x.password),
+      };
+      if (op === "register") {
+        check(x.consent === true && !x.code, 422, "Consent is required.");
+        const name = text(x.name, 2, 60);
+        const user = await sdk.guest.create({
+          userId: randomUUID(),
+          name,
+          ...credentials,
+        });
+        await db.transaction(async (t) => {
+          await t.add("profiles", user.$id, {
+            registered: user.registration,
+            name,
+            email: user.email,
+            role: "Member",
+            disabled: false,
+            removal: false,
+            locale: "English",
+            country: "-",
+            updates: false,
+            consentVersion: "preview-1",
+          });
+          await event(t, user.$id, "Registered");
+        });
+      }
+      const session = await sdk.login.createEmailPasswordSession({
+        ...credentials,
+        duration: 28800,
+      });
+      check(session.secret, 503, "Appwrite session configuration unavailable.");
+      try {
+        const a = await identity(session.secret);
+        await event(db, a.account, "Signed in");
+      } catch (e) {
+        if (e.type === "user_more_factors_required") {
+          const challenge = await sdk
+            .session(session.secret)
+            .createMfaChallenge({ factor: "email" });
+          return { cookie: session.secret, challenge: challenge.$id };
+        }
+        await sdk
+          .session(session.secret)
+          .deleteSession({ sessionId: "current" })
+          .catch(() => {});
+        throw e;
+      }
+      return { cookie: session.secret };
+    }
+    if (op === "challenge") {
+      check(secret && validId(x.challenge));
+      const session = await sdk
+        .session(secret)
+        .updateMfaChallenge({ challengeId: x.challenge, otp: otp(x.otp) });
+      const a = await identity(session.secret || secret);
+      await event(db, a.account, "Signed in with MFA");
+      return { cookie: session.secret || secret };
+    }
+    const actor = await identity(secret);
+    const { account, permissions, auth } = actor;
+    if (op === "sendCode") {
+      await auth.createEmailVerificationOTP();
+      return {};
+    }
+    if (op === "verify") {
+      await auth.updateEmailVerificationOTP({
+        userId: account,
+        secret: otp(x.otp),
+      });
+      return {};
+    }
+    check(actor.verified, 403, "Verify your email first.");
+    if (op === "enableMfa") {
+      await auth.updateMFA({ mfa: true });
+      await auth.deleteSessions();
+      return { cookie: "", signedOut: true };
+    }
+    if (op === "password") {
+      await auth.updatePassword({
+        oldPassword: password(x.current),
+        password: password(x.password),
+      });
+      await auth.deleteSessions({ current: false });
+      return {};
+    }
+    if (["claim", "profile", "correction"].includes(op)) {
+      await submit(actor, x);
+      return {};
+    }
+    if (["role", "disable"].includes(op)) {
+      check(permissions.includes("manage") && validId(id) && id !== account);
+      if (op === "role")
+        check(Object.hasOwn(roles, x.role) && typeof x.role === "string");
+      else check(typeof x.disabled === "boolean");
+      check(await db.get("profiles", id));
+      await sdk.users.deleteSessions({ userId: id });
+    }
+    await db.transaction(async (t) => {
+      const latest = await t.get("profiles", account);
+      check(latest && !latest.disabled && latest.role === actor.profile.role);
+      let subject = account,
+        action = op;
+      if (op === "preferences") {
+        check(
+          languages.includes(x.locale) &&
+            (x.country === "" ||
+              atlas.countries.some((v) => v.code === x.country)),
+          422,
+        );
+        await t.patch("profiles", account, {
+          name: text(x.name, 2, 60),
+          locale: x.locale,
+          country: x.country || "-",
+          updates: x.updates === true,
+        });
+      } else if (op === "removal") {
+        await t.patch("profiles", account, { removal: x.request === true });
+      } else if (op === "save") {
+        check(directory.entries.some((o) => o.id === org));
+        const rowId = identifier(account, org),
+          exists = await t.get("bookmarks", rowId);
+        if (x.saved === true && !exists)
+          await t.add("bookmarks", rowId, { account, org });
+        if (!x.saved && exists) await t.remove("bookmarks", rowId);
+        subject = org;
+      } else if (op === "role" || op === "disable") {
+        check(await t.get("profiles", id));
+        const patch =
+          op === "role" ? { role: x.role } : { disabled: x.disabled };
+        await t.patch("profiles", id, patch);
+        subject = id;
+        action =
+          op === "role"
+            ? "Assigned " + x.role
+            : x.disabled
+              ? "Suspended"
+              : "Restored";
+      } else if (op === "decide" || op === "withdraw") {
+        check(validId(id));
+        const r = await t.get("requests", id);
+        check(r);
+        const withdrawing = op === "withdraw";
+        if (withdrawing) check(r.account === account && r.state === "Pending");
+        else {
+          check(
+            permissions.includes("review") &&
+              x.consent === true &&
+              r.account !== account &&
+              !(await activeClaim(t, account, r.org)),
+          );
+          const owner = await t.get("profiles", r.account);
+          check(owner && !owner.disabled);
+          check(
+            r.state === "Pending"
+              ? ["Approved", "Rejected"].includes(x.state)
+              : r.state === "Approved" &&
+                  r.kind !== "Correction" &&
+                  x.state === "Revoked",
+          );
+          if (r.kind === "Profile" && x.state === "Approved")
+            check(await activeClaim(t, r.account, r.org));
+        }
+        const state = withdrawing ? "Withdrawn" : x.state;
+        const lockKey =
+          state === "Approved" && r.kind === "Claim" ? r.lockKey : id;
+        await t.patch("requests", id, {
+          state,
+          lockKey,
+          reviewer: account,
+          reason: withdrawing ? "Withdrawn" : text(x.reason, 8, 400),
+        });
+        if (r.kind === "Claim" && state === "Revoked") {
+          for (const p of await t.list("requests", {
+            account: r.account,
+            org: r.org,
+            kind: "Profile",
+            state: "Pending",
+          }))
+            await t.patch("requests", p.$id, {
+              state: "Rejected",
+              lockKey: p.$id,
+              reviewer: account,
+              reason: "Representation revoked",
+            });
+        }
+        action = r.kind + " " + state;
+        subject = id;
+      } else if (op === "create") {
+        check(
+          permissions.includes("research") &&
+            atlas.countries.some((v) => v.region === x.region) &&
+            Number.isInteger(x.year) &&
+            x.year >= 1900 &&
+            x.year <= 2100,
+        );
+        subject = randomUUID();
+        await t.add("missions", subject, {
+          actor: account,
+          objective: text(x.objective, 4, 180),
+          region: x.region,
+          period: x.year,
+          depth: "Rapid",
+          cap: 20,
+          state: "Awaiting worker",
+        });
+      } else check(false, 422, "Unknown action.");
+      await event(t, account, action, subject);
+    });
+    return {};
+  }
+  async function ready() {
+    await db.count("profiles");
+    validateBucket(await sdk.storage.getBucket({ bucketId }));
+  }
+  return { site, dashboard, account, download, ready };
+}

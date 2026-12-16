@@ -23,4 +23,4 @@ Generate a questionnaire for an institution, community, expert or inspection. En
 
 ## Production dependencies
 
-The local worker is absent from the static Coolify image. Keep it on loopback. Public use requires Appwrite authentication and role enforcement, independent reviewer assignments, institutional eligibility checks, private storage and scanning, retention and deletion controls, consent and safeguarding review, secure invitations, notifications and operational moderation. Cross-institution comparisons and methodology publication remain pending. No deployment credentials are required for the local workflow.
+The local worker is absent from the Coolify image. Keep it on loopback. Public use requires Appwrite authentication and role enforcement, independent reviewer assignments, institutional eligibility checks, private storage and scanning, retention and deletion controls, consent and safeguarding review, secure invitations, notifications and operational moderation. Cross-institution comparisons and methodology publication remain pending. No deployment credentials are required for the local workflow.

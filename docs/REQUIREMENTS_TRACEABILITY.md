@@ -41,6 +41,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
+|APP-01|Schema v1 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
+|APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
 
@@ -117,11 +121,11 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |---|---|---|---|
 |S5-L89|Use a monorepo, with independently deployable services and documented contracts. Proposed stack:|Planned|infra / boot environment and verify identity and isolation|
 |S5-L90|Next.js/React/TypeScript, Tailwind, accessible UI; PWA first, future native Android/iOS clients via same APIs. SSR for public searchability; loca…|Planned|infra / boot environment and verify identity and isolation|
-|S5-L91|Appwrite Auth for users and identity; Appwrite databases for narrowly scoped app preferences/notifications/profile UI metadata if needed; Appwrit…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L91|Appwrite Auth for users and identity; Appwrite databases for narrowly scoped app preferences/notifications/profile UI metadata if needed; Appwrit…|In progress|infra / boot environment and verify identity and isolation|
 |S5-L92|PostgreSQL + PostGIS + pgvector; canonical relational graph of entities/relationships; Neo4j optional derived graph projection, no required dual …|Planned|infra / boot environment and verify identity and isolation|
 |S5-L93|Python/FastAPI AI research API and workers; LangGraph or equivalent for decision graphs; Temporal durable orchestration for long-running research…|Planned|infra / boot environment and verify identity and isolation|
 |S5-L94|Provider-agnostic LLM gateway (OpenAI and configurable alternatives), embedding/OCR/translation/transcription/TTS adapters; Firecrawl/Scrapy auth…|Planned|infra / boot environment and verify identity and isolation|
-|S5-L95|Docker Compose local; Coolify/container deployments in separate dev/staging/prod, managed secrets, optional external managed databases and object…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L95|Docker Compose local; Coolify/container deployments in separate dev/staging/prod, managed secrets, optional external managed databases and object…|In progress|infra / boot environment and verify identity and isolation|
 |S5-L97|Prefer simplest reliable implementation per phase; use interfaces for deferred components. No hard dependency on Neo4j/OpenSearch/n8n if canonica…|Planned|infra / boot environment and verify identity and isolation|
 |S5-L99|Proposed repository:|Planned|infra / boot environment and verify identity and isolation|
 
@@ -283,25 +287,25 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S16-L293|Use UUID/ULID identifiers, UTC timestamps, audit metadata, locale tables, foreign keys, unique constraints, version numbers and transactional wri…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L294|users (external Appwrite identity unique), roles, permissions, user_roles, org_memberships, consent_records, preferences, subscriptions, notifica…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L294|users (external Appwrite identity unique), roles, permissions, user_roles, org_memberships, consent_records, preferences, subscriptions, notifica…|In progress|contracts / migrate and check permissions and idempotency|
 |S16-L295|geography, geography_versions, regions, geo_memberships, taxonomy, taxonomy_versions, localized_labels, institution_categories, sectors.|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L296|frameworks, framework_versions, aspirations, goals, moonshots, objectives, indicators, indicator_versions, framework_links, indicator_targets, na…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L297|institutions, institution_aliases, institution_registry_ids, institution_geographies, institution_sectors, institution_claims, institution_merges…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L298|sources, source_permissions, connectors, schedules, ingestion_runs, documents, document_versions, document_spans, source_clusters, claims, claim_…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L299|research_missions, research_questions, plan_versions, research_tasks, task_dependencies, task_attempts, retrievals, agent_configs, prompt_version…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L300|surveys, survey_versions, questions, conditional_rules, invite_tokens (hashed), responses, response_evidence, citizen_reports, moderation_cases, …|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L301|methodologies, methodology_versions, rubrics, criteria, assessment_runs, assessment_scores, score_evidence, award_cycles, award_categories, eligi…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L302|publications, publication_versions, citation_links, report_snapshots, exports, chat_sessions, chat_messages, message_citations, tts_assets, watch…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L303|Use restricted schemas for voter identifiers and sensitive content; ballots reference per-round pseudonyms derived with server-controlled key and…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L297|institutions, institution_aliases, institution_registry_ids, institution_geographies, institution_sectors, institution_claims, institution_merges…|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L298|sources, source_permissions, connectors, schedules, ingestion_runs, documents, document_versions, document_spans, source_clusters, claims, claim_…|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L299|research_missions, research_questions, plan_versions, research_tasks, task_dependencies, task_attempts, retrievals, agent_configs, prompt_version…|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L300|surveys, survey_versions, questions, conditional_rules, invite_tokens (hashed), responses, response_evidence, citizen_reports, moderation_cases, …|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L301|methodologies, methodology_versions, rubrics, criteria, assessment_runs, assessment_scores, score_evidence, award_cycles, award_categories, eligi…|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L302|publications, publication_versions, citation_links, report_snapshots, exports, chat_sessions, chat_messages, message_citations, tts_assets, watch…|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L303|Use restricted schemas for voter identifiers and sensitive content; ballots reference per-round pseudonyms derived with server-controlled key and…|In progress|contracts / migrate and check permissions and idempotency|
 |S16-L305|REST versioned /api/v1 with OpenAPI-generated clients and schema validation:|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L306|GET /frameworks, /indicators, /observations, /countries, /regions, /compare, /institutions, /projects, /claims, /sources, /reports, /awards and d…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L307|POST /institutions/claim, /evidence/submissions, /citizen-reports, /surveys/{id}/responses, /corrections, /nominations, /appeals.|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L308|POST /research/missions (objective, geography, period, depth, scope, budget, allowed outputs); GET /research/missions/{id}, /plans, /tasks, /even…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L307|POST /institutions/claim, /evidence/submissions, /citizen-reports, /surveys/{id}/responses, /corrections, /nominations, /appeals.|In progress|contracts / migrate and check permissions and idempotency|
+|S16-L308|POST /research/missions (objective, geography, period, depth, scope, budget, allowed outputs); GET /research/missions/{id}, /plans, /tasks, /even…|In progress|contracts / migrate and check permissions and idempotency|
 |S16-L309|POST /ask/sessions and /messages; response streams with final citation structure and permission-checked retrieval; POST /tts requests, DELETE use…|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L310|POST /awards/{roundId}/ballots; GET receipt; public results after approval; admin /ballot-rounds, /fraud-reviews, /jury-scores, /result-snapshots…|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L311|Admin CRUD/approve for sources/connector test and sync, taxonomy/framework import, roles, reviews, budgets, reports, integrations and schedules.|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L312|GET /exports and /developer/data endpoints with rate limits, licensed fields, API keys, entitlements, audit and pagination.|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L313|Specify exact schemas, allowed transitions, errors (401/403/404/409/422/429/503 etc), request IDs, idempotency keys, cursor pagination, filtering…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L313|Specify exact schemas, allowed transitions, errors (401/403/404/409/422/429/503 etc), request IDs, idempotency keys, cursor pagination, filtering…|In progress|contracts / migrate and check permissions and idempotency|
 
 ## 17. Governance, roles, independence and organizational workflows
 
@@ -332,7 +336,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |---|---|---|---|
 |S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|Planned|operations / test deployment, recovery and load thresholds|
 |S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|Planned|operations / test deployment, recovery and load thresholds|
-|S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|Planned|operations / test deployment, recovery and load thresholds|
+|S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|In progress|operations / test deployment, recovery and load thresholds|
 
 ## 21. Acceptance tests and AI evaluation suite
 

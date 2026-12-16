@@ -30,6 +30,6 @@ Use a second test account to open [Institutions](http://127.0.0.1:5173/instituti
 
 The loopback worker uses SQLite, salted scrypt password verifiers and eight-hour HttpOnly SameSite sessions. It checks the origin on writes. Local filesystem access remains privileged. Use fictional data. Keep the worker, SQLite files and bootstrap code off public hosts. Access events record actions and IDs. Deletion requests require manual processing. Language and email preferences are saved locally.
 
-The static Coolify image serves bundled pages only. It returns an offline response for account APIs. Live Appwrite authentication, email verification and recovery, privileged MFA, notifications, production storage and role migration remain pending. The earlier awards and assessment desks remain simulations within the administrator workspace. Local accounts do not establish voter eligibility.
+The Coolify image serves bundled pages with account APIs offline by default. The [hosted Appwrite service](APPWRITE_COOLIFY.md) has separate accounts and permissions. Local credentials, simulated assessment desks and awards data stay on this computer. Local accounts do not establish voter eligibility.
 
 Run `pnpm test`, `pnpm build` and `pnpm test:browser`. The browser rehearsal uses an isolated database, separate administrator and representative sessions and a signed-out visitor. It leaves the operator’s local database untouched.

@@ -8,12 +8,17 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --config vite.local.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:deployment": "node tests/deployment.mjs",
     "worker": "node research/worker.mjs",
+    "start": "node backend/server.mjs",
+    "schema:plan": "node backend/migrate.mjs plan",
+    "schema:check": "node backend/migrate.mjs check",
+    "schema:apply": "node backend/migrate.mjs apply",
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
-    "appwrite": "30.1.0",
     "lucide-react": "1.92.0",
+    "node-appwrite": "33.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -43,13 +43,6 @@ The local suite checks six synthetic missions including three agreements, one di
 
 ## Coolify
 
-The Dockerfile serves static files only on port 8080 with an HTTP check at /health. Without a production API the console displays a service unavailable message. Do not expose the local worker. Appwrite authentication, authorization and the hosted research service must be implemented before shared use.
+The [Appwrite and Coolify runbook](docs/APPWRITE_COOLIFY.md) covers Phase 9. The production Node service runs on port 8080. Leave runtime settings empty to serve the public site with account services offline. No Appwrite secrets belong in Vite variables, build arguments or source control.
 
-Leave both build arguments blank until the domain is ready. The existing Appwrite client is reserved for a future integration. Register the frontend hostname in Appwrite when connecting the following public settings.
-
-| Name | Value |
-| --- | --- |
-| VITE_APPWRITE_ENDPOINT | Public Appwrite API URL ending in `/v1` |
-| VITE_APPWRITE_PROJECT_ID | Appwrite project ID |
-
-Rebuild after changing either value. Vite embeds them in browser code. Keep API keys and server credentials out of the frontend. For local testing later, copy `.env.example` to `.env.local`, fill in the public values and restart Vite.
+Use `pnpm schema:plan` for the offline schema manifest. Run `pnpm build` followed by `pnpm start` to serve the production bundle, or `pnpm test:deployment` for an isolated HTTP and browser rehearsal. The private SQLite worker remains local.

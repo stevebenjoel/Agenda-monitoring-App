@@ -1,6 +1,6 @@
 # Phase 5 · Reports, questions and speech
 
-Use Node 24 and pnpm 11.25.0. Start the local console with pnpm dev, or pnpm build followed by pnpm preview. The worker and SQLite API must be available. The static Coolify image does not include them.
+Use Node 24 and pnpm 11.25.0. Start the local console with pnpm dev, or pnpm build followed by pnpm preview. The worker and SQLite API must be available. The Coolify image does not include them.
 
 ## Reports
 

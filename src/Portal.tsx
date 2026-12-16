@@ -56,6 +56,7 @@ export type RequestItem = {
   at: number;
   name?: string;
   account?: string;
+  attached?: boolean;
 };
 export type Member = {
   id: string;
@@ -66,6 +67,8 @@ export type Member = {
   removal: boolean;
 };
 export type Me = Member & {
+  verified?: boolean;
+  mfa?: boolean;
   permissions: string[];
   locale: string;
   country: string;
@@ -74,6 +77,7 @@ export type Me = Member & {
   saved: string[];
 };
 type Site = {
+  backend?: string;
   me: Me | null;
   setup: boolean;
   languages: string[];
@@ -527,6 +531,17 @@ function Profile({
                     required
                   />
                 </label>
+                {site.backend === "appwrite" && (
+                  <label>
+                    Private supporting evidence · optional UTF-8 text up to 8
+                    KiB
+                    <input
+                      type="file"
+                      name="attachment"
+                      accept=".txt,text/plain"
+                    />
+                  </label>
+                )}
                 <small>
                   Use test data only. An independent reviewer must approve
                   changes.
@@ -572,11 +587,21 @@ function Login({
   const back = location.search;
   return (
     <section className="portalCard compact">
-      <h2>{register ? "Create a local account" : "Sign in"}</h2>
-      <p>
-        Local testing only. Use a fictional address and a unique test password.
-        Email delivery is disabled.
-      </p>
+      <h2>
+        {register
+          ? site.backend
+            ? "Create an account"
+            : "Create a local account"
+          : "Sign in"}
+      </h2>
+      {site.backend ? (
+        <p>Use your email address for verification and account recovery.</p>
+      ) : (
+        <p>
+          Local testing only. Use a fictional address and a unique test
+          password. Email delivery is disabled.
+        </p>
+      )}
       <Form
         op={register ? "register" : "login"}
         run={run}
@@ -595,7 +620,7 @@ function Login({
           </label>
         )}
         <label>
-          Test email
+          {site.backend ? "Email" : "Test email"}
           <input name="email" type="email" required autoComplete="username" />
         </label>
         <label>
@@ -627,7 +652,7 @@ function Login({
             )}
             <label>
               <input required type="checkbox" name="consent" />I agree to the{" "}
-              <a href="/privacy">local data policy</a>.
+              <a href="/privacy">data policy</a>.
             </label>
           </>
         )}
@@ -635,6 +660,17 @@ function Login({
       <a href={(register ? "/login" : "/register") + back}>
         {register ? "Already registered? Sign in" : "Create an account"}
       </a>
+      {!register && site.backend && (
+        <details>
+          <summary>Forgot your password?</summary>
+          <Form op="recover" label="Request recovery code" run={run}>
+            <label>
+              Recovery email
+              <input type="email" name="email" required />
+            </label>
+          </Form>
+        </details>
+      )}
     </section>
   );
 }
@@ -712,8 +748,22 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
       <section className="portalCard">
         <h2>{u.name}</h2>
         <p>
-          {u.email} · {u.role} · Local account
+          {u.email} · {u.role} ·{" "}
+          {site.backend ? "Appwrite account" : "Local account"}
         </p>
+        {site.backend && !u.mfa && (
+          <details>
+            <summary>Enable two-step sign-in</summary>
+            <p>
+              Staff access requires a second factor. Enabling email codes signs
+              you out of all sessions.
+            </p>
+            <button className="plain" onClick={() => run({ op: "enableMfa" })}>
+              Enable email codes and sign out
+            </button>
+          </details>
+        )}
+        {site.backend && u.mfa && <p>Two-step sign-in enabled</p>}
         {u.permissions.length > 0 && (
           <a href="/admin" className="plain">
             Open dashboard →
@@ -786,8 +836,8 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
         <details>
           <summary>Account deletion</summary>
           <p>
-            Requests are recorded for administrator review. Local records remain
-            until removal is completed.
+            Requests are recorded for administrator review. Records remain until
+            removal is completed.
           </p>
           <button
             className="plain"
@@ -833,6 +883,13 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
               </summary>
               <p>{t.body}</p>
               <p>{t.reason}</p>
+              {t.attached && (
+                <p>
+                  <a href={"/api/attachment/" + t.id}>
+                    Download private attachment
+                  </a>
+                </p>
+              )}
               <a href={"/institutions/" + t.org}>Open profile →</a>
             </details>
           ))}
@@ -859,13 +916,13 @@ const topics: Record<string, [string, string, string]> = {
   ],
   privacy: [
     "Privacy and access",
-    "Use fictional data only. The local worker stores your test email, password verifier, preferences, requests and session records on this computer. A session cookie expires after eight hours. Administrators can manage accounts and authorized reviewers can read profile submissions.",
-    "Approved public descriptions appear in the directory. Never submit confidential or identifying material. To request deletion, open your account. No email or external account services are connected.",
+    "In the local sandbox, test accounts and profile requests stay on this computer. In Appwrite mode, the configured Appwrite project processes account data, email verification, sessions, preferences and private supporting files. The sign-in cookie lasts up to eight hours.",
+    "Administrators manage accounts and authorized reviewers can read submissions. Approved descriptions appear in the public directory. Use fictional programme details only. Keep sensitive information out of submissions. You can request deletion from your account.",
   ],
   participate: [
     "Participate",
-    "Create a local account to save institutions and propose corrections. Authorized representatives can submit profile updates for independent review.",
-    "Public ballots, live evidence uploads and external messages are disabled during testing.",
+    "When sign-in is enabled, create an account to save institutions and propose corrections. Authorized representatives can submit profile updates for independent review.",
+    "Public ballots remain closed. Private text attachments are available for profile requests in Appwrite mode.",
   ],
 };
 const nav = [
@@ -884,6 +941,8 @@ function Portal() {
     }),
     [ready, show] = useState(false),
     [offline, down] = useState(false),
+    [challenge, setChallenge] = useState(""),
+    [tokenId, setRecovery] = useState(""),
     [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [error, fail] = useState(""),
@@ -942,12 +1001,36 @@ function Portal() {
     say("");
     fail("");
     try {
-      await api(url, body);
+      if (body.attachment instanceof File) {
+        const file = body.attachment;
+        if (file.name) {
+          if (
+            !file.name.toLowerCase().endsWith(".txt") ||
+            file.size > 8192 ||
+            !file.size
+          )
+            throw Error("Choose a nonempty .txt file up to 8 KiB.");
+          body.attachment = await file.text();
+        } else delete body.attachment;
+      }
+      const result = await api(url, body);
+      if (result.challenge) {
+        setChallenge(result.challenge);
+        return true;
+      }
+      if (result.tokenId) {
+        setRecovery(result.tokenId);
+        return true;
+      }
+      if (body.op === "reset" || result.signedOut) {
+        location.assign("/login");
+        return true;
+      }
       if (body.op === "logout") {
         location.assign("/");
         return true;
       }
-      if (["login", "register"].includes(String(body.op))) {
+      if (["login", "register", "challenge"].includes(String(body.op))) {
         const back = new URLSearchParams(location.search).get("return");
         const next =
           back &&
@@ -963,7 +1046,13 @@ function Portal() {
       }
       set(await api("site"));
       bump((v) => v + 1);
-      say("Changes saved locally.");
+      say(
+        body.op === "sendCode"
+          ? "Check your email for a verification code."
+          : site.backend
+            ? "Changes saved."
+            : "Changes saved locally.",
+      );
       return true;
     } catch (e) {
       fail((e as Error).message);
@@ -988,13 +1077,75 @@ function Portal() {
     content = (
       <section className="portalCard compact">
         <h2>Account services offline</h2>
-        <p>
-          Public resources remain available. Sign-in requires the local worker.
-        </p>
+        <p>Public resources remain available. Sign-in is currently disabled.</p>
+      </section>
+    );
+  else if (
+    challenge ||
+    tokenId ||
+    (me?.verified === false &&
+      (protectedRoute || ["login", "register"].includes(section)))
+  )
+    content = (
+      <section className="portalCard compact">
+        <h2>
+          {tokenId
+            ? "Reset password"
+            : challenge
+              ? "Two-step sign-in"
+              : "Verify your email"}
+        </h2>
+        {!challenge && !tokenId ? (
+          <button className="plain" onClick={() => run({ op: "sendCode" })}>
+            Send verification code
+          </button>
+        ) : (
+          <p>If eligible, you will receive a six-digit code by email.</p>
+        )}
+        <Form
+          run={run}
+          op={tokenId ? "reset" : challenge ? "challenge" : "verify"}
+          extra={{ challenge, tokenId }}
+          label={tokenId ? "Reset password" : "Confirm code"}
+        >
+          <label>
+            Email code
+            <input
+              required
+              name="otp"
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+            />
+          </label>
+          {tokenId && (
+            <label>
+              New password
+              <input
+                type="password"
+                name="password"
+                required
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+              />
+            </label>
+          )}
+        </Form>
+        <button className="plain" onClick={() => run({ op: "logout" })}>
+          Cancel and sign out
+        </button>
       </section>
     );
   else if (!me && (protectedRoute || ["login", "register"].includes(section)))
     content = <Login register={section === "register"} site={site} run={run} />;
+  else if (consoleRoute && site.backend)
+    content = (
+      <p>
+        The simulation workspace is local only.{" "}
+        <a href="/admin">Open administration</a>
+      </p>
+    );
   else if (consoleRoute)
     content = (
       <p>

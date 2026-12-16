@@ -1,0 +1,69 @@
+# Appwrite and Coolify · Phase 9
+
+## Current state
+
+All service values in `.env.example` are blank. No provisioning runs on application startup, during builds or in CI. Nothing here requires a domain to run the offline tests.
+
+| Entry point | Data and trust boundary |
+| --- | --- |
+| `pnpm dev` or `pnpm preview` | Loopback Vite and the local SQLite simulation on port 5173. The local administrator code applies only here. |
+| `pnpm build` then `pnpm start` | Node on port 8080. Blank mode serves the public bundle and returns HTTP 503 for API requests. |
+| Coolify with `BACKEND_MODE=appwrite` | Same-origin Node gateway with Appwrite Auth, TablesDB and private Storage. Missing settings stop startup. No SQLite fallback. |
+
+The hosted gateway supports account registration, sign-in, verification and recovery codes, email MFA, session revocation, preferences, bookmarks, deletion requests, institutional claims, corrections, private text attachments, reviewed descriptions, role administration, audit events and research intake. Public directory examples remain fictional. Hosted research requests stay in **Awaiting worker**. The simulation worker, awards desks, AI providers and SQLite data are excluded from the production image. The additional research and awards tables prepare for future service integrations. No real ballots are accepted.
+
+## Configuration after the domain is ready
+
+Use separate Appwrite projects for staging and production. Target a release supporting the pinned `node-appwrite` 33.0.0 contracts, including TablesDB transactions and email verification and recovery OTPs. Test the exact release in staging. Register the site hostname, configure password and session policies and test email delivery. See [Appwrite server sessions](https://appwrite.io/docs/products/auth/server-side-rendering), [MFA](https://appwrite.io/docs/products/auth/mfa) and [API key management](https://appwrite.io/docs/advanced/platform/api-keys).
+
+| Runtime variable | Purpose |
+| --- | --- |
+| `BACKEND_MODE` | Leave blank or set to `offline` until ready. Explicit `appwrite` enables the gateway. |
+| `SITE_ORIGIN` | Canonical HTTPS origin with no path. The gateway checks Host and write Origin against this value. |
+| `APPWRITE_ENDPOINT` | HTTPS Appwrite API endpoint ending in `/v1`. |
+| `APPWRITE_PROJECT_ID` | Project identifier. |
+| `APPWRITE_DATABASE_ID` | Dedicated TablesDB database ID, shared with schema commands. |
+| `APPWRITE_BUCKET_ID` | Dedicated private bucket ID, shared with schema commands. |
+| `APPWRITE_API_KEY` | Runtime secret for session creation, user session revocation, row reads and writes, transactions, bucket policy inspection and file operations. |
+| `APPWRITE_SCHEMA_KEY` | Temporary provisioning secret. Never add to the website runtime or build. |
+
+Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
+
+## Schema v1
+
+Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
+
+| Tables | Purpose |
+| --- | --- |
+| profiles, bookmarks, requests, events, attachments | Account metadata, preferences, claims, revisions, moderation, audit and private file digests |
+| institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
+| methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |
+| rounds, nominations, ballots, jury, appeals, citations | Future awards workflow, including unique round and voter pseudonym and unique submission digests |
+
+1. Use an isolated staging project. For an existing project back up the database and files and verify restoration before applying changes.
+2. Supply the endpoint, three IDs and temporary schema key through the migration process environment. The scripts read process variables. They do not load an environment file automatically.
+3. Run `pnpm schema:apply` to add missing resources and wait for each column and index. Run `pnpm schema:check` to verify the result without writes. Rerun after interruption. The installer stops on incompatible field types, required flags, index definitions and access policies. It never drops resources or patches existing settings. Review unexpected extra resources separately.
+4. Revoke the migration key. Run the site with the dedicated runtime secret. Keep all table and bucket permissions empty and per-row and per-file access disabled. Only the server gateway should access these resources.
+
+### First administrator
+
+Register through the hosted site with a controlled test email. Verify it and enable two-step sign-in in **My account**. In the Appwrite console verify the Auth user ID and registration time against the matching profile row. An authorized project operator can then change that row’s `role` to `Administrator`. Record the initial grant in the operator change log. Sign out and sign back in with both factors before using Administration. All subsequent role changes use the application dashboard. There is no hosted setup password or bootstrap URL.
+
+### Storage and recovery
+
+Profile claims and descriptions accept a single private UTF-8 text attachment up to 8 KiB. The gateway generates the file ID, requests bucket encryption and antivirus, and checks byte count and SHA-256 before download. Files are served as attachments to the owner or authorized reviewer. Public descriptions omit filenames, reviewer notes and private affiliations. Verify actual encryption and scanner availability before accepting sensitive submissions.
+
+Appwrite Auth, TablesDB and Storage are separate services. A transport failure during registration or upload can leave an Auth user without a profile or an unreferenced private file. Reconcile Auth IDs against profiles and bucket file IDs against attachments after failures. Preserve suspected records until commit status is known. The gateway rejects unmatched identities. Account deletion requests require manual handling. Define retention, backup, restore and incident procedures before production.
+
+## Coolify
+
+Use the repository-root [Dockerfile build](https://coolify.io/docs/applications/builds/dockerfile) with container port **8080**. Terminate TLS at the proxy and preserve the canonical host. Put values in runtime configuration only. Do not use Vite variables, Docker build arguments or repository files for secrets. Use one replica during initial validation. Apply shared rate limits at the edge before scaling because process counters are local to each replica.
+
+The non-root image contains the production bundle, gateway, production dependencies and the two public snapshots required by the API. It requires no persistent volume. Set [health checks](https://coolify.io/docs/applications/configuration/health-checks) to **GET /health**. This tests liveness and reports the mode. **GET /ready** returns 503 offline and checks profile-table access and bucket policy when enabled. It does not validate mail delivery or every key scope.
+
+### Acceptance and rollback
+
+- Run `pnpm test`, `pnpm build`, `pnpm test:browser` and `pnpm test:deployment`. The deployment test starts an offline server and simulates the hosted browser API. CI also builds the image and probes it with a read-only filesystem.
+- In staging, verify `/ready`, registration, verification, password recovery, staff MFA and session invalidation. Use two independent accounts to test a claim, private download, approval and revocation. Confirm that a third account and an anonymous browser cannot fetch the private file. Check that the public directory contains only the approved text.
+- Before launch test failed writes, scope failures, scanner behavior, backup recovery and the exact proxy configuration. Keep the site in offline mode until these checks pass.
+- To disable account operations set `BACKEND_MODE=offline` and restart the service. To roll back code, restore the previous compatible image. Preserve Appwrite data. Restore from a tested backup if data recovery is necessary.

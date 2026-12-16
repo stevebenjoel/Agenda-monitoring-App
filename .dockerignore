@@ -5,4 +5,5 @@
 !index.html
 !src/
 !src/**
-!nginx.conf
+!backend/
+!backend/**

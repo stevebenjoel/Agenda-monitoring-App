@@ -1,0 +1,48 @@
+export function validId(value) {
+  return (
+    typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(value)
+  );
+}
+function ensure(ok, key) {
+  if (!ok) throw Error("Invalid or missing " + key);
+}
+function https(value, key, path) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {}
+  ensure(
+    url?.protocol === "https:" &&
+      url.pathname === path &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash,
+    key,
+  );
+  return url.origin + (path === "/" ? "" : path);
+}
+export function config(env, provision = false) {
+  const get = (k) => env[k]?.trim() || "";
+  const mode = get("BACKEND_MODE") || "offline";
+  if (!provision && mode === "offline") return null;
+  if (!provision) ensure(mode === "appwrite", "BACKEND_MODE");
+  const keyName = provision ? "APPWRITE_SCHEMA_KEY" : "APPWRITE_API_KEY";
+  const key = get(keyName);
+  ensure(key.length >= 32 && !/\s/.test(key), keyName);
+  if (!provision) ensure(!get("APPWRITE_SCHEMA_KEY"), "runtime key separation");
+  for (const k of [
+    "APPWRITE_PROJECT_ID",
+    "APPWRITE_DATABASE_ID",
+    "APPWRITE_BUCKET_ID",
+  ])
+    ensure(validId(get(k)), k);
+  return {
+    key,
+    project: get("APPWRITE_PROJECT_ID"),
+    databaseId: get("APPWRITE_DATABASE_ID"),
+    bucketId: get("APPWRITE_BUCKET_ID"),
+    endpoint: https(get("APPWRITE_ENDPOINT"), "APPWRITE_ENDPOINT", "/v1"),
+    origin: provision ? null : https(get("SITE_ORIGIN"), "SITE_ORIGIN", "/"),
+  };
+}
