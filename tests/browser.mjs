@@ -21,6 +21,7 @@ const server = await preview({
 });
 
 let browser, pageText;
+const errors = [];
 try {
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "msedge",
@@ -31,7 +32,6 @@ try {
   });
   pageText = async () => (await page.locator("body").innerText()).slice(-900);
   page.setDefaultTimeout(9000);
-  const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("http://127.0.0.1:5198");
   await page
@@ -107,6 +107,48 @@ try {
     .waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: ".local/graph-desktop.png" });
+  await page.getByRole("button", { name: "Africa atlas" }).click();
+  const atlas = page.locator(".atlas");
+  await atlas.locator(".continent").waitFor();
+  assert.equal(await atlas.locator("[data-country]").count(), 55);
+  await page.screenshot({ path: ".local/atlas-desktop.png" });
+  await atlas.locator('[data-country="KEN"]').click();
+  assert.equal(await atlas.getByLabel("Choose country").inputValue(), "KEN");
+  await atlas.getByLabel("Zoom in").click();
+  await atlas.getByLabel("Reset map").click();
+  await atlas.getByText("Show synthetic projects").click();
+  await atlas.getByLabel("Project sector").selectOption("Solar energy access");
+  await atlas.getByText("Full profile").click();
+  await atlas.getByText(/Sunridge mini-grid/).waitFor();
+  await atlas.getByText("Countries", { exact: true }).click();
+  await atlas.getByLabel("Search members").fill("Sahrawi");
+  assert.equal(await atlas.locator("tbody tr").count(), 1);
+  await atlas.getByText("Sahrawi Arab Democratic Republic").click();
+  await atlas.getByText("No data", { exact: true }).first().waitFor();
+  await atlas.getByText("Compare", { exact: true }).click();
+  await atlas.getByLabel("Add comparison").selectOption("East Africa");
+  await atlas.getByLabel("Add comparison").selectOption("EGY");
+  assert.equal(await atlas.getByLabel("Add comparison").isDisabled(), true);
+  const csv = page.waitForEvent("download");
+  await atlas.getByText("CSV").click();
+  assert.match((await csv).suggestedFilename(), /EG.ELC.ACCS.ZS-2024.csv/);
+  await atlas.getByText("Development gaps").click();
+  await atlas.getByLabel("AU region").selectOption("West Africa");
+  await atlas.getByLabel("Indicator", { exact: true }).selectOption("1");
+  await atlas.getByLabel("Scenario").selectOption("80");
+  await atlas.getByText(/Nigeria · .*shortfall/).click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await atlas.getByText("Map", { exact: true }).click();
+  await atlas.getByLabel("AU region").selectOption("");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/atlas-mobile.png" });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.route("**/api/state", (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await page.locator(".atlas .continent").waitFor();
+  assert.equal(await page.locator("[data-country]").count(), 55);
+  assert.equal(await page.locator(".overlay").count(), 0);
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

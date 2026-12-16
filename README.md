@@ -15,6 +15,8 @@ Open http://127.0.0.1:5173. Both development and preview start a loopback API an
 
 Open the [phase 3 walkthrough](docs/RESEARCH_PHASE_3.md) for autonomous local discovery, institution review and the knowledge graph.
 
+The [Africa atlas](http://127.0.0.1:5173/#atlas) uses an offline public statistical extract. See the [phase 4 guide](docs/GEOGRAPHIC_INTELLIGENCE.md) for data sources, method, comparisons and limitations.
+
 ## Walkthrough
 
 1. Open Rural broadband rollout. Compare the bulletin and digest, then inspect the two operational rows. Check the source locators and hashes.

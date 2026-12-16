@@ -22,6 +22,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-14|Local discovery, source approvals, versioning and scheduler|research/discovery.mjs|tests/intelligence.test.mjs — grant, revoke, retry, resume and replay|
 |ARD-15|Institutional leads and role attribution|research/graph.mjs|tests/intelligence.test.mjs — separate IDs, reversible merge and conflicts|
 |ARD-16|Graph projection and explorer|research/graph.mjs, src/Intelligence.tsx|tests/intelligence.test.mjs and tests/browser.mjs — edge integrity, paths and citations|
+|GEO-01|55 AU members, five regions and offline map|data/members.mjs, data/build-atlas.mjs, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — membership, geometry, no API and map navigation|
+|GEO-02|Country profiles, indicator series, regional comparison and CSV|src/atlasData.ts, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — coverage, dashboard, selections and export|
+|GEO-03|Scenario gaps and missing observations|src/atlasData.ts, src/Atlas.tsx|tests/atlas.test.mjs and tests/browser.mjs — paired differences, shortfall and missing data|
 
 ## Specification coverage
 
@@ -89,8 +92,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S4-L83|Seed 55 AU member jurisdictions and five AU regions from verified AU reference data with effective dates. Support regional economic communities (…|Planned|geography / reconcile membership and boundaries against approved editions|
-|S4-L85|Country pages: profile, national development plan, official targets and indicators, historical trends, ministries, agencies, local projects, corp…|Planned|geography / reconcile membership and boundaries against approved editions|
+|S4-L83|Seed 55 AU member jurisdictions and five AU regions from verified AU reference data with effective dates. Support regional economic communities (…|In progress|geography / reconcile membership and boundaries against approved editions|
+|S4-L85|Country pages: profile, national development plan, official targets and indicators, historical trends, ministries, agencies, local projects, corp…|In progress|geography / reconcile membership and boundaries against approved editions|
 
 ## 5. Architecture and technology
 
@@ -184,8 +187,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S10-L213|Represent relationships: institution operates_in country; implements/finances/partners_on project; project contributes_to goal/indicator; claim s…|In progress|analytics / compare units and refuse missing or duplicated observations|
-|S10-L215|Observation store: indicator/version, geography, institution/project if applicable, period, value/unit, source version, release date, quality fla…|Planned|analytics / compare units and refuse missing or duplicated observations|
-|S10-L217|Opportunity engine: detect gaps against targets, capacity bottlenecks, infrastructure needs and underserved areas. Generate evidence-backed oppor…|Planned|analytics / compare units and refuse missing or duplicated observations|
+|S10-L215|Observation store: indicator/version, geography, institution/project if applicable, period, value/unit, source version, release date, quality fla…|In progress|analytics / compare units and refuse missing or duplicated observations|
+|S10-L217|Opportunity engine: detect gaps against targets, capacity bottlenecks, infrastructure needs and underserved areas. Generate evidence-backed oppor…|In progress|analytics / compare units and refuse missing or duplicated observations|
 
 ## 11. Institutional impact index and assessment methodology
 
@@ -226,8 +229,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L253|Public navigation:|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L256|/countries and /countries/[slug] — interactive map/list and country page; /compare country indicator comparator.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L257|/regions/[slug] — regional trends and member countries.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L256|/countries and /countries/[slug] — interactive map/list and country page; /compare country indicator comparator.|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L257|/regions/[slug] — regional trends and member countries.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L258|/institutions, /institutions/[slug] — filters by type/sector/geo, profile and evidence timeline.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L259|/sectors/[slug], /categories/[slug] — sector/institution category directory, trend/coverage, research, recognition links.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L260|/projects, /projects/[id] — project discovery, verifiable progress and linked outcomes.|Planned|web / exercise listed journeys on mobile and desktop by role|

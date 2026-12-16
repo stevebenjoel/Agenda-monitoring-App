@@ -1,8 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { IntelligenceView, type Intelligence } from "./Intelligence";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
+const Atlas = lazy(() => import("./Atlas"));
 import {
   Activity,
+  Globe2,
   Radio,
   Building2,
   ArrowUpRight,
@@ -133,6 +135,7 @@ const pages = [
   "Source discovery",
   "Institutions",
   "Knowledge graph",
+  "Africa atlas",
 ];
 const icons = [
   LayoutDashboard,
@@ -146,6 +149,7 @@ const icons = [
   Radio,
   Building2,
   Network,
+  Globe2,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -261,7 +265,7 @@ function EvidenceRow({ r }: { r: Evidence }) {
 function App() {
   const [data, set] = useState<State>(),
     [error, fail] = useState(false),
-    [page, go] = useState(0),
+    [page, go] = useState(location.hash === "#atlas" ? 11 : 0),
     [menu, toggle] = useState(false);
   const [selected, select] = useState(""),
     [search, query] = useState(""),
@@ -287,8 +291,13 @@ function App() {
   }
   useEffect(() => {
     refresh();
+    const route = () => go(location.hash === "#atlas" ? 11 : 0);
+    window.addEventListener("hashchange", route);
     const timer = setInterval(refresh, 3000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("hashchange", route);
+    };
   }, []);
   const missions = data?.missions ?? [],
     current = missions.find((m) => m.id === selected);
@@ -298,6 +307,12 @@ function App() {
     .sort((a, b) => b.at - a.at);
   const records = missions.flatMap((m) => m.records.map((r) => ({ m, r })));
   function navigate(n: number) {
+    if (n === 11 || location.hash === "#atlas")
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + (n === 11 ? "#atlas" : ""),
+      );
     go(n);
     toggle(false);
     query("");
@@ -393,7 +408,8 @@ function App() {
           </div>
         </div>
         <nav>
-          {pages.map((p, i) => {
+          {[0, 11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
+            const p = pages[i];
             const Icon = icons[i];
             return (
               <div key={p}>
@@ -457,7 +473,11 @@ function App() {
               {newButton}
             </div>
           )}
-          {error ? (
+          {page === 11 ? (
+            <Suspense fallback={<p>Loading atlas…</p>}>
+              <Atlas data={error ? undefined : data?.intelligence} />
+            </Suspense>
+          ) : error ? (
             <section className="panel">
               <h2>Research service unavailable</h2>
               <p>
@@ -584,7 +604,7 @@ function App() {
                   </section>
                 )}
                 {[0, 5].includes(page) && feed}
-                {page >= 8 && (
+                {page >= 8 && page <= 10 && (
                   <IntelligenceView
                     key={page}
                     data={data.intelligence}

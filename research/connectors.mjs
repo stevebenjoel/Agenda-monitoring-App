@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
-export const countries = [
-  ["NGA", "Nigeria", "West Africa"],
-  ["GHA", "Ghana", "West Africa"],
-  ["KEN", "Kenya", "East Africa"],
-  ["EGY", "Egypt", "North Africa"],
-  ["CMR", "Cameroon", "Central Africa"],
-  ["ZAF", "South Africa", "Southern Africa"],
-];
+import { members } from "../data/members.mjs";
+export const countries = members.map(({ code, name, region }) => [
+  code,
+  name,
+  region,
+]);
 export const series = [
   {
     topic: "Rural broadband rollout",
@@ -51,6 +49,9 @@ export function target({ country, region, topic, year }) {
     year > 2100
   )
     throw Error("Invalid scope");
+  // Expanding the offline registry must not expand the external retrieval pilot.
+  if (!["NGA", "GHA", "KEN", "EGY", "CMR", "ZAF"].includes(country))
+    return null;
   const url =
     metric.provider === "WHO"
       ? "https://ghoapi.azureedge.net/api/" +
