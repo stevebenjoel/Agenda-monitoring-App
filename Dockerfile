@@ -16,6 +16,8 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 COPY --from=build /app/dist ./dist
 COPY --from=runtime-deps /app/node_modules ./node_modules
 COPY --from=build /app/backend ./backend
+COPY --from=build /app/research ./research
+COPY --from=build /app/data ./data
 COPY --from=build /app/src/portfolio.json /app/src/atlas.json ./src/
 USER node
 EXPOSE 8080

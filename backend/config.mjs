@@ -22,12 +22,16 @@ function https(value, key, path) {
   );
   return url.origin + (path === "/" ? "" : path);
 }
-export function config(env, provision = false) {
+export function config(env, provision = false, worker = false) {
   const get = (k) => env[k]?.trim() || "";
   const mode = get("BACKEND_MODE") || "offline";
   if (!provision && mode === "offline") return null;
   if (!provision) ensure(mode === "appwrite", "BACKEND_MODE");
-  const keyName = provision ? "APPWRITE_SCHEMA_KEY" : "APPWRITE_API_KEY";
+  const keyName = provision
+    ? "APPWRITE_SCHEMA_KEY"
+    : worker
+      ? "APPWRITE_WORKER_KEY"
+      : "APPWRITE_API_KEY";
   const key = get(keyName);
   ensure(key.length >= 32 && !/\s/.test(key), keyName);
   if (!provision) ensure(!get("APPWRITE_SCHEMA_KEY"), "runtime key separation");
@@ -43,6 +47,9 @@ export function config(env, provision = false) {
     databaseId: get("APPWRITE_DATABASE_ID"),
     bucketId: get("APPWRITE_BUCKET_ID"),
     endpoint: https(get("APPWRITE_ENDPOINT"), "APPWRITE_ENDPOINT", "/v1"),
-    origin: provision ? null : https(get("SITE_ORIGIN"), "SITE_ORIGIN", "/"),
+    origin:
+      provision || worker
+        ? null
+        : https(get("SITE_ORIGIN"), "SITE_ORIGIN", "/"),
   };
 }

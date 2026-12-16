@@ -1,0 +1,249 @@
+import { createHash } from "node:crypto";
+export const key = (...v) =>
+  createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 36);
+export const iso = (n) => new Date(n).toISOString();
+export const day = (n) => iso(n).slice(0, 10);
+export function limits(env) {
+  if (!env.ARD_AI_ENABLED || env.ARD_AI_ENABLED === "false") return null;
+  const number = (name) => {
+    const n = Number(env[name]);
+    if (!Number.isSafeInteger(n) || n < 1 || n > 1e9)
+      throw Error("Invalid " + name);
+    return n;
+  };
+  const rate = (name) => {
+    const raw = env[name];
+    if (!/^(0|[1-9]\d{0,4})(\.\d{1,6})?$/.test(raw) || Number(raw) <= 0)
+      throw Error("Invalid " + name);
+    return Number(raw);
+  };
+  if (!URL.canParse(env.ARD_AI_ENDPOINT)) throw Error("Invalid AI endpoint");
+  const url = new URL(env.ARD_AI_ENDPOINT);
+  if (
+    env.ARD_AI_ENABLED !== "true" ||
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !env.ARD_AI_KEY ||
+    !/^[-a-z0-9_./:]{1,80}$/i.test(env.ARD_AI_MODEL || "")
+  )
+    throw Error("Check worker AI settings");
+  const policy = {
+    model: env.ARD_AI_MODEL,
+    daily: number("ARD_DAILY_MICRO_USD"),
+    monthly: number("ARD_MONTHLY_MICRO_USD"),
+    perUser: number("ARD_USER_DAILY_MICRO_USD"),
+    perRun: number("ARD_MISSION_MICRO_USD"),
+    calls: number("ARD_DAILY_CALLS"),
+    input: rate("ARD_INPUT_USD_PER_MILLION"),
+    output: rate("ARD_OUTPUT_USD_PER_MILLION"),
+  };
+  // Prices in USD per million tokens equal microdollars per token.
+  policy.ceiling = Math.ceil(4096 * policy.input + 256 * policy.output);
+  if (policy.ceiling > policy.perRun)
+    throw Error("Mission limit below maximum request cost");
+  return { policy, url: url.href, secret: env.ARD_AI_KEY };
+}
+export async function controls(db) {
+  return (
+    (await db.get("controls", "director")) ?? {
+      paused: false,
+      paid: false,
+      version: 0,
+    }
+  );
+}
+// A unique event per previous revision rejects concurrent stale writers.
+export async function switchboard(db, previous, patch, actor, action) {
+  const data = {
+    paused: previous.paused,
+    paid: previous.paid,
+    ...patch,
+    version: previous.version + 1,
+  };
+  await db.add("events", key("control", previous.version), {
+    actor,
+    action,
+    subject: "director",
+  });
+  if (previous.$id) await db.patch("controls", "director", data);
+  else await db.add("controls", "director", data);
+}
+export async function windows(db, stamp, account) {
+  const d = day(stamp);
+  return Promise.all(
+    [
+      [d, "daily"],
+      [d.slice(0, 7), "monthly"],
+      [d, "perUser-" + account],
+      [d, "calls"],
+    ].map(async ([period, service]) => {
+      const id = key(period, service);
+      const row = await db.get("usage", id);
+      return {
+        id,
+        period,
+        service,
+        exists: !!row,
+        reserved: row?.reserved ?? 0,
+        spent: row?.spent ?? 0,
+      };
+    }),
+  );
+}
+async function write(db, row, delta, paid) {
+  const { id, period, service } = row;
+  const data = {
+    period,
+    service,
+    reserved: row.reserved + delta,
+    spent: row.spent + paid,
+  };
+  if (data.reserved < 0) throw Error("Reservation mismatch");
+  if (row.exists) await db.patch("usage", id, data);
+  else await db.add("usage", id, data);
+}
+export async function reserve(db, job, at, p) {
+  const prior = await db.get("charges", job.$id);
+  if (prior) return "Already dispatched · never retry";
+  const cfg = await controls(db);
+  if (!p || cfg.paused || !cfg.paid) return "AI disabled";
+  const rows = await windows(db, at, job.actor);
+  const caps = [p.daily, p.monthly, p.perUser, p.calls];
+  if (
+    rows.some(
+      (v, i) => v.reserved + v.spent + (i === 3 ? 1 : p.ceiling) > caps[i],
+    ) ||
+    p.ceiling > p.perRun
+  )
+    return "Budget exhausted";
+  await switchboard(db, cfg, {}, "worker", "Reserved AI budget");
+  for (const [i, r] of rows.entries())
+    await write(db, r, i === 3 ? 0 : p.ceiling, i === 3 ? 1 : 0);
+  await db.add("charges", job.$id, {
+    actor: job.actor,
+    day: day(at),
+    provider: p.model,
+    state: "Reserved",
+    ceiling: p.ceiling,
+    cost: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  });
+  return "Reserved";
+}
+export async function settle(db, id, meter, actor = "worker") {
+  const charge = await db.get("charges", id);
+  if (!charge || charge.state !== "Reserved")
+    throw Error("No open reservation");
+  const cfg = await controls(db);
+  const cost = meter.cost;
+  if (!Number.isInteger(cost) || cost < 0 || cost > 1e9)
+    throw Error("Invalid cost");
+  const over = cost > charge.ceiling || meter.over;
+  await switchboard(
+    db,
+    cfg,
+    over ? { paid: false } : {},
+    actor,
+    over ? "AI stopped · metering overrun" : "AI usage reconciled",
+  );
+  const rows = await windows(db, Date.parse(charge.day), charge.actor);
+  for (const r of rows.slice(0, 3)) await write(db, r, -charge.ceiling, cost);
+  await db.patch("charges", id, {
+    cost,
+    state: over ? "Overrun" : actor === "worker" ? "Metered" : "Reconciled",
+    inputTokens: meter.input,
+    outputTokens: meter.output,
+  });
+}
+export async function infer(cp, settings, send = fetch) {
+  const { policy: p, url, secret } = settings;
+  const refs = cp.refs
+    .filter((r) => r.value !== null)
+    .map(({ id, code, value, period }) => ({ id, code, value, period }));
+  const messages = [
+    {
+      role: "system",
+      content:
+        "Return JSON only with keys refs (all supplied observation IDs), priority (zero-based index of the most useful question) and followup (one neutral English research question without figures). No conclusions or claims.",
+    },
+    {
+      role: "user",
+      content: JSON.stringify({
+        refs,
+        questions: cp.questions,
+        verdict: cp.summary.verdict,
+      }),
+    },
+  ];
+  if (Buffer.byteLength(JSON.stringify(messages)) > 3000)
+    throw Error("Context limit");
+  const res = await send(url, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + secret,
+      "Content-Type": "application/json",
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model: p.model,
+      messages,
+      temperature: 0,
+      max_tokens: 256,
+      stream: false,
+    }),
+  });
+  if (!res.ok) throw Error("Unconfirmed dispatch");
+  let size = 0;
+  const parts = [];
+  for await (const b of res.body) {
+    if ((size += b.length) > 32768) throw Error("Response limit");
+    parts.push(b);
+  }
+  const data = JSON.parse(Buffer.concat(parts).toString());
+  const input = data.usage?.prompt_tokens,
+    output = data.usage?.completion_tokens;
+  if (
+    !Number.isInteger(input) ||
+    !Number.isInteger(output) ||
+    input <= 0 ||
+    output < 0
+  )
+    throw Error("Unconfirmed usage");
+  const meter = {
+    input,
+    output,
+    cost: Math.ceil(p.input * input + p.output * output),
+    over: input > 4096 || output > 256,
+  };
+  try {
+    const r = JSON.parse(data.choices[0].message.content);
+    if (
+      meter.over ||
+      !Number.isInteger(r.priority) ||
+      !cp.questions[r.priority] ||
+      !Array.isArray(r.refs) ||
+      r.refs.length !== refs.length ||
+      !refs.every((o) => r.refs.includes(o.id)) ||
+      typeof r.followup !== "string" ||
+      !/^(Which|What|How|Where|Can|When) [a-zA-Z ,'-]{8,180}\?$/.test(
+        r.followup,
+      )
+    )
+      throw Error();
+    return {
+      meter,
+      suggestion: {
+        question: cp.questions[r.priority],
+        followup: r.followup,
+        refs: r.refs,
+      },
+    };
+  } catch {
+    return { meter };
+  }
+}

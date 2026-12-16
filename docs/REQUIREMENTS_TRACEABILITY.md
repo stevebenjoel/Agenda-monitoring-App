@@ -41,9 +41,12 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v1 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v2 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
+|ARD-21|Model gate, reservations, usage and reconciliation|backend/spending.mjs|tests/director.test.mjs — concurrent dispatch, timeout, overrun and UTC rollover|
+|ARD-22|Worker monitoring, schedules and controls|src/Director.tsx, docs/HOSTED_RESEARCH.md|tests/deployment.mjs — simulated hosted workflow and mobile width. Live staging pending.|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -272,7 +275,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L277|/jury — conflict declarations, assigned nominees, rubric, sealed submissions and review status.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L278|/admin dashboard — operational overview, real source health, research tasks, coverage, model usage/cost, backlog and governance.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L279|/admin/research — command centre objective/geography/period/depth/mode/limits, preview questions/DAG, launch/pause/resume/cancel, branch status, …|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L280|/admin/mission-control — agent registry, scheduler, execution log, live events, failures, retry/replay, source health, spending caps, approval qu…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L280|/admin/mission-control — agent registry, scheduler, execution log, live events, failures, retry/replay, source health, spending caps, approval qu…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L281|/admin/sources — connector configuration, authorization records, credentials reference, test connection, sync schedules, import/replay.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L282|/admin/framework, /admin/indicators, /admin/taxonomies, /admin/geography — editable versioned registries with preview and approval.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L283|/admin/institutions, /admin/projects, /admin/evidence — discovery queue, merge, evidence, moderation, audit, correction.|Planned|web / exercise listed journeys on mobile and desktop by role|
@@ -303,7 +306,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S16-L308|POST /research/missions (objective, geography, period, depth, scope, budget, allowed outputs); GET /research/missions/{id}, /plans, /tasks, /even…|In progress|contracts / migrate and check permissions and idempotency|
 |S16-L309|POST /ask/sessions and /messages; response streams with final citation structure and permission-checked retrieval; POST /tts requests, DELETE use…|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L310|POST /awards/{roundId}/ballots; GET receipt; public results after approval; admin /ballot-rounds, /fraud-reviews, /jury-scores, /result-snapshots…|Planned|contracts / migrate and check permissions and idempotency|
-|S16-L311|Admin CRUD/approve for sources/connector test and sync, taxonomy/framework import, roles, reviews, budgets, reports, integrations and schedules.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L311|Admin CRUD/approve for sources/connector test and sync, taxonomy/framework import, roles, reviews, budgets, reports, integrations and schedules.|In progress|contracts / migrate and check permissions and idempotency|
 |S16-L312|GET /exports and /developer/data endpoints with rate limits, licensed fields, API keys, entitlements, audit and pagination.|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L313|Specify exact schemas, allowed transitions, errors (401/403/404/409/422/429/503 etc), request IDs, idempotency keys, cursor pagination, filtering…|In progress|contracts / migrate and check permissions and idempotency|
 
@@ -334,7 +337,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|Planned|operations / test deployment, recovery and load thresholds|
+|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress|operations / test deployment, recovery and load thresholds|
 |S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|Planned|operations / test deployment, recovery and load thresholds|
 |S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|In progress|operations / test deployment, recovery and load thresholds|
 

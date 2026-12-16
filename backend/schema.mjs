@@ -1,4 +1,4 @@
-// v1. Positive integers specify bounded strings. All fields are mandatory.
+// v2 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
@@ -147,6 +147,51 @@ const spec = {
   usage: [
     { period: 10, service: 64, reserved: num, spent: num },
     ["!period,service"],
+  ],
+  jobs: [
+    {
+      actor: id,
+      state: 32,
+      stage: 24,
+      wake: 24,
+      lease: id,
+      deadline: 24,
+      version: num,
+      retries: num,
+      attempts: num,
+      options: 512,
+      checkpoint: 11500,
+    },
+    ["state", "wake", "actor"],
+  ],
+  schedules: [
+    {
+      actor: id,
+      template: id,
+      days: num,
+      nextRun: 24,
+      active: flag,
+      version: num,
+    },
+    ["active", "nextRun", "actor"],
+  ],
+  workers: [
+    { seen: 24, status: 32, current: id, limits: 1000, errors: num },
+    ["seen"],
+  ],
+  controls: [{ paused: flag, paid: flag, version: num }, []],
+  charges: [
+    {
+      actor: id,
+      day: 10,
+      provider: 80,
+      state: 24,
+      ceiling: num,
+      cost: num,
+      inputTokens: num,
+      outputTokens: num,
+    },
+    ["day", "actor", "state"],
   ],
 };
 export const tables = Object.entries(spec).map(

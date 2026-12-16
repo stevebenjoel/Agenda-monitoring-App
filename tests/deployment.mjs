@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { once } from "node:events";
 import { server } from "../backend/server.mjs";
+import { fixture, ticks } from "./hosted-fixture.mjs";
+import { mkdir } from "node:fs/promises";
+const lab = fixture();
 const http = server(null);
 http.listen(0, "127.0.0.1");
 await once(http, "listening");
@@ -65,8 +68,31 @@ try {
     const req = route.request();
     let json = {};
     if (req.url().endsWith("/site")) json = site;
+    else if (req.url().endsWith("/dashboard"))
+      json = {
+        hosted: true,
+        director: await lab.view(),
+        summary: {
+          missions: 1,
+          backlog: 0,
+          reviewed: 0,
+          projects: 0,
+          allowed: 0,
+          sourceCount: 0,
+          profiles: 0,
+        },
+        queue: [],
+        users: [],
+        events: [],
+        missions: [],
+      };
     else {
       const x = req.postDataJSON();
+      if (x.op === "create") {
+        await lab.request("browser", { ...x, period: x.year });
+        await ticks(lab.run());
+      }
+      if (x.op === "director") await lab.act(x);
       if (x.op === "register") site.me = { ...member };
       if (x.op === "verify") site.me.verified = true;
       if (x.op === "enableMfa") {
@@ -108,16 +134,49 @@ try {
   await page
     .getByLabel("Describe your fictional affiliation")
     .fill("An example participant");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "test.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Example attachment"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "test.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Example attachment"),
+  });
   await page.getByText("Request representation").click();
   await page.getByText("Changes saved.").waitFor();
   assert.equal(attachment, "Example attachment");
+  site.me = {
+    ...site.me,
+    id: "admin",
+    role: "Administrator",
+    permissions: lab.admin.permissions,
+  };
+  await page.goto(base + "/admin");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Research Director");
+  await page
+    .getByLabel("Research objective")
+    .fill("Electricity access in Nigeria");
+  await page.locator("select[name=country]").selectOption("NGA");
+  await page.locator("select[name=days]").selectOption("7");
+  await click("Queue investigation");
+  await page.locator("details.mission > summary").click();
+  await page
+    .getByText(/Reported level 62.5/)
+    .first()
+    .waitFor();
+  await mkdir(".local", { recursive: true });
+  await page.screenshot({ path: ".local/director.png", fullPage: true });
+  await click("Schedules");
+  await click("Stop schedule");
+  await page.getByText("Resume schedule").waitFor();
+  await click("Operations");
+  await click("Pause all processing");
+  await page.getByText("Resume processing").waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

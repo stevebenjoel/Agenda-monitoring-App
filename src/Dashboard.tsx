@@ -9,7 +9,9 @@ import {
 } from "./Portal";
 import directory from "./portfolio.json";
 import { regions } from "./atlasData";
+import Director, { type Monitor } from "./Director";
 type Data = {
+  director?: Monitor;
   hosted?: boolean;
   summary: {
     missions: number;
@@ -65,6 +67,13 @@ export default function Dashboard({
       ok = false;
     };
   }, [revision, refresh]);
+  useEffect(() => {
+    if (!data?.hosted || page !== "director") return;
+    const timer = setInterval(() => {
+      if (!document.hidden) bump((v) => v + 1);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [data?.hosted, page]);
   if (!data) return <p>{error || "Opening dashboard…"}</p>;
   const { summary: s, users, queue, events, missions } = data;
   const tabs: Record<string, string> = {
@@ -73,6 +82,7 @@ export default function Dashboard({
     review: "Profile reviews",
     audit: "Access log",
     research: "Research",
+    director: "Research Director",
   };
   return (
     <>
@@ -90,18 +100,25 @@ export default function Dashboard({
         )}
       </div>
       <div className="buttons subnav">
-        {["Overview", ...me.permissions.filter((k) => k !== "workspace")].map(
-          (t) => (
-            <button
-              className={page === t ? "solid" : "plain"}
-              onClick={() => go(t)}
-              key={t}
-            >
-              {tabs[t]}
-            </button>
+        {[
+          "Overview",
+          ...(data.director ? ["director"] : []),
+          ...me.permissions.filter(
+            (k) => k !== "workspace" && !(data.director && k === "research"),
           ),
-        )}
+        ].map((t) => (
+          <button
+            className={page === t ? "solid" : "plain"}
+            onClick={() => go(t)}
+            key={t}
+          >
+            {tabs[t]}
+          </button>
+        ))}
       </div>
+      {page === "director" && data.director && (
+        <Director data={data.director} run={run} me={me} />
+      )}
       {page === "Overview" && (
         <>
           <div className="cards">
@@ -125,7 +142,15 @@ export default function Dashboard({
             <h3>Operations</h3>
             {data.hosted ? (
               <p>
-                Appwrite connected · Hosted research processing is inactive.
+                Appwrite connected ·{" "}
+                {data.director?.paused
+                  ? "Processing paused"
+                  : data.director?.agents.some((a) =>
+                        ["Idle", "Processing"].includes(a.status),
+                      )
+                    ? "Worker online"
+                    : "No healthy worker reporting"}{" "}
+                · {data.director?.counts.review ?? 0} research reviews pending
               </p>
             ) : (
               <p>

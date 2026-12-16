@@ -10,6 +10,7 @@
     "test": "node --test tests/*.test.mjs",
     "test:deployment": "node tests/deployment.mjs",
     "worker": "node research/worker.mjs",
+    "worker:hosted": "node backend/worker.mjs",
     "start": "node backend/server.mjs",
     "schema:plan": "node backend/migrate.mjs plan",
     "schema:check": "node backend/migrate.mjs check",

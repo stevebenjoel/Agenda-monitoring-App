@@ -7,3 +7,12 @@
 !src/**
 !backend/
 !backend/**
+!research/
+research/*
+!research/plan.mjs
+!research/catalog.mjs
+!research/framework.mjs
+!research/connectors.mjs
+!data/
+data/*
+!data/members.mjs

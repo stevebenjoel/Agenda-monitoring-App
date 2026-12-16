@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
+import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import directory from "../src/portfolio.json" with { type: "json" };
@@ -167,7 +168,8 @@ export function service(
     return data;
   }
   async function dashboard(secret) {
-    const { permissions } = await identity(secret);
+    const actor = await identity(secret);
+    const { permissions } = actor;
     check(permissions.length);
     const can = (p) => permissions.includes(p);
     const [
@@ -206,6 +208,7 @@ export function service(
         failures: 0,
       },
       hosted: true,
+      director: await monitor(db, actor),
       roles: Object.keys(roles),
       users: can("manage") ? profiles.map(view) : [],
       queue: rows
@@ -455,7 +458,18 @@ export function service(
       check(latest && !latest.disabled && latest.role === actor.profile.role);
       let subject = account,
         action = op;
-      if (op === "preferences") {
+      if (op === "director") {
+        try {
+          return await command(t, actor, x, Date.now());
+        } catch (e) {
+          if (e.director)
+            throw new Failure(
+              403,
+              "Check permission, action and current mission state.",
+            );
+          throw e;
+        }
+      } else if (op === "preferences") {
         check(
           languages.includes(x.locale) &&
             (x.country === "" ||
@@ -549,15 +563,26 @@ export function service(
             x.year <= 2100,
         );
         subject = randomUUID();
-        await t.add("missions", subject, {
-          actor: account,
-          objective: text(x.objective, 4, 180),
-          region: x.region,
-          period: x.year,
-          depth: "Rapid",
-          cap: 20,
-          state: "Awaiting worker",
-        });
+        let opt;
+        try {
+          opt = options(x);
+        } catch {
+          throw new Failure(422, "Check country, indicator or schedule.");
+        }
+        await enqueue(
+          t,
+          subject,
+          {
+            actor: account,
+            objective: text(x.objective, 4, 180),
+            region: x.region,
+            period: x.year,
+            depth: "Rapid",
+            cap: 20,
+          },
+          opt,
+          Date.now(),
+        );
       } else check(false, 422, "Unknown action.");
       await event(t, account, action, subject);
     });

@@ -138,14 +138,12 @@ function fixture() {
         Object.keys(data).sort(),
         table.columns.map((c) => c.key).sort(),
       );
-      rows
-        .get(t)
-        .set(id, {
-          $id: id,
-          $createdAt: new Date().toISOString(),
-          $updatedAt: new Date().toISOString(),
-          ...data,
-        });
+      rows.get(t).set(id, {
+        $id: id,
+        $createdAt: new Date().toISOString(),
+        $updatedAt: new Date().toISOString(),
+        ...data,
+      });
     },
     patch: async (t, id, data) => Object.assign(rows.get(t).get(id), data),
     remove: async (t, id) => rows.get(t).delete(id),
@@ -243,6 +241,31 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
     otp: "123456",
   });
   assert.equal((await app.dashboard(owner.email)).users.length, 2);
+  const mission = {
+    op: "create",
+    objective: "Estimate electricity access",
+    year: 2024,
+    region: "West Africa",
+    country: "NGA",
+    days: 7,
+  };
+  await assert.rejects(app.account(member.email, mission));
+  await assert.rejects(
+    app.account(owner.email, { ...mission, country: "KEN" }),
+  );
+  await app.account(owner.email, mission);
+  const { director } = await app.dashboard(owner.email);
+  assert.equal(director.jobs[0].state, "Queued");
+  assert.equal(director.schedules[0].days, 7);
+  await app.account(owner.email, {
+    op: "director",
+    action: "pause",
+    id: director.jobs[0].id,
+  });
+  assert.equal(
+    (await app.dashboard(owner.email)).director.jobs[0].state,
+    "Paused",
+  );
   await app.account(owner.email, {
     op: "role",
     role: "Editor",

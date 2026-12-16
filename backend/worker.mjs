@@ -1,0 +1,73 @@
+import { createServer } from "node:http";
+import { setTimeout as sleep } from "node:timers/promises";
+import { config } from "./config.mjs";
+import { connect, repository } from "./sdk.mjs";
+import { limits } from "./spending.mjs";
+import { director } from "./director.mjs";
+export function hosted(env, make = connect) {
+  const c = config(env, false, true);
+  if (!c) return null;
+  const settings = limits(env);
+  const providers = [
+    ...(env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
+    ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
+  ];
+  return director(repository(make(c).db, c.databaseId), {
+    settings,
+    providers,
+  });
+}
+if (import.meta.main) {
+  const worker = hosted(process.env);
+  if (process.argv.includes("--once")) {
+    if (worker) await worker.tick();
+    else console.log("Hosted worker disabled. No connection attempted.");
+  } else {
+    let stopping = false,
+      last = 0,
+      failures = 0;
+    const controller = new AbortController();
+    const http = createServer((req, res) => {
+      const ready = !!worker && !stopping && Date.now() - last < 90000;
+      const known = ["/health", "/ready"].includes(req.url);
+      res.writeHead(
+        known ? (req.url === "/health" || ready ? 200 : 503) : 404,
+        { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      );
+      res.end(
+        JSON.stringify(
+          known ? { mode: worker ? "worker" : "offline", ready } : {},
+        ),
+      );
+    });
+    http.listen(
+      Number(process.env.PORT || 8080),
+      process.env.HOST || "127.0.0.1",
+    );
+    for (const signal of ["SIGTERM", "SIGINT"])
+      process.on(signal, () => {
+        stopping = true;
+        controller.abort();
+        http.close();
+      });
+    if (worker) {
+      while (!stopping) {
+        try {
+          await worker.tick();
+          last = Date.now();
+          failures = 0;
+        } catch {
+          failures++;
+          console.error("Research worker tick failed. Retrying with backoff.");
+        }
+        await sleep(
+          Math.min(60000, 5000 * 2 ** Math.min(failures, 4)) +
+            Math.floor(Math.random() * 500),
+          null,
+          { signal: controller.signal },
+        ).catch(() => {});
+      }
+      await worker.heartbeat("Stopped", "-", true).catch(() => {});
+    }
+  }
+}

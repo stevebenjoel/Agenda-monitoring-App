@@ -31,12 +31,20 @@ export async function optional(job) {
 export function repository(db, databaseId, transactionId) {
   const table = (tableId) => ({ databaseId, tableId, transactionId });
   return {
+    async due(t, column, at, limit = 8) {
+      const queries = [
+        Query.lessThanEqual(column, at),
+        Query.orderAsc(column),
+        Query.limit(limit),
+      ];
+      return (await db.listRows({ ...table(t), queries, total: false })).rows;
+    },
     get: (t, rowId) => optional(() => db.getRow({ ...table(t), rowId })),
     add: (t, rowId, data) =>
       db.createRow({ ...table(t), rowId, data, permissions: [] }),
     patch: (t, rowId, data) => db.updateRow({ ...table(t), rowId, data }),
     remove: (t, rowId) => db.deleteRow({ ...table(t), rowId }),
-    async list(t, where = {}, limit = 2000) {
+    async list(t, where = {}, limit = 2000, order = "$createdAt") {
       const rows = [];
       while (rows.length < limit) {
         const size = Math.min(100, limit - rows.length);
@@ -44,7 +52,7 @@ export function repository(db, databaseId, transactionId) {
           ...Object.entries(where).map(([k, v]) =>
             Query.equal(k, Array.isArray(v) ? v : [v]),
           ),
-          Query.orderDesc("$createdAt"),
+          Query.orderDesc(order),
           Query.limit(size),
         ];
         if (rows.length) queries.push(Query.cursorAfter(rows.at(-1).$id));

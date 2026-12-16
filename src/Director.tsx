@@ -1,0 +1,580 @@
+import { useState, type FormEvent } from "react";
+import { countries, regions, years } from "./atlasData";
+import { Form, type Me, type Run } from "./Portal";
+import "./director.css";
+type Policy = {
+  daily: number;
+  monthly: number;
+  perRun: number;
+  perUser: number;
+  calls: number;
+  model: string;
+  ceiling: number;
+};
+type Evidence = {
+  id: string;
+  code: string;
+  provider: string;
+  period: number;
+  value: number | null;
+  unit: string;
+  url: string;
+  hash: string;
+  updated: string;
+  readings?: { code: string; value: number | null; base: number | null }[];
+};
+type Job = {
+  id: string;
+  actor: string;
+  objective: string;
+  state: string;
+  stage: string;
+  region: string;
+  period: number;
+  deadline: string;
+  retries: number;
+  wake: string;
+  options: { country: string; days: number; parent?: string };
+  cp: {
+    questions?: string[];
+    name?: string;
+    goals?: number[];
+    mapping?: string;
+    summary?: {
+      verdict: string;
+      findings: string[];
+      next: string;
+      limitation: string;
+    };
+    suggestion?: { question: string; followup: string; refs: string[] };
+    ai?: string;
+    connector?: string;
+    refs?: Evidence[];
+    review?: { note: string; at: string };
+  };
+};
+export type Monitor = {
+  paused: boolean;
+  paid: boolean;
+  metrics: { title: string; code: string }[];
+  counts: Record<string, number>;
+  agents: {
+    id: string;
+    seen: string;
+    status: string;
+    errors: number;
+    current: string;
+    policy: Policy | null;
+    providers: string[];
+  }[];
+  budgets: {
+    period: string;
+    service: string;
+    reserved: number;
+    spent: number;
+  }[];
+  charges: { id: string; day: string; ceiling: number }[];
+  history: {
+    id: string;
+    day: string;
+    state: string;
+    provider: string;
+    tokens: number;
+    cost: number;
+  }[];
+  jobs: Job[];
+  schedules: {
+    id: string;
+    days: number;
+    nextRun: string;
+    active: boolean;
+    actor: string;
+  }[];
+};
+const money = (n: number) => "$" + (n / 1e6).toFixed(6);
+const date = (d: string) => new Date(d).toLocaleString();
+type Props = { data: Monitor; me: Me; run: Run };
+function Launch({ data, run }: Props) {
+  const [region, select] = useState("West Africa");
+  const [seed, reset] = useState(0);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    if (
+      await run(
+        {
+          ...f,
+          op: "create",
+          year: Number(f.year),
+          days: Number(f.days),
+          ai: !!f.ai,
+          external: !!f.external,
+        },
+        "create",
+      )
+    ) {
+      reset(seed + 1);
+      select("West Africa");
+    }
+  }
+  return (
+    <section className="portalCard">
+      <h2>New investigation</h2>
+      <p>
+        Compare national statistics or a regional median. The worker records
+        gaps and sends its findings for independent review.
+      </p>
+      <form key={seed} onSubmit={submit}>
+        <label>
+          Research objective
+          <input
+            name="objective"
+            minLength={4}
+            required
+            maxLength={180}
+            placeholder="Compare electricity access in West Africa"
+          />
+        </label>
+        <label>
+          Region
+          <select
+            value={region}
+            onChange={(e) => select(e.target.value)}
+            name="region"
+          >
+            {regions.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Coverage
+          <select name="country" key={region}>
+            <option value="">All reporting members</option>
+            {countries
+              .filter((c) => c.region === region)
+              .map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Indicator
+          <select name="metric">
+            <option value="">Infer from objective</option>
+            {data.metrics.map((m) => (
+              <option key={m.code} value={m.code}>
+                {m.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Observation year
+          <input
+            name="year"
+            required
+            type="number"
+            min={1900}
+            max={2100}
+            defaultValue={years.at(-1)}
+          />
+        </label>
+        <small>
+          Snapshot coverage · {years[0]}–{years.at(-1)}
+        </small>
+        <label>
+          Repeat after the initial run
+          <select name="days">
+            <option value="0">Once only</option>
+            {[1, 7, 30].map((n) => (
+              <option key={n} value={n}>
+                Every {n} {n === 1 ? "day" : "days"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          Repeats check for revisions to the same period. Each run has a
+          one-hour deadline.
+        </small>
+        <label>
+          <input type="checkbox" name="external" />
+          Check an authorized live series if available
+        </label>
+        <label>
+          <input type="checkbox" name="ai" />
+          Allow one metered AI follow-up per run within approved limits
+        </label>
+        <button className="solid">Queue investigation</button>
+      </form>
+    </section>
+  );
+}
+function Mission({ j, me, run }: { j: Job; me: Me; run: Run }) {
+  const active = ["Queued", "Running", "Retry"].includes(j.state);
+  const cp = j.cp;
+  const actions = active
+    ? ["pause", "cancel"]
+    : j.state === "Paused"
+      ? ["resume", "cancel"]
+      : ["Failed", "Expired"].includes(j.state)
+        ? ["resume"]
+        : [];
+  return (
+    <details className="mission">
+      <summary>
+        {j.objective}
+        <small>
+          {j.state} · {j.stage} · {j.options.country || j.region} · {j.period}
+        </small>
+      </summary>
+      <small>
+        Mission {j.id} · {j.retries} retries
+      </small>
+      {j.options.parent && <small>Schedule {j.options.parent}</small>}
+      {active && <p>Deadline {date(j.deadline)}</p>}
+      {j.state === "Retry" && <small>Retry after {date(j.wake)}</small>}
+      <div className="buttons">
+        {(j.actor === me.id || me.permissions.includes("manage")) &&
+          actions.map((action) => (
+            <button
+              className="plain"
+              key={action}
+              onClick={() => run({ op: "director", action, id: j.id })}
+            >
+              {action[0].toUpperCase() + action.slice(1)}
+            </button>
+          ))}
+      </div>
+      {cp.name && (
+        <>
+          <h3>{cp.name}</h3>
+          <p>
+            Goal mapping · {cp.mapping} {cp.goals?.join(", ")}
+          </p>
+          <details>
+            <summary>Research plan</summary>
+            <ol>
+              {cp.questions?.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ol>
+          </details>
+        </>
+      )}
+      {cp.summary && (
+        <>
+          <h3>{cp.summary.verdict}</h3>
+          {cp.summary.findings.map((f) => (
+            <p key={f}>{f}</p>
+          ))}
+          <p>{cp.summary.next}</p>
+          <small>{cp.summary.limitation}</small>
+        </>
+      )}
+      {cp.refs?.map((r) => (
+        <details key={r.id}>
+          <summary>
+            {r.id} · {r.provider}
+          </summary>
+          <p>
+            <a href={r.url} target="_blank" rel="noreferrer">
+              {r.code} ↗
+            </a>{" "}
+            · {r.period} · {r.value === null ? "Missing" : r.value + r.unit}
+          </p>
+          <small>
+            Edition {r.updated} · SHA-256 {r.hash}
+          </small>
+          {r.readings?.map((v) => (
+            <p key={v.code}>
+              {v.code} · {r.period} / {r.period - 5} · {v.value ?? "Missing"} /{" "}
+              {v.base ?? "Missing"}
+            </p>
+          ))}
+        </details>
+      ))}
+      {cp.connector && <p>External check · {cp.connector}</p>}
+      {cp.ai && <p>AI · {cp.ai}</p>}
+      {cp.suggestion && (
+        <>
+          <p>{cp.suggestion.question}</p>
+          <p>
+            {cp.suggestion.followup} [{cp.suggestion.refs.join(", ")}]
+          </p>
+        </>
+      )}
+      {cp.review && (
+        <p>
+          Reviewed {date(cp.review.at)} · {cp.review.note}
+        </p>
+      )}
+      {j.state === "Review required" &&
+        me.permissions.includes("review") &&
+        j.actor !== me.id && (
+          <Form
+            op="director"
+            run={run}
+            extra={{ action: "review", id: j.id }}
+            label="Record internal review"
+          >
+            <label>
+              Review note
+              <textarea minLength={8} maxLength={400} required name="note" />
+            </label>
+          </Form>
+        )}
+    </details>
+  );
+}
+function Spending({ data, me, run }: Props) {
+  const admin = me.permissions.includes("manage");
+  const p = data.agents.find(
+    (a) => a.status !== "Stale" && a.status !== "Stopped",
+  )?.policy;
+  return (
+    <section className="portalCard">
+      <h2>AI expenditure</h2>
+      <p>
+        {!p
+          ? "No active model configuration"
+          : p.model + " · " + money(p.ceiling) + " maximum per call"}
+      </p>
+      <small>
+        USD estimates use configured token rates. Days and months reset in UTC.
+        Unconfirmed charges remain reserved.
+      </small>
+      {data.budgets.map((b) => {
+        const calls = b.service === "calls";
+        const fmt = calls ? String : money;
+        const cap = p?.[b.service as "daily" | "monthly" | "perUser" | "calls"];
+        return (
+          <div className="meter" key={b.service}>
+            <b>
+              {
+                (
+                  {
+                    perUser: "Your day",
+                    daily: "Daily",
+                    monthly: "Monthly",
+                    calls: "Daily calls",
+                  } as Record<string, string>
+                )[b.service]
+              }
+            </b>
+            <p>
+              {fmt(b.spent)}{" "}
+              {calls
+                ? "dispatched"
+                : "spent · " + fmt(b.reserved) + " reserved"}
+              {cap ? " of " + fmt(cap) : ""}
+            </p>
+            {!!cap && (
+              <progress
+                max={cap}
+                value={b.spent + b.reserved}
+                aria-label={b.service}
+              />
+            )}
+          </div>
+        );
+      })}
+      {p && <small>Per mission · {money(p.perRun)}</small>}
+      <p>Administrator authorization · {data.paid ? "On" : "Off"}</p>
+      {admin && (
+        <button
+          className="plain"
+          onClick={() =>
+            run({ op: "director", action: "ai", value: !data.paid })
+          }
+          disabled={!data.paid && !p}
+        >
+          {data.paid ? "Stop paid AI" : "Authorize capped AI calls"}
+        </button>
+      )}
+      {data.charges.map((c) => (
+        <details key={c.id}>
+          <summary>
+            {money(c.ceiling)} held · {c.day}
+          </summary>
+          <small>{c.id}</small>
+          {admin && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const amount = Number(
+                  new FormData(e.currentTarget).get("amount"),
+                );
+                void run({
+                  op: "director",
+                  action: "reconcile",
+                  id: c.id,
+                  consent: true,
+                  amount,
+                });
+              }}
+            >
+              <label>
+                Actual charge in microdollars
+                <input
+                  type="number"
+                  name="amount"
+                  min={0}
+                  max={c.ceiling}
+                  required
+                />
+              </label>
+              <label>
+                <input type="checkbox" required />I verified the provider
+                receipt and dispatch status.
+              </label>
+              <button className="solid">Reconcile reservation</button>
+            </form>
+          )}
+        </details>
+      ))}
+      {data.history.length > 0 && (
+        <details>
+          <summary>Latest model calls</summary>
+          {data.history.map((h) => (
+            <p key={h.id}>
+              {h.day} · {h.provider} · {h.state} · {h.tokens} tokens ·{" "}
+              {money(h.cost)}
+              <small>{h.id}</small>
+            </p>
+          ))}
+        </details>
+      )}
+    </section>
+  );
+}
+export default function Director(props: Props) {
+  const { data, me, run } = props;
+  const [mode, choose] = useState(
+    me.permissions.includes("research") ? "Missions" : "Operations",
+  );
+  const admin = me.permissions.includes("manage");
+  const schedules = data.schedules;
+  return (
+    <div className="director">
+      <div className="buttons">
+        {["Missions", "Schedules", "Operations"].map((m) => (
+          <button
+            key={m}
+            aria-pressed={mode === m}
+            className={mode === m ? "solid" : "plain"}
+            onClick={() => choose(m)}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+      {data.paused && (
+        <p role="alert">
+          Execution paused. In-flight requests can still finish.
+        </p>
+      )}
+      {!data.agents.some((a) => ["Idle", "Processing"].includes(a.status)) && (
+        <p role="alert">
+          No healthy worker reporting. Check Operations before expecting
+          results.
+        </p>
+      )}
+      {mode === "Missions" && (
+        <div className="columns">
+          {me.permissions.includes("research") && <Launch {...props} />}
+          <section className="portalCard">
+            <h2>Mission status</h2>
+            <small>
+              Latest 50 accessible missions · Automatic refresh every 30 seconds
+            </small>
+            {!data.jobs.length && <p>No missions to display.</p>}
+            {data.jobs.map((j) => (
+              <Mission key={j.id} me={me} j={j} run={run} />
+            ))}
+          </section>
+        </div>
+      )}
+      {mode === "Schedules" && (
+        <section className="portalCard">
+          <h2>Recurring checks</h2>
+          <p>
+            Stopping a schedule leaves existing runs unchanged. Missed intervals
+            are combined into one catch-up run.
+          </p>
+          {!schedules.length && <p>No accessible schedules.</p>}
+          {schedules.map((s) => (
+            <div key={s.id} className="portalEvent">
+              <h3>{data.jobs.find((j) => j.id === s.id)?.objective ?? s.id}</h3>
+              <p>
+                Every {s.days} days ·{" "}
+                {s.active ? "Next " + date(s.nextRun) : "Stopped"}
+              </p>
+              {(admin || s.actor === me.id) && (
+                <button
+                  className="plain"
+                  onClick={() =>
+                    run({
+                      op: "director",
+                      action: "schedule",
+                      id: s.id,
+                      value: !s.active,
+                    })
+                  }
+                >
+                  {s.active ? "Stop schedule" : "Resume schedule"}
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      {mode === "Operations" && (
+        <div className="columns">
+          <section className="portalCard">
+            <h2>Worker health</h2>
+            {admin && (
+              <button
+                className="plain"
+                onClick={() =>
+                  run({
+                    op: "director",
+                    action: "pauseAll",
+                    value: !data.paused,
+                  })
+                }
+              >
+                {data.paused ? "Resume processing" : "Pause all processing"}
+              </button>
+            )}
+            <div className="queueCounts">
+              {Object.entries(data.counts).map(([n, x]) => (
+                <div key={n}>
+                  {n}
+                  <strong>{x}</strong>
+                </div>
+              ))}
+            </div>
+            {!data.agents.length && <p>No worker has checked in.</p>}
+            {data.agents.map((a) => (
+              <div className="portalEvent" key={a.id}>
+                <b>
+                  {a.status} · {a.id.slice(0, 8)}
+                </b>
+                <p>
+                  Last contact {date(a.seen)} · {a.errors} system errors
+                </p>
+                <small>Last mission · {a.current}</small>
+                <small>Live sources · {a.providers.join(", ") || "Off"}</small>
+              </div>
+            ))}
+          </section>
+          <Spending {...props} />
+        </div>
+      )}
+    </div>
+  );
+}

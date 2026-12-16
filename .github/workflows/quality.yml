@@ -13,6 +13,7 @@ jobs:
       - run: npm install -g pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm schema:plan > /dev/null
+      - run: node backend/worker.mjs --once
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:browser
@@ -24,6 +25,7 @@ jobs:
       - run: docker build -t agenda-web:test .
       - name: Smoke test offline Coolify image
         run: |
+          docker run --rm --read-only --cap-drop ALL agenda-web:test node backend/worker.mjs --once
           docker run --rm -d --name agenda-test --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 agenda-web:test
           trap 'docker stop agenda-test' EXIT
           curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8080/health | grep '"backend":"offline"'
