@@ -29,7 +29,7 @@ Use separate Appwrite projects for staging and production. Target a release supp
 
 Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v3
+## Schema v4
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
@@ -38,6 +38,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 | profiles, bookmarks, requests, events, attachments | Account metadata, preferences, claims, revisions, moderation, audit and private file digests |
 | institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
 | methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |
+| cycles, contributions, surveys, scorecards | [Hosted impact assessments](HOSTED_IMPACT.md), private evidence, gap questionnaires and recorded results |
 | leads, briefs | [Discovery and report editions](HOSTED_DISCOVERY.md), document hashes and reviewer decisions |
 | jobs, schedules, workers, controls, charges | Durable research, recurrence, heartbeats, processing switches and AI reservations |
 | rounds, nominations, ballots, jury, appeals, citations | Future awards workflow, including unique round and voter pseudonym and unique submission digests |

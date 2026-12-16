@@ -222,11 +222,21 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
   const { app, register, revoked } = fixture();
   const owner = await register("owner@example.test", "Administrator");
   const member = await register("person@example.test");
+  await assert.rejects(app.impact(member.email));
   await assert.rejects(
     app.account(owner.email, { op: "save", org, saved: true }),
   );
   await app.account(owner.email, { op: "verify", otp: "123456" });
   await assert.rejects(app.dashboard(owner.email));
+  assert.deepEqual((await app.impact(owner.email)).eligible, []);
+  await assert.rejects(
+    app.account(owner.email, {
+      op: "impact",
+      action: "open",
+      consent: true,
+      anchor: "sample",
+    }),
+  );
   owner.mfa = true;
   owner.challenge = true;
   const result = await app.account(null, {
@@ -241,6 +251,7 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
     otp: "123456",
   });
   assert.equal((await app.dashboard(owner.email)).users.length, 2);
+  assert.equal((await app.impact(owner.email)).criteria.length, 6);
   const mission = {
     op: "create",
     objective: "Estimate electricity access",

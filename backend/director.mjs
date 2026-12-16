@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { surveyTick } from "./survey-worker.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 import {
   decide,
@@ -132,7 +133,7 @@ export async function command(t, actor, x, now) {
   if (x.action === "reconcile") {
     validate(admin && x.consent === true);
     const c = await t.get("charges", x.id),
-      j = await t.get("jobs", x.id);
+      j = (await t.get("jobs", x.id)) ?? (await t.get("surveys", x.id));
     validate(
       c?.state === "Reserved" &&
         j &&
@@ -504,6 +505,7 @@ export function director(
       const [next] = await db.due("jobs", "wake", iso(at), 1);
       await heartbeat(next ? "Processing" : "Idle", next?.$id);
       if (next) await work(next.$id);
+      await surveyTick(db, settings, send, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;

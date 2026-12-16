@@ -41,7 +41,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v3 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v4 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -50,6 +50,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-24|Institutional records and project relationships|backend/discovery.mjs, src/ResearchLibrary.tsx|tests/discovery.test.mjs — syndication, conflict, identity collision and withdrawal|
 |ARD-25|Metered AI report drafting, fallback and stale editions|backend/briefs.mjs, spending.mjs, docs/HOSTED_DISCOVERY.md|tests/discovery.test.mjs and deployment.mjs — simulation only. Live catalogue and provider testing pending.|
 |ARD-22|Worker monitoring, schedules and controls|src/Director.tsx, docs/HOSTED_RESEARCH.md|tests/deployment.mjs — simulated hosted workflow and mobile width. Live staging pending.|
+|IMP-04|Hosted project assessments and versioned methodology|backend/impact.mjs, research/assessment.mjs|tests/hosted-impact.test.mjs — weighted results, exclusions, missing evidence, conflicting measurements and supersession|
+|IMP-05|Private consent, document submissions and citizen observations|src/HostedImpact.tsx, backend/impact.mjs|tests/hosted-impact.test.mjs and deployment.mjs — moderation, privacy, duplicate submissions and withdrawal|
+|IMP-06|Hosted questionnaire generation and distribution|backend/survey-worker.mjs, research/questionnaire.mjs|tests/hosted-impact.test.mjs and deployment.mjs — paid ceiling, fallback, approval, expiry and responses. Live provider pending.|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -282,7 +285,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L281|/admin/sources — connector configuration, authorization records, credentials reference, test connection, sync schedules, import/replay.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L282|/admin/framework, /admin/indicators, /admin/taxonomies, /admin/geography — editable versioned registries with preview and approval.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L283|/admin/institutions, /admin/projects, /admin/evidence — discovery queue, merge, evidence, moderation, audit, correction.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L284|/admin/surveys, /admin/outreach — questionnaires, submissions, approved distribution.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L284|/admin/surveys, /admin/outreach — questionnaires, submissions, approved distribution.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L285|/admin/assessments, /admin/awards, /admin/voting, /admin/jury, /admin/appeals — methodology, eligible candidates, results, fraud and audit.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L286|/admin/publications, /admin/integrations, /admin/users, /admin/roles, /admin/audit, /admin/settings — editorial approval, adapters, permissions a…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L287|/admin/billing — budget controls, subscription plans, entitlement checks, optional provider integration and invoice status.|Planned|web / exercise listed journeys on mobile and desktop by role|
@@ -355,7 +358,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L350|Entity matching, provisional → reviewed profile → legitimate ownership claim; ambiguous aliases go to queue; merge/reversal preserves evidence.|Planned|tests / record fixture results against stated expectations|
 |S21-L351|Evidence verification, source lineage/page references, translation fidelity, correction propagation, rights of reply, restricted content access.|Planned|tests / record fixture results against stated expectations|
 |S21-L352|Statistics correct units, periods, historical revisions, missing not zero, comparable/uncomparable indicators, per-capita calculations and no dou…|Planned|tests / record fixture results against stated expectations|
-|S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|Planned|tests / record fixture results against stated expectations|
+|S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|In progress|tests / record fixture results against stated expectations|
 |S21-L354|Category-specific nomination/vote eligibility; duplicate and simultaneous votes, opening/closing time, invalid role, idempotency, rate limiting, …|Planned|tests / record fixture results against stated expectations|
 |S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|Planned|tests / record fixture results against stated expectations|
 |S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|

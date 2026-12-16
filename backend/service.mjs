@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
+import { impactView, impactAction } from "./impact.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
@@ -464,7 +465,14 @@ export function service(
       check(latest && !latest.disabled && latest.role === actor.profile.role);
       let subject = account,
         action = op;
-      if (op === "director") {
+      if (op === "impact") {
+        try {
+          return await impactAction(t, actor, x);
+        } catch (e) {
+          if (e.name === "ImpactError") throw new Failure(422, e.message);
+          throw e;
+        }
+      } else if (op === "director") {
         try {
           return await command(t, actor, x, Date.now());
         } catch (e) {
@@ -598,5 +606,15 @@ export function service(
     await db.count("profiles");
     validateBucket(await sdk.storage.getBucket({ bucketId }));
   }
-  return { site, dashboard, account, download, ready };
+  async function impact(secret, id) {
+    const actor = await identity(secret);
+    check(actor.verified);
+    try {
+      return await impactView(db, actor, id);
+    } catch (e) {
+      if (e.name === "ImpactError") throw new Failure(422, e.message);
+      throw e;
+    }
+  }
+  return { site, dashboard, account, download, ready, impact };
 }

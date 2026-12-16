@@ -1,9 +1,60 @@
-// v3 is additive. Positive integers specify bounded strings.
+// v4 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  cycles: [
+    {
+      actor: id,
+      anchor: id,
+      project: id,
+      org: id,
+      period: num,
+      method: id,
+      signature: hash,
+      state: 20,
+      label: 500,
+      revision: num,
+    },
+    ["state", "project"],
+  ],
+  contributions: [
+    {
+      cycle: id,
+      actor: id,
+      kind: 20,
+      state: 20,
+      payload: 7500,
+      digest: hash,
+      reviewer: id,
+      note: 500,
+      reviewed: 24,
+      consent: 24,
+      lockKey: hash,
+    },
+    ["cycle", "actor", "!lockKey"],
+  ],
+  surveys: [
+    {
+      cycle: id,
+      actor: id,
+      state: 20,
+      body: 6000,
+      digest: hash,
+      version: num,
+      expires: 24,
+      wake: 24,
+      lease: id,
+      reviewer: id,
+      reason: 100,
+    },
+    ["cycle", "wake", "!cycle,version"],
+  ],
+  scorecards: [
+    { cycle: id, actor: id, digest: hash, checksum: hash, record: 12000 },
+    ["cycle", "!digest"],
+  ],
   leads: [
     {
       mission: id,

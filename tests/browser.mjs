@@ -497,7 +497,7 @@ try {
   await hit("Integrity");
   await desk("Auditor");
   await decision("Certify audit");
-  await awards.getByText(/^Audit · /).waitFor();
+  await awards.locator("small").filter({ hasText: /^Audit · [a-f0-9]{64}$/ }).waitFor();
   await hit("Results");
   for (const person of ["Chair", "Trustee"]) {
     await desk(person);

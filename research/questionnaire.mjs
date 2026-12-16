@@ -140,11 +140,15 @@ export async function assist(draft, model, send = fetch) {
   });
   check(res.ok);
   const raw = await res.json(),
-    result = JSON.parse(raw.response),
-    q = result.questions;
+    result = JSON.parse(raw.response);
+  check(raw.done);
+  return rewrite(draft, result);
+}
+export function rewrite(draft, result) {
+  const gaps = draft.fields.filter((f) => f.key < 6);
+  const q = result.questions;
   check(
-    raw.done &&
-      Object.keys(result).length === 1 &&
+    Object.keys(result).length === 1 &&
       Array.isArray(q) &&
       q.length === gaps.length &&
       new Set(q).size === q.length,

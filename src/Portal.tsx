@@ -39,6 +39,7 @@ import "./portal.css";
 const Atlas = lazy(() => import("./Atlas"));
 const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
+const HostedImpact = lazy(() => import("./HostedImpact"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
 const legacy =
@@ -751,6 +752,13 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
           {u.email} · {u.role} ·{" "}
           {site.backend ? "Appwrite account" : "Local account"}
         </p>
+        {site.backend && u.verified && (
+          <p>
+            <a href="/participate">
+              Share project evidence or answer a questionnaire →
+            </a>
+          </p>
+        )}
         {site.backend && !u.mfa && (
           <details>
             <summary>Enable two-step sign-in</summary>
@@ -1034,7 +1042,7 @@ function Portal() {
         const back = new URLSearchParams(location.search).get("return");
         const next =
           back &&
-          /^\/(?:institutions|projects|admin|account|review|institution)(?:\/[\w-]+)?$/.test(
+          /^\/(?:institutions|projects|admin|account|review|institution|participate)(?:\/[\w-]+)?$/.test(
             back,
           )
             ? back
@@ -1196,6 +1204,21 @@ function Portal() {
       );
   else if (section === "framework")
     content = <FrameworkView framework={framework} />;
+  else if (section === "participate" && site.backend)
+    content = me?.verified ? (
+      <HostedImpact me={me} run={run} revision={revision} />
+    ) : (
+      <section className="portalCard">
+        <h2>Contribute local evidence</h2>
+        <p>
+          Use a verified account to submit a project observation, correction or
+          document excerpt and answer open questionnaires.
+        </p>
+        <a href={me ? "/account" : "/login?return=/participate"}>
+          {me ? "Verify your email" : "Sign in to participate"} →
+        </a>
+      </section>
+    );
   else if (Object.hasOwn(topics, section))
     content = (
       <div className="portalCard prose">

@@ -13,6 +13,8 @@ research/*
 !research/catalog.mjs
 !research/framework.mjs
 !research/connectors.mjs
+!research/assessment.mjs
+!research/questionnaire.mjs
 !data/
 data/*
 !data/members.mjs

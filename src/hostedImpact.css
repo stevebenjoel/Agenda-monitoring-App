@@ -1,0 +1,52 @@
+.impactHub {
+  overflow-wrap: anywhere;
+  margin: 20px 0;
+}
+.impactHub .portalCard {
+  margin: 14px 0;
+  min-width: 0;
+}
+.impactHub .columns > div {
+  min-width: 0;
+}
+.impactHub .weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 14px;
+}
+.impactHub details {
+  padding: 14px 0;
+  border-top: 1px solid #d6e2dd;
+}
+.impactHub summary {
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.impactHub .impactTotal {
+  background: #eaf4ee;
+  padding: 20px;
+  border-radius: 12px;
+  color: #134637;
+  line-height: 1.7;
+}
+.impactHub .impactTotal b {
+  font:
+    26px Georgia,
+    serif;
+}
+.impactHub select,
+.impactHub input,
+.impactHub textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+.impactHub .buttons {
+  gap: 14px;
+}
+.impactHub form {
+  margin: 18px 0;
+}
+.impactHub li {
+  margin: 8px 0;
+}

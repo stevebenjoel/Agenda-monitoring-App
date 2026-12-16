@@ -160,7 +160,6 @@ export async function settle(db, id, meter, actor = "worker") {
   });
 }
 export async function infer(cp, settings, send = fetch) {
-  const { policy: p, url, secret } = settings;
   const refs = cp.refs
     .filter((r) => r.value !== null)
     .map(({ id, code, value, period }) => ({ id, code, value, period }));
@@ -189,6 +188,16 @@ export async function infer(cp, settings, send = fetch) {
       }),
     },
   ];
+  const { meter, content } = await completion(messages, settings, send);
+  try {
+    const r = JSON.parse(content);
+    return validateDraft(cp, refs, meter, r);
+  } catch {
+    return { meter };
+  }
+}
+export async function completion(messages, settings, send = fetch) {
+  const { policy: p, url, secret } = settings;
   if (Buffer.byteLength(JSON.stringify(messages)) > 3000)
     throw Error("Context limit");
   const res = await send(url, {
@@ -230,8 +239,10 @@ export async function infer(cp, settings, send = fetch) {
     cost: Math.ceil(p.input * input + p.output * output),
     over: input > 4096 || output > 256,
   };
+  return { meter, content: data.choices?.[0]?.message?.content };
+}
+function validateDraft(cp, refs, meter, r) {
   try {
-    const r = JSON.parse(data.choices[0].message.content);
     if (
       r.report !== undefined &&
       (typeof r.report?.title !== "string" ||

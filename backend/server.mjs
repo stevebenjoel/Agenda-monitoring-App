@@ -150,6 +150,8 @@ export function server(
       if (secret) limit("session" + secret, 120);
       if (req.method === "GET") {
         if (path === "/api/site") return respond(200, await app.site(secret));
+        if (/^\/api\/impact(?:\/[\w.-]+)?$/.test(path))
+          return respond(200, await app.impact(secret, path.split("/")[3]));
         if (path === "/api/dashboard")
           return respond(200, await app.dashboard(secret));
         if (/^\/api\/attachment\/[\w.-]+$/.test(path)) {

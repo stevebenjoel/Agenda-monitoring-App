@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { server } from "../backend/server.mjs";
 import { fixture, ticks } from "./hosted-fixture.mjs";
 import { feed } from "./catalogue-fixture.mjs";
+import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
 const lab = fixture();
 const http = server(null);
@@ -68,7 +69,19 @@ try {
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     let json = {};
-    if (req.url().endsWith("/site")) json = site;
+    const actor = {
+      account: site.me?.id,
+      permissions: site.me?.permissions,
+      verified: site.me?.verified,
+    };
+    if (req.url().includes("/api/impact"))
+      json = await impactView(
+        lab.db,
+        actor,
+        new URL(req.url()).pathname.split("/")[3],
+        lab.clock(),
+      );
+    else if (req.url().endsWith("/site")) json = site;
     else if (req.url().endsWith("/dashboard"))
       json = {
         hosted: true,
@@ -97,6 +110,8 @@ try {
         await ticks(lab.run(feed()), x.discovery ? 6 : 5);
       }
       if (x.op === "director") await lab.act(x);
+      if (x.op === "impact")
+        await lab.db.transaction((t) => impactAction(t, actor, x, lab.clock()));
       if (x.op === "register") site.me = { ...member };
       if (x.op === "verify") site.me.verified = true;
       if (x.op === "enableMfa") {
@@ -204,6 +219,62 @@ try {
   await click("Operations");
   await click("Pause all processing");
   await page.getByText("Resume processing").waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await click("Impact assessments");
+  await page.getByText("Open an assessment", { exact: true }).click();
+  await page.locator("select[name=anchor]").selectOption({ index: 1 });
+  await page.getByLabel("Method rationale").fill("Pilot method for review");
+  await page.getByLabel(/I verified institutional identity/).check();
+  await click("Freeze methodology and open");
+  const chooseCycle = async () => {
+    await page
+      .getByLabel("Project and reporting year")
+      .locator("option")
+      .nth(1)
+      .waitFor({ state: "attached" });
+    await page
+      .getByLabel("Project and reporting year")
+      .selectOption({ index: 1 });
+  };
+  await chooseCycle();
+  await page.getByText("Score withheld").waitFor();
+  await click("Create draft");
+  await page.getByText(/Institution · en · v1 · Draft/).waitFor();
+  await page.screenshot({ path: ".local/assessment.png", fullPage: true });
+  site.me = {
+    ...member,
+    id: "editor",
+    verified: true,
+    mfa: true,
+    role: "Editor",
+    permissions: ["review"],
+  };
+  await page.goto(base + "/admin");
+  await click("Impact assessments");
+  await chooseCycle();
+  await page.getByText(/Institution · en · v1 · Draft/).click();
+  await page.getByLabel(/I checked language/).check();
+  await click("Approve questionnaire");
+  await page.getByText(/Institution · en · v1 · Open/).waitFor();
+  site.me = { ...member, verified: true };
+  await page.goto(base + "/participate");
+  await chooseCycle();
+  await page
+    .getByLabel("Your contribution")
+    .fill("Observed equipment at the project site.");
+  await page.getByLabel(/I consent to private review and use/).check();
+  await click("Submit for review");
+  await page.getByText(/Observation · Pending/).waitFor();
+  await page.screenshot({ path: ".local/participation.png", fullPage: true });
+  await page.getByText(/Institution · en · v1 · Open/).click();
+  const form = page.locator("form").filter({ hasText: "Send answers" });
+  for (const field of await form.locator("textarea").all())
+    await field.fill("Sample aggregate observation");
+  await form.locator("input[type=number]").fill("34");
+  await form.locator("select").selectOption("no");
+  await form.locator("input[type=checkbox]").check();
+  await click("Send answers");
+  await page.getByText(/Response · Pending/).waitFor();
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
     await page.evaluate(

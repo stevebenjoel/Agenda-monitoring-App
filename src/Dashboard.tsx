@@ -10,6 +10,7 @@ import {
 import directory from "./portfolio.json";
 import { regions } from "./atlasData";
 import Director, { type Monitor } from "./Director";
+import HostedImpact from "./HostedImpact";
 type Data = {
   director?: Monitor;
   hosted?: boolean;
@@ -83,6 +84,7 @@ export default function Dashboard({
     audit: "Access log",
     research: "Research",
     director: "Research Director",
+    impact: "Impact assessments",
   };
   return (
     <>
@@ -103,6 +105,10 @@ export default function Dashboard({
         {[
           "Overview",
           ...(data.director ? ["director"] : []),
+          ...(data.hosted &&
+          me.permissions.some((p) => ["research", "review"].includes(p))
+            ? ["impact"]
+            : []),
           ...me.permissions.filter(
             (k) => k !== "workspace" && !(data.director && k === "research"),
           ),
@@ -116,6 +122,9 @@ export default function Dashboard({
           </button>
         ))}
       </div>
+      {page === "impact" && data.hosted && (
+        <HostedImpact staff me={me} run={run} revision={revision + refresh} />
+      )}
       {page === "director" && data.director && (
         <Director data={data.director} run={run} me={me} />
       )}
