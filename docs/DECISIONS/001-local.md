@@ -1,0 +1,2 @@
+# 001 • Local research boundary
+Use the existing React starter. Keep the development worker on loopback and outside the Coolify web image. SQLite is disposable single-operator storage. No credentials or new production stores. Migrate to a server-authorized transactional store with scoped roles, leases and audited migrations before multi-user deployment. The proposed PostgreSQL and workflow stack remains undecided. Keep paid inference unavailable until spending reservations, reconciliation and authorization exist.

@@ -1,0 +1,349 @@
+# Requirements traceability
+
+Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
+
+## Verified local subset
+
+|ID|Scope|Location|Acceptance evidence|
+|---|---|---|---|
+|ARD-01|Automatic fixture intake and source agreement|research/catalog.mjs, engine.mjs|tests/research.test.mjs — discovery and citations|
+|ARD-02|Plan and source policy|research/plan.mjs|tests/research.test.mjs — invalid tools and cycles|
+|ARD-03|Persistent checkpoints and retrieval caps|research/engine.mjs|tests/research.test.mjs — pause and restart|
+|ARD-04|Notes and scheduled follow-up|research/engine.mjs|tests/research.test.mjs — recheck idempotency|
+|ARD-05|Retry ceiling and cancellation|research/engine.mjs|tests/research.test.mjs — deadlines|
+|ARD-06|Model failure handling and daily limits with test doubles|research/model.mjs, engine.mjs|tests/research.test.mjs — outage and concurrent reservations|
+|ARD-07|Local request restrictions|research/local.mjs|tests/research.test.mjs — origin, host, size, role|
+|ARD-08|Local operator workflow|src/main.tsx|tests/browser.mjs — Edge desktop and 360px|
+|ARD-09|Real model, approved external data, Appwrite auth, shared hosting|Blocked|Await approved configuration and live smoke tests|
+
+## Specification coverage
+
+## 1. Mission, identity and boundaries
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S1-L22|Build an independent, authoritative-by-evidence African development observatory, not a conventional poll or awards website. Its core functions ar…|Planned|governance / check independence and scope disclosures|
+|S1-L23|1. Discover and monitor contributions to Agenda 2063 across all 55 AU member states and five geographic regions, at continental, regional, nation…|Planned|governance / check independence and scope disclosures|
+|S1-L24|2. Enable autonomous AI research that chooses research priorities, generates questions, constructs and executes investigation pathways, revises p…|Planned|governance / check independence and scope disclosures|
+|S1-L25|3. Monitor institutions, policies, projects, development indicators, financing, beneficiaries and progress over time.|Planned|governance / check independence and scope disclosures|
+|S1-L26|4. Enable public participation, including evidence submissions, citizen surveys, nominations and category-specific recognition voting.|Planned|governance / check independence and scope disclosures|
+|S1-L27|5. Produce transparent, reproducible institutional impact assessments, comparable country indicators and independently audited annual continental…|Planned|governance / check independence and scope disclosures|
+|S1-L28|6. Identify development opportunities, gaps and potential partnerships without confusing findings with commercial endorsements.|Planned|governance / check independence and scope disclosures|
+|S1-L29|7. Become a trusted resource for researchers, citizens, governments, businesses, diplomatic missions and development partners.|Planned|governance / check independence and scope disclosures|
+|S1-L31|Working identity: Agenda 2063 Monitor; proposed institutional descriptor: African Continental Agenda 2063 Development Observatory. Provide editab…|Planned|governance / check independence and scope disclosures|
+
+## 2. Official framework and indicator registry
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S2-L35|Use the AU's official Agenda 2063 framework with seven aspirations, 20 goals and Second Ten-Year Implementation Plan (STYIP) 2024–2033, including…|Planned|framework / verify versioned indicators against approved imports|
+|S2-L36|Aspirations: https://www.au.int/en/agenda2063/aspirations|Planned|framework / verify versioned indicators against approved imports|
+|S2-L37|STYIP launch version: https://au.int/sites/default/files/newsevents/workingdocuments/43517-wd-Agenda_2063_STYIP_Feb_2024_Launch_Version.pdf|Planned|framework / verify versioned indicators against approved imports|
+|S2-L39|Create a versioned taxonomy hierarchy: framework → implementation plan → aspiration/goal and Moonshot → strategic objective → priority/interventi…|Planned|framework / verify versioned indicators against approved imports|
+|S2-L41|Seed seven aspiration themes: prosperity and sustainability; integration; governance and justice; peace; culture; people-driven development; inte…|Planned|framework / verify versioned indicators against approved imports|
+|S2-L43|Each indicator supports identifier, name/localizations, definition, numerator/denominator, unit, directionality, aggregation method, scope, appli…|Planned|framework / verify versioned indicators against approved imports|
+
+## 3. Complete monitoring taxonomy
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S3-L47|Maintain separate configurable axes: (a) institutional type, (b) sector, (c) geography, (d) project type, (e) framework links, (f) award category…|Planned|taxonomy / exercise translated category history|
+|S3-L49|Seed institutional categories: countries; national ministries; government agencies, commissions and parastatals; states/provinces/counties/munici…|Planned|taxonomy / exercise translated category history|
+|S3-L51|Seed sectors and corresponding award tracks (editable, not official AU awards):|Planned|taxonomy / exercise translated category history|
+|S3-L52|Agriculture — Agricultural Transformation|Planned|taxonomy / exercise translated category history|
+|S3-L53|Food security — Hunger-Free Africa Impact|Planned|taxonomy / exercise translated category history|
+|S3-L54|Manufacturing/value addition — African Industrialization|Planned|taxonomy / exercise translated category history|
+|S3-L55|Trade, exports and integration — Continental Trade and Integration|Planned|taxonomy / exercise translated category history|
+|S3-L56|Technology — Digital Transformation and Innovation|Planned|taxonomy / exercise translated category history|
+|S3-L57|Education — Education and Human Capital|Planned|taxonomy / exercise translated category history|
+|S3-L58|Healthcare — Healthcare and Public Health|Planned|taxonomy / exercise translated category history|
+|S3-L59|Infrastructure — Sustainable Infrastructure|Planned|taxonomy / exercise translated category history|
+|S3-L60|Energy — Energy Access and Clean Energy|Planned|taxonomy / exercise translated category history|
+|S3-L61|Environment/climate — Climate Action and Environmental Sustainability|Planned|taxonomy / exercise translated category history|
+|S3-L62|Peacebuilding — Peacebuilding and Conflict Prevention|Planned|taxonomy / exercise translated category history|
+|S3-L63|Youth — Youth Empowerment|Planned|taxonomy / exercise translated category history|
+|S3-L64|Gender inclusion — Women Empowerment and Gender Inclusion|Planned|taxonomy / exercise translated category history|
+|S3-L65|Finance — Financial Inclusion and Economic Empowerment|Planned|taxonomy / exercise translated category history|
+|S3-L66|Housing — Affordable Housing and Sustainable Cities|Planned|taxonomy / exercise translated category history|
+|S3-L67|Transportation — Mobility and Logistics|Planned|taxonomy / exercise translated category history|
+|S3-L68|Tourism — Tourism and Cultural Heritage|Planned|taxonomy / exercise translated category history|
+|S3-L69|Humanitarian services — Humanitarian and Community Development|Planned|taxonomy / exercise translated category history|
+|S3-L70|Science — Research and Innovation|Planned|taxonomy / exercise translated category history|
+|S3-L71|Disability inclusion — Inclusive Development and Accessibility|Planned|taxonomy / exercise translated category history|
+|S3-L72|Diaspora — Diaspora Development Impact|Planned|taxonomy / exercise translated category history|
+|S3-L73|Media — Development Journalism|Planned|taxonomy / exercise translated category history|
+|S3-L74|Employment — Job Creation and Skills Development|Planned|taxonomy / exercise translated category history|
+|S3-L75|Corporate responsibility — Corporate Social Impact|Planned|taxonomy / exercise translated category history|
+|S3-L76|Public service — Outstanding Development Project|Planned|taxonomy / exercise translated category history|
+|S3-L77|Water and sanitation; ocean/blue economy; biodiversity; regional connectivity; culture and creative economy; governance and institutional capacit…|Planned|taxonomy / exercise translated category history|
+|S3-L79|Each category gets a directory, filterable activity/evidence feed, research priorities, indicator set, methodology, comparison/coverage view, nom…|Planned|taxonomy / exercise translated category history|
+
+## 4. Geographic intelligence
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S4-L83|Seed 55 AU member jurisdictions and five AU regions from verified AU reference data with effective dates. Support regional economic communities (…|Planned|geography / reconcile membership and boundaries against approved editions|
+|S4-L85|Country pages: profile, national development plan, official targets and indicators, historical trends, ministries, agencies, local projects, corp…|Planned|geography / reconcile membership and boundaries against approved editions|
+
+## 5. Architecture and technology
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S5-L89|Use a monorepo, with independently deployable services and documented contracts. Proposed stack:|Planned|infra / boot environment and verify identity and isolation|
+|S5-L90|Next.js/React/TypeScript, Tailwind, accessible UI; PWA first, future native Android/iOS clients via same APIs. SSR for public searchability; loca…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L91|Appwrite Auth for users and identity; Appwrite databases for narrowly scoped app preferences/notifications/profile UI metadata if needed; Appwrit…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L92|PostgreSQL + PostGIS + pgvector; canonical relational graph of entities/relationships; Neo4j optional derived graph projection, no required dual …|Planned|infra / boot environment and verify identity and isolation|
+|S5-L93|Python/FastAPI AI research API and workers; LangGraph or equivalent for decision graphs; Temporal durable orchestration for long-running research…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L94|Provider-agnostic LLM gateway (OpenAI and configurable alternatives), embedding/OCR/translation/transcription/TTS adapters; Firecrawl/Scrapy auth…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L95|Docker Compose local; Coolify/container deployments in separate dev/staging/prod, managed secrets, optional external managed databases and object…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L97|Prefer simplest reliable implementation per phase; use interfaces for deferred components. No hard dependency on Neo4j/OpenSearch/n8n if canonica…|Planned|infra / boot environment and verify identity and isolation|
+|S5-L99|Proposed repository:|Planned|infra / boot environment and verify identity and isolation|
+
+## 6. Autonomous Research Director (ARD) — primary innovation
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S6-L115|The AI is not a chatbot that waits for a prompt. Build a durable, bounded, observable autonomous research orchestration service that operates eve…|In progress|research / run mission through recovery and adjudication|
+|S6-L117|Intake modes: autonomous discovery, scheduled recurring monitoring, admin natural-language objective, citizen/institution submission, nomination,…|In progress|research / run mission through recovery and adjudication|
+|S6-L119|At intake:|In progress|research / run mission through recovery and adjudication|
+|S6-L120|1. Interpret objective; identify required framework mappings, entities and indicators; detect sensitive topics and permitted scope. If ambiguity …|In progress|research / run mission through recovery and adjudication|
+|S6-L121|2. Generate research questions, subquestions, hypotheses (explicitly marked hypotheses), evidence requirements and alternatives; avoid leading qu…|In progress|research / run mission through recovery and adjudication|
+|S6-L122|3. Build dynamic dependency-directed acyclic graph (DAG) of tasks with parallelizable independent branches. Each node has question, prerequisites…|In progress|research / run mission through recovery and adjudication|
+|S6-L123|4. Select eligible models and permitted tools; discover official datasets, registries, reports, academic and news sources in relevant languages.|In progress|research / run mission through recovery and adjudication|
+|S6-L124|5. Execute searches/retrieval, extraction and structured normalization; record citations down to page/table/span, and source versions.|In progress|research / run mission through recovery and adjudication|
+|S6-L125|6. Verify material claims independently. Compare findings with baselines, targets, context, rival explanations and negative/contradictory evidenc…|In progress|research / run mission through recovery and adjudication|
+|S6-L126|7. Assess coverage and sufficiency at branch and mission levels. If gaps remain, generate new follow-up questions, alternative source searches or…|In progress|research / run mission through recovery and adjudication|
+|S6-L127|8. Produce claim-level results, data observations, project/activity proposals, source bibliography, methodology, limitations, contradictory claim…|In progress|research / run mission through recovery and adjudication|
+|S6-L128|9. Send findings to verification/publication workflow; subsequently re-open/revalidate on new source editions or corrections.|In progress|research / run mission through recovery and adjudication|
+|S6-L130|Workflow state model: NEW → TRIAGE → PLAN_DRAFT → PLAN_VALIDATED → QUEUED → RUNNING (parallel research tasks) → VERIFYING → SYNTHESIZING → REVIEW…|In progress|research / run mission through recovery and adjudication|
+|S6-L132|Default configurable research limits (estimates, not contractual pricing): rapid 6 questions/20 retrievals/depth 2; comprehensive 15 questions/80…|In progress|research / run mission through recovery and adjudication|
+|S6-L134|Structured planning contract (validate JSON schema; no unrestricted model commands):|Planned|research / run mission through recovery and adjudication|
+|S6-L145|Validate DAG acyclicity, permissions, allowed tools, uniqueness, resource allocation and question alignment. Record research rationale and source…|In progress|research / run mission through recovery and adjudication|
+|S6-L149|Create configurable role registry with instructions, schemas, model routing, permitted tools, budget and review triggers:|In progress|research / run mission through recovery and adjudication|
+|S6-L150|Research Director/Director-General: coordinate missions and coverage.|In progress|research / run mission through recovery and adjudication|
+|S6-L151|Research Architect: questions, hypotheses, DAG and methods.|In progress|research / run mission through recovery and adjudication|
+|S6-L152|Media/News Correspondent: multilingual news and public announcements.|In progress|research / run mission through recovery and adjudication|
+|S6-L153|Country/Government Researcher and Policy Analyst: official policy, statistics, implementation milestones.|Planned|research / run mission through recovery and adjudication|
+|S6-L154|Corporate Researcher and Institution Discovery Analyst: identity, investments, outputs.|Planned|research / run mission through recovery and adjudication|
+|S6-L155|Sector specialists: economic, agricultural, industrial, technology, environment/climate, health, education, trade, infrastructure, finance, youth…|Planned|research / run mission through recovery and adjudication|
+|S6-L156|Statistical Analyst: standardized quantitative time series, comparisons and uncertainty.|Planned|research / run mission through recovery and adjudication|
+|S6-L157|Framework Mapping Agent: proposed goal/Moonshot/indicator links.|Planned|research / run mission through recovery and adjudication|
+|S6-L158|Evidence Fact Checker: corroboration, original-source detection, discrepancy checking.|In progress|research / run mission through recovery and adjudication|
+|S6-L159|Critical Reviewer: challenge causal claims and omissions, separate invalid conclusions.|In progress|research / run mission through recovery and adjudication|
+|S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|Planned|research / run mission through recovery and adjudication|
+|S6-L161|Translation Officer: language detection, original/translated spans and quality checks.|Planned|research / run mission through recovery and adjudication|
+|S6-L162|Anti-Manipulation Agent: flag duplicate evidence, suspicious ballots and coordinated submissions for review, not automatic accusations.|Planned|research / run mission through recovery and adjudication|
+|S6-L163|Nomination/Awards Researcher: apply published eligibility criteria, build candidate evidence packet.|Planned|research / run mission through recovery and adjudication|
+|S6-L164|Editorial Director/Publication Agent: source-grounded reports, briefings, summaries, charts and translations.|Planned|research / run mission through recovery and adjudication|
+|S6-L165|Opportunity Discovery Agent: evidence-backed development gaps and possible implementation pathways.|Planned|research / run mission through recovery and adjudication|
+|S6-L166|Implement roles as reusable configured capabilities, not 20 expensive always-running model instances.|In progress|research / run mission through recovery and adjudication|
+|S6-L170|Triggers: new article or annual report; changed policy or project announcement; corporate expansion; new statistics; citizen report or nomination…|In progress|research / run mission through recovery and adjudication|
+|S6-L172|End-to-end example: an authorized source reports a new rural broadband initiative. AI creates questions about actual rollout, funding, households…|In progress|research / run mission through recovery and adjudication|
+|S6-L176|Every role inherits this policy: discover and verify development contributions using evidence. Independently formulate research questions and pat…|In progress|research / run mission through recovery and adjudication|
+
+## 7. Source intelligence, ingestion and automation
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S7-L180|Implement Source Registry with URL/domain, owner, type, jurisdiction/language, access method, credentials reference, allowed endpoints, robots/te…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L182|Candidate sources to evaluate and configure (URLs are starting points, not guaranteed APIs):|Planned|sources / prove permissions, provenance and revocation|
+|S7-L183|African Union (au.int), AUDA-NEPAD (nepad.org), AfDB (afdb.org), World Bank Open Data (data.worldbank.org), UNECA (uneca.org), APRM (aprm.au.int)…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L184|National statistical offices, ministries, central banks, regulators, official government gazettes, procurement/completion records, development fi…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L185|Public company registries, official financial disclosures and sustainability reports, corporate websites.|Planned|sources / prove permissions, provenance and revocation|
+|S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|Planned|sources / prove permissions, provenance and revocation|
+|S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L193|Suggested configurable schedules in UTC with country/local time display: media 30–60 min; institutional sites daily; official indicators on relea…|Planned|sources / prove permissions, provenance and revocation|
+
+## 8. Continental registry and institutional onboarding
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S8-L197|Discover institutions from credible public sources without requiring initial registration. Extract public official name, normalized/alternate nam…|Planned|registry / verify ownership and reversible merges|
+|S8-L199|Institution states: discovered/provisional (internal) → identity reviewed → public profile → claimed → verified representative, with rejected/sus…|Planned|registry / verify ownership and reversible merges|
+|S8-L201|Project/activity register: name, responsible institutions and roles, geos, sector, beneficiaries (aggregated), implementation stages/dates, finan…|Planned|registry / verify ownership and reversible merges|
+
+## 9. Evidence, claims and verification
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S9-L205|Every nontrivial statement in profiles, analytics and research output has an atomic Claim with version, subject/predicate/value/unit/period/locat…|In progress|evidence / trace each claim and correction to cited passages|
+|S9-L207|Verification labels: independently verified, officially documented, corroborated, self-reported, pending, disputed, outdated, rejected. Official/…|In progress|evidence / trace each claim and correction to cited passages|
+|S9-L209|Human review console: side-by-side original evidence and AI extraction, translation, duplicate cluster, source links, conflicting claims, suggest…|In progress|evidence / trace each claim and correction to cited passages|
+
+## 10. Knowledge graph, statistical analysis and gap discovery
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S10-L213|Represent relationships: institution operates_in country; implements/finances/partners_on project; project contributes_to goal/indicator; claim s…|Planned|analytics / compare units and refuse missing or duplicated observations|
+|S10-L215|Observation store: indicator/version, geography, institution/project if applicable, period, value/unit, source version, release date, quality fla…|Planned|analytics / compare units and refuse missing or duplicated observations|
+|S10-L217|Opportunity engine: detect gaps against targets, capacity bottlenecks, infrastructure needs and underserved areas. Generate evidence-backed oppor…|Planned|analytics / compare units and refuse missing or duplicated observations|
+
+## 11. Institutional impact index and assessment methodology
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S11-L221|Create independent ADII (Agenda 2063 Development Impact Index) methodology for eligible non-political organizations/projects, distinct from offic…|Planned|assessment / recompute a frozen rubric with incomplete data|
+
+## 12. Citizen participation, questionnaires and feedback
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S12-L225|Support account registration/login, email verification, opt-in country/diaspora attribution, profile privacy, notification preferences, consent a…|Planned|participation / verify consent, moderation and token expiry|
+|S12-L227|AI generates targeted institutional questionnaires, community/beneficiary surveys, expert interview guides and project inspection forms from unan…|Planned|participation / verify consent, moderation and token expiry|
+
+## 13. Nominations, public voting and continental awards
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S13-L231|Annual recognition track: AI discovery → automated investigation → evidence verification → eligibility check → independent approval and consent w…|Planned|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L233|All institutional categories must have category-specific recognition participation; for countries, ministries, parastatals and public institution…|Planned|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L235|Voter workflow: verify account (email OTP and optional appropriately authorized phone verification), consent and eligibility, select cycle/catego…|Planned|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L237|Award scoring proposed for approved eligible non-political projects/organizations: 60% evidence-based ADII, 25% independent jury assessment, 15% …|Planned|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L239|Award admin pages: cycle builder, categories, ballots, AI nominee discovery, shortlists, jury assignments, anonymized ballots, fraud queue, audit…|Planned|recognition / simulate concurrent ballots, jury and appeal|
+
+## 14. Reports, Ask Agenda AI and text-to-speech
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S14-L243|Auto-generate source-grounded publications from approved dataset snapshots: daily development intelligence digest; weekly sector brief; monthly c…|Planned|publishing / check citations, access controls and accessible exports|
+|S14-L245|Ask Agenda 2063 AI: conversational assistant grounded in the user's authorized approved evidence database; multilingual chat, conversation histor…|Planned|publishing / check citations, access controls and accessible exports|
+|S14-L247|Include Read Aloud / text-to-speech on every AI message and report, plus optional listen-to-entire-conversation. Player supports play/pause/resum…|Planned|publishing / check citations, access controls and accessible exports|
+
+## 15. Screen-by-screen frontend specification
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S15-L251|Design original polished institutional UI: deep African green, restrained diplomatic gold, white/neutral surfaces, high-contrast typography; thou…|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L253|Public navigation:|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L256|/countries and /countries/[slug] — interactive map/list and country page; /compare country indicator comparator.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L257|/regions/[slug] — regional trends and member countries.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L258|/institutions, /institutions/[slug] — filters by type/sector/geo, profile and evidence timeline.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L259|/sectors/[slug], /categories/[slug] — sector/institution category directory, trend/coverage, research, recognition links.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L260|/projects, /projects/[id] — project discovery, verifiable progress and linked outcomes.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L261|/indicators/[id] — definition, observations/revisions, benchmark, sources and chart/table export.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L262|/intelligence — verified intelligence feed, filters, source/original and development stage.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L263|/evidence/[id] — claim/evidence detail, status, source links, corrections.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L264|/research, /research/[id] — public approved mission outputs, questions, methodology and evidence; do not reveal private prompts/PII.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L265|/reports, /reports/[slug] — publications, citations, translation, listen/read/export.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L266|/opportunities — development gap intelligence, uncertainty and relevant evidence.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L267|/ask — AI conversational research assistant with sources and TTS controls.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L268|/participate — submit evidence, citizen survey, feedback, nomination and eligibility.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L269|/awards, /awards/[cycle], /awards/[cycle]/[category] — categories/candidate cards, criteria, schedule and ballot with secure submit/receipt; resu…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L270|/verify-award/[ref] — certificate verification and status.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L271|/methodology, /about, /partners, /privacy, /terms, /corrections, /accessibility, /help — transparency/independence, governance, sponsorship discl…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L273|Authenticated areas:|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L274|/account — profile, locale/TTS, notifications, privacy requests, vote receipts, nomination/submission status, chats, saved research/watchlists.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L275|/institution/dashboard — claim profile, staff roles, project/evidence submission, questionnaires, review responses, status, analytics, alignment …|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L276|/review — verifier queue and side-by-side evidence, adjudication with reason, assignments and deadlines.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L277|/jury — conflict declarations, assigned nominees, rubric, sealed submissions and review status.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L278|/admin dashboard — operational overview, real source health, research tasks, coverage, model usage/cost, backlog and governance.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L279|/admin/research — command centre objective/geography/period/depth/mode/limits, preview questions/DAG, launch/pause/resume/cancel, branch status, …|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L280|/admin/mission-control — agent registry, scheduler, execution log, live events, failures, retry/replay, source health, spending caps, approval qu…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L281|/admin/sources — connector configuration, authorization records, credentials reference, test connection, sync schedules, import/replay.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L282|/admin/framework, /admin/indicators, /admin/taxonomies, /admin/geography — editable versioned registries with preview and approval.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L283|/admin/institutions, /admin/projects, /admin/evidence — discovery queue, merge, evidence, moderation, audit, correction.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L284|/admin/surveys, /admin/outreach — questionnaires, submissions, approved distribution.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L285|/admin/assessments, /admin/awards, /admin/voting, /admin/jury, /admin/appeals — methodology, eligible candidates, results, fraud and audit.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L286|/admin/publications, /admin/integrations, /admin/users, /admin/roles, /admin/audit, /admin/settings — editorial approval, adapters, permissions a…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L287|/admin/billing — budget controls, subscription plans, entitlement checks, optional provider integration and invoice status.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L289|Each screen must use real APIs, authorization, filters, pagination, export where appropriate and honest loading/empty/error states. Provide mobil…|Planned|web / exercise listed journeys on mobile and desktop by role|
+
+## 16. Canonical data model and API contracts
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S16-L293|Use UUID/ULID identifiers, UTC timestamps, audit metadata, locale tables, foreign keys, unique constraints, version numbers and transactional wri…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L294|users (external Appwrite identity unique), roles, permissions, user_roles, org_memberships, consent_records, preferences, subscriptions, notifica…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L295|geography, geography_versions, regions, geo_memberships, taxonomy, taxonomy_versions, localized_labels, institution_categories, sectors.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L296|frameworks, framework_versions, aspirations, goals, moonshots, objectives, indicators, indicator_versions, framework_links, indicator_targets, na…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L297|institutions, institution_aliases, institution_registry_ids, institution_geographies, institution_sectors, institution_claims, institution_merges…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L298|sources, source_permissions, connectors, schedules, ingestion_runs, documents, document_versions, document_spans, source_clusters, claims, claim_…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L299|research_missions, research_questions, plan_versions, research_tasks, task_dependencies, task_attempts, retrievals, agent_configs, prompt_version…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L300|surveys, survey_versions, questions, conditional_rules, invite_tokens (hashed), responses, response_evidence, citizen_reports, moderation_cases, …|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L301|methodologies, methodology_versions, rubrics, criteria, assessment_runs, assessment_scores, score_evidence, award_cycles, award_categories, eligi…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L302|publications, publication_versions, citation_links, report_snapshots, exports, chat_sessions, chat_messages, message_citations, tts_assets, watch…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L303|Use restricted schemas for voter identifiers and sensitive content; ballots reference per-round pseudonyms derived with server-controlled key and…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L305|REST versioned /api/v1 with OpenAPI-generated clients and schema validation:|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L306|GET /frameworks, /indicators, /observations, /countries, /regions, /compare, /institutions, /projects, /claims, /sources, /reports, /awards and d…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L307|POST /institutions/claim, /evidence/submissions, /citizen-reports, /surveys/{id}/responses, /corrections, /nominations, /appeals.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L308|POST /research/missions (objective, geography, period, depth, scope, budget, allowed outputs); GET /research/missions/{id}, /plans, /tasks, /even…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L309|POST /ask/sessions and /messages; response streams with final citation structure and permission-checked retrieval; POST /tts requests, DELETE use…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L310|POST /awards/{roundId}/ballots; GET receipt; public results after approval; admin /ballot-rounds, /fraud-reviews, /jury-scores, /result-snapshots…|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L311|Admin CRUD/approve for sources/connector test and sync, taxonomy/framework import, roles, reviews, budgets, reports, integrations and schedules.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L312|GET /exports and /developer/data endpoints with rate limits, licensed fields, API keys, entitlements, audit and pagination.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L313|Specify exact schemas, allowed transitions, errors (401/403/404/409/422/429/503 etc), request IDs, idempotency keys, cursor pagination, filtering…|Planned|contracts / migrate and check permissions and idempotency|
+
+## 17. Governance, roles, independence and organizational workflows
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S17-L317|Proposed oversight: Continental Development Intelligence and Assessment Council; Scientific/Methodology Council; Continental Verification Secreta…|Planned|roles / reject unauthorized and conflicted decisions|
+|S17-L318|Roles: public reader, verified citizen/voter, institution representative and owner, correspondent, researcher, editor, verifier, lead verifier, m…|Planned|roles / reject unauthorized and conflicted decisions|
+|S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|Planned|roles / reject unauthorized and conflicted decisions|
+
+## 18. External flagship integrations and sustainability
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S18-L324|Implement independently configurable adapters and signed webhooks, not assumptions about existing endpoints. Partners: Community Peace Monitor (o…|Planned|integrations / reject invalid signatures and isolate sponsorship|
+|S18-L326|Financial sustainability modules: public free essential information and voting; paid institutional advanced analytics, research reports, licensed…|Planned|integrations / reject invalid signatures and isolate sponsorship|
+
+## 19. Security, privacy, responsible AI and threat controls
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S19-L330|Threat-model the entire system and test mitigation. TLS, secure cookies/session tokens, MFA for privileged roles, RBAC/ABAC server-side authoriza…|Planned|security / test access, injection, retention and incident controls|
+|S19-L332|AI security: content treated as data; separate policy/tool broker from model; structured outputs, schema validation, no secrets in prompts, autho…|Planned|security / test access, injection, retention and incident controls|
+|S19-L334|Privacy/legal: document applicable jurisdictions and data protection obligations (including Nigerian and other relevant laws; obtain legal review…|Planned|security / test access, injection, retention and incident controls|
+
+## 20. Monitoring, performance, reliability, deployment
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|Planned|operations / test deployment, recovery and load thresholds|
+|S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|Planned|operations / test deployment, recovery and load thresholds|
+|S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|Planned|operations / test deployment, recovery and load thresholds|
+
+## 21. Acceptance tests and AI evaluation suite
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S21-L346|Implement deterministic unit/integration/e2e fixtures explicitly labeled synthetic (never visible as real production data). Test at least:|Planned|tests / record fixture results against stated expectations|
+|S21-L347|Official framework version import, 55-member registry, category creation/translation and historical mapping.|Planned|tests / record fixture results against stated expectations|
+|S21-L348|Autonomous objective → valid questions → DAG → task scheduling → authorized search → evidence extraction → independent check → missing-info follo…|In progress|tests / record fixture results against stated expectations|
+|S21-L349|Research starts from scheduled/discovery trigger while no user is logged in; admin can inspect and pause/cancel; prompt injection cannot alter to…|In progress|tests / record fixture results against stated expectations|
+|S21-L350|Entity matching, provisional → reviewed profile → legitimate ownership claim; ambiguous aliases go to queue; merge/reversal preserves evidence.|Planned|tests / record fixture results against stated expectations|
+|S21-L351|Evidence verification, source lineage/page references, translation fidelity, correction propagation, rights of reply, restricted content access.|Planned|tests / record fixture results against stated expectations|
+|S21-L352|Statistics correct units, periods, historical revisions, missing not zero, comparable/uncomparable indicators, per-capita calculations and no dou…|Planned|tests / record fixture results against stated expectations|
+|S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|Planned|tests / record fixture results against stated expectations|
+|S21-L354|Category-specific nomination/vote eligibility; duplicate and simultaneous votes, opening/closing time, invalid role, idempotency, rate limiting, …|Planned|tests / record fixture results against stated expectations|
+|S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|Planned|tests / record fixture results against stated expectations|
+|S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
+|S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
+|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|Planned|tests / record fixture results against stated expectations|
+|S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|Planned|tests / record fixture results against stated expectations|
+|S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|Planned|tests / record fixture results against stated expectations|
+
+## 22. Implementation milestones — deliver complete feature set
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S22-L364|M0: fresh repo, architecture/ERD/ADRs, environments, CI, role model, official framework imports, taxonomy/geography seeds and accessible design s…|In progress|release / require milestone demonstration and test evidence|
+|S22-L365|M1: autonomous research vertical slice first — mission intake, AI question/plan DAG, role registry, durable task execution, authorized source con…|In progress|release / require milestone demonstration and test evidence|
+|S22-L366|M2: scale intelligence sources; multilingual ingestion/document/OCR/transcription; source schedule and discovery triggers; entity registry, proje…|Planned|release / require milestone demonstration and test evidence|
+|S22-L367|M3: public country/sector/institution/indicator explorer, geospatial maps, comparison, reports and full institutional dashboard, rights of reply …|Planned|release / require milestone demonstration and test evidence|
+|S22-L368|M4: Ask Agenda AI, source-grounded chat, text-to-speech, optional speech-to-text, publication pipeline including PDF, presentation and accessible…|Planned|release / require milestone demonstration and test evidence|
+|S22-L369|M5: versioned assessment rubric, nominees/eligibility, voting (all institutional categories via eligible recognitions), independent jury, fraud r…|Planned|release / require milestone demonstration and test evidence|
+|S22-L370|M6: external project integrations, subscriptions/API/data exports, operational cost dashboards, localization expansion, security review, performa…|Planned|release / require milestone demonstration and test evidence|
+|S22-L371|M7: controlled pilot with selected countries/authorized sources; publish coverage and limitations; expand across all 55 member states with no fal…|Planned|release / require milestone demonstration and test evidence|
+|S22-L373|For each phase deliver functioning code, migrations, tests, docs, demonstration script, acceptance evidence and open blockers. Never stop at fron…|Planned|release / require milestone demonstration and test evidence|
+
+## 23. Final directive
+
+|ID|Requirement excerpt|Status|Component / acceptance gate|
+|---|---|---|---|
+|S23-L377|Build the foundation for a continental research institution that works continuously. Research and trustworthy evidence must precede awards. The s…|In progress|governance / confirm human publication gates|

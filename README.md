@@ -1,6 +1,6 @@
-# Agenda Monitoring
+# Agenda 2063 Monitor
 
-React and TypeScript starter with Vite and the Appwrite web SDK. The initial page works offline from Appwrite and makes no backend requests.
+Local Research Director exercise. All observations and citations are synthetic. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
 
 ## Local development
 
@@ -11,13 +11,27 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Run `pnpm build` to type-check and generate `dist/`. Use `pnpm preview` to inspect the build.
+Open http://127.0.0.1:5173. Both development and preview start a loopback API and timer. Run only one web process at a time. Run `pnpm worker` for background processing without the console. Stop with Ctrl+C. Store files are in the ignored .local directory. No credentials are required.
+
+## Walkthrough
+
+1. Open Rural broadband rollout. Compare the bulletin and digest, then inspect the two operational rows. Check the source locators and hashes.
+2. Inspect Solar energy access for conflicting values. Inspect Agricultural processing for a single origin and the follow-up audit. Regional trade corridors has announcements only.
+3. Create a mission for rural broadband rollout in West Africa in 2026. Preview, launch, pause and resume. Enter an internal review note after completion. Repeat with a retrieval cap of 2 to see the budget stop.
+
+The default planner uses local text similarity and fixed question patterns. An optional local model adapter is inactive. See [architecture and safeguards](docs/ARCHITECTURE.md), [delivery plan](docs/IMPLEMENTATION_PLAN.md) and [traceability](docs/REQUIREMENTS_TRACEABILITY.md).
+
+## Validation
+
+Run `pnpm test`, then `pnpm build` and `pnpm test:browser`. Browser tests use installed Edge or BROWSER_CHANNEL=chrome and an isolated in-memory store. Screenshots are written under .local. Use `pnpm preview` for the compiled interface.
+
+The local suite checks six synthetic missions including three agreements, one disagreement, one single-origin outcome and one evidence gap. All findings in this corpus are checked against their source rows. These fixtures do not measure accuracy on real documents. Cloud CI, Docker, live inference and production access controls remain unverified.
 
 ## Coolify
 
-Once the starter is pushed, select the GitHub repository and branch `main`. Choose the Dockerfile build pack, use the root Dockerfile, expose container port `8080`, and use `/health` for HTTP health checks. This image serves the frontend only. Appwrite runs separately.
+The Dockerfile serves static files only on port 8080 with an HTTP check at /health. Without a production API the console displays a service unavailable message. Do not expose the local worker. Appwrite authentication, authorization and the hosted research service must be implemented before shared use.
 
-Leave both build arguments blank until the domain is ready. Then register the frontend hostname as a web platform in Appwrite and supply these public build arguments in Coolify.
+Leave both build arguments blank until the domain is ready. The existing Appwrite client is reserved for a future integration. Register the frontend hostname in Appwrite when connecting the following public settings.
 
 | Name | Value |
 | --- | --- |
