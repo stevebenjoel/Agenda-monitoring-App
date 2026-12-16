@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
 import { impactView, impactAction } from "./impact.mjs";
+import { awardView } from "./award-view.mjs";
+import { awardAction } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
@@ -13,6 +15,8 @@ const roles = {
   Researcher: ["research"],
   Editor: ["review"],
   Auditor: ["audit"],
+  Judge: ["judge"],
+  Integrity: ["integrity"],
   Administrator: ["research", "review", "audit", "manage"],
 };
 const languages = ["English", "French", "Swahili", "Arabic", "Portuguese"];
@@ -171,7 +175,11 @@ export function service(
   async function dashboard(secret) {
     const actor = await identity(secret);
     const { permissions } = actor;
-    check(permissions.length);
+    check(
+      permissions.some((p) =>
+        ["manage", "review", "research", "audit"].includes(p),
+      ),
+    );
     const can = (p) => permissions.includes(p);
     const [
       missions,
@@ -465,7 +473,14 @@ export function service(
       check(latest && !latest.disabled && latest.role === actor.profile.role);
       let subject = account,
         action = op;
-      if (op === "impact") {
+      if (op === "awards") {
+        try {
+          return await awardAction(t, actor, x, c.awardKey);
+        } catch (e) {
+          if (e.name === "ImpactError") throw new Failure(422, e.message);
+          throw e;
+        }
+      } else if (op === "impact") {
         try {
           return await impactAction(t, actor, x);
         } catch (e) {
@@ -616,5 +631,14 @@ export function service(
       throw e;
     }
   }
-  return { site, dashboard, account, download, ready, impact };
+  async function awards(secret, id) {
+    const actor = secret ? await identity(secret) : null;
+    try {
+      return await awardView(db, actor, id, c.awardKey);
+    } catch (e) {
+      if (e.name === "ImpactError") throw new Failure(422, e.message);
+      throw e;
+    }
+  }
+  return { site, dashboard, account, download, ready, impact, awards };
 }

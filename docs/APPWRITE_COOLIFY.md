@@ -10,7 +10,7 @@ All service values in `.env.example` are blank. No provisioning runs on applicat
 | `pnpm build` then `pnpm start` | Node on port 8080. Blank mode serves the public bundle and returns HTTP 503 for API requests. |
 | Coolify with `BACKEND_MODE=appwrite` | Same-origin Node gateway with Appwrite Auth, TablesDB and private Storage. Missing settings stop startup. No SQLite fallback. |
 
-The hosted gateway supports account registration, sign-in, verification and recovery codes, email MFA, session revocation, preferences, bookmarks, deletion requests, institutional claims, corrections, private text attachments, reviewed descriptions, role administration, audit events and research intake. Public directory examples remain fictional. The [hosted worker](HOSTED_RESEARCH.md) processes research requests in a separate Coolify service. The SQLite simulation and local awards desks remain separate. No real ballots are accepted.
+The hosted gateway supports account registration, sign-in, verification and recovery codes, email MFA, session revocation, preferences, bookmarks, deletion requests, institutional claims, corrections, private text attachments, reviewed descriptions, role administration, audit events and research intake. Public directory examples remain fictional. The [hosted worker](HOSTED_RESEARCH.md) processes research requests in a separate Coolify service. The SQLite simulation and local awards desks remain separate. [Hosted awards](HOSTED_AWARDS.md) stay disabled while AWARDS_SIGNING_KEY is blank.
 
 ## Configuration after the domain is ready
 
@@ -25,11 +25,12 @@ Use separate Appwrite projects for staging and production. Target a release supp
 | `APPWRITE_DATABASE_ID` | Dedicated TablesDB database ID, shared with schema commands. |
 | `APPWRITE_BUCKET_ID` | Dedicated private bucket ID, shared with schema commands. |
 | `APPWRITE_API_KEY` | Runtime secret for session creation, user session revocation, row reads and writes, transactions, bucket policy inspection and file operations. |
+| `AWARDS_SIGNING_KEY` | Optional web runtime secret for hosted awards. Keep blank until staging. |
 | `APPWRITE_SCHEMA_KEY` | Temporary provisioning secret. Never add to the website runtime or build. |
 
 Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v4
+## Schema v5
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
@@ -41,7 +42,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 | cycles, contributions, surveys, scorecards | [Hosted impact assessments](HOSTED_IMPACT.md), private evidence, gap questionnaires and recorded results |
 | leads, briefs | [Discovery and report editions](HOSTED_DISCOVERY.md), document hashes and reviewer decisions |
 | jobs, schedules, workers, controls, charges | Durable research, recurrence, heartbeats, processing switches and AI reservations |
-| rounds, nominations, ballots, jury, appeals, citations | Future awards workflow, including unique round and voter pseudonym and unique submission digests |
+| rounds, nominations, ballots, jury, appeals, citations, awardEntries, awardTrail, awardResults | Annual cohorts, confidential records, adjudication, signed history and certified aggregates |
 
 1. Use an isolated staging project. For an existing project back up the database and files and verify restoration before applying changes.
 2. Supply the endpoint, three IDs and temporary schema key through the migration process environment. The scripts read process variables. They do not load an environment file automatically.

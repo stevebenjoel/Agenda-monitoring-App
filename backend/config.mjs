@@ -34,6 +34,12 @@ export function config(env, provision = false, worker = false) {
       : "APPWRITE_API_KEY";
   const key = get(keyName);
   ensure(key.length >= 32 && !/\s/.test(key), keyName);
+  const awardKey = worker || provision ? "" : get("AWARDS_SIGNING_KEY");
+  if (awardKey)
+    ensure(
+      /^[a-f0-9]{64}$/i.test(awardKey) && awardKey !== key,
+      "AWARDS_SIGNING_KEY",
+    );
   if (!provision) ensure(!get("APPWRITE_SCHEMA_KEY"), "runtime key separation");
   for (const k of [
     "APPWRITE_PROJECT_ID",
@@ -42,6 +48,7 @@ export function config(env, provision = false, worker = false) {
   ])
     ensure(validId(get(k)), k);
   return {
+    ...(awardKey ? { awardKey } : {}),
     key,
     project: get("APPWRITE_PROJECT_ID"),
     databaseId: get("APPWRITE_DATABASE_ID"),

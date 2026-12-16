@@ -1,0 +1,45 @@
+.annualDesk {
+  overflow-wrap: anywhere;
+}
+.annualDesk .portalCard {
+  margin: 16px 0;
+  min-width: 0;
+}
+.annualDesk details {
+  padding: 16px 0;
+  border-top: 1px solid #dae4dd;
+  margin-top: 16px;
+}
+.annualDesk summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.annualDesk .awardGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(288px, 100%), 1fr));
+}
+.annualDesk .awardResult {
+  background: #edf5ef;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 10px 0;
+  color: #174939;
+}
+.annualDesk .awardResult strong {
+  font-size: 22px;
+  margin-right: 8px;
+}
+.annualDesk form {
+  margin: 18px 0;
+}
+.annualDesk select,
+.annualDesk input {
+  max-width: 100%;
+  min-width: 0;
+}
+.annualDesk [role="alert"] {
+  background: #fff2db;
+  color: #6b4202;
+  padding: 14px;
+}

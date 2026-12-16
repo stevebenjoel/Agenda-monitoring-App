@@ -15,6 +15,7 @@ research/*
 !research/connectors.mjs
 !research/assessment.mjs
 !research/questionnaire.mjs
+!research/tally.mjs
 !data/
 data/*
 !data/members.mjs

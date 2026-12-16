@@ -40,6 +40,7 @@ const Atlas = lazy(() => import("./Atlas"));
 const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
 const HostedImpact = lazy(() => import("./HostedImpact"));
+const HostedAwards = lazy(() => import("./HostedAwards"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
 const legacy =
@@ -1042,7 +1043,7 @@ function Portal() {
         const back = new URLSearchParams(location.search).get("return");
         const next =
           back &&
-          /^\/(?:institutions|projects|admin|account|review|institution|participate)(?:\/[\w-]+)?$/.test(
+          /^\/(?:institutions|projects|admin|account|review|institution|participate|awards)(?:\/[\w-]+)?$/.test(
             back,
           )
             ? back
@@ -1165,6 +1166,13 @@ function Portal() {
     content = <Representation me={me} run={run} />;
   else if (me && ["account", "register", "login"].includes(section))
     content = <Account me={me} site={site} run={run} />;
+  else if (
+    site.backend &&
+    (section === "awards" ||
+      (section === "admin" &&
+        me?.permissions.some((p) => ["judge", "integrity"].includes(p))))
+  )
+    content = <HostedAwards me={me} run={run} revision={revision} />;
   else if (me && ["admin", "review"].includes(section))
     content = me.permissions.length ? (
       <Dashboard me={me} run={run} revision={revision} />

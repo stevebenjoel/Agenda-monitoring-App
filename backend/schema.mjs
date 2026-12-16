@@ -1,9 +1,34 @@
-// v4 is additive. Positive integers specify bounded strings.
+// v5 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  awardResults: [{ roundId: id, body: 6500 }, ["!roundId"]],
+  awardEntries: [
+    {
+      roundId: id,
+      actor: id,
+      body: 5500,
+      signature: hash,
+      reviewer: id,
+      note: 500,
+    },
+    ["roundId"],
+  ],
+  awardTrail: [
+    {
+      roundId: id,
+      revision: num,
+      actor: id,
+      action: 32,
+      subject: id,
+      note: 500,
+      at: 24,
+      signature: hash,
+    },
+    ["!roundId,revision", "roundId", "roundId,subject"],
+  ],
   cycles: [
     {
       actor: id,

@@ -6,7 +6,10 @@ import { fixture, ticks } from "./hosted-fixture.mjs";
 import { feed } from "./catalogue-fixture.mjs";
 import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
+import { awardsLab, secret, judge } from "./awards-fixture.mjs";
+import { awardView } from "../backend/award-view.mjs";
 const lab = fixture();
+const award = await awardsLab();
 const http = server(null);
 http.listen(0, "127.0.0.1");
 await once(http, "listening");
@@ -73,8 +76,17 @@ try {
       account: site.me?.id,
       permissions: site.me?.permissions,
       verified: site.me?.verified,
+      profile: { role: site.me?.role },
     };
-    if (req.url().includes("/api/impact"))
+    if (req.url().includes("/api/awards"))
+      json = await awardView(
+        award.f.db,
+        actor,
+        new URL(req.url()).pathname.split("/")[3],
+        secret,
+        award.f.clock(),
+      );
+    else if (req.url().includes("/api/impact"))
       json = await impactView(
         lab.db,
         actor,
@@ -102,6 +114,7 @@ try {
       };
     else {
       const x = req.postDataJSON();
+      if (x.op === "awards") await award.act(actor, x);
       if (x.op === "create") {
         await lab.request("browser" + (await lab.db.count("jobs")), {
           ...x,
@@ -275,6 +288,49 @@ try {
   await form.locator("input[type=checkbox]").check();
   await click("Send answers");
   await page.getByText(/Response · Pending/).waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const selectRound = async () => {
+    await page.goto(base + "/awards");
+    await page.getByLabel("Award round").selectOption(award.round);
+  };
+  await selectRound();
+  await page.getByText(/Impact score 80/).click();
+  await page.screenshot({ path: ".local/hosted-awards.png", fullPage: true });
+  await page.getByLabel(/I am eligible/).check();
+  await click("Confirm vote for Village grid pilot");
+  await page.getByText(/Ballot recorded · Valid/).waitFor();
+  await selectRound();
+  await page.getByText(/Ballot recorded · Valid/).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: /Confirm vote/ }).count(),
+    0,
+  );
+  award.go("close");
+  site.me = {
+    ...member,
+    verified: true,
+    mfa: true,
+    role: "Judge",
+    permissions: judge.permissions,
+    id: judge.account,
+  };
+  await selectRound();
+  await page
+    .getByLabel("Rationale and source locator")
+    .fill("Verified against the cited register entry.");
+  for (const field of await page.locator("input[name=points]").all())
+    await field.fill("80");
+  await page.getByLabel(/I reviewed the cited/).check();
+  await click("Submit independent marks");
+  await page
+    .getByRole("button", { name: "Submit independent marks" })
+    .waitFor({ state: "detached" });
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
     await page.evaluate(

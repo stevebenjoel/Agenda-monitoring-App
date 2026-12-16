@@ -26,6 +26,12 @@ test("offline by default, partial runtime settings and mixed keys fail closed", 
     SITE_ORIGIN: c.origin,
   };
   assert.equal(config(env).origin, c.origin);
+  assert.equal(config(env).awardKey, undefined);
+  assert.throws(() => config({ ...env, AWARDS_SIGNING_KEY: "short" }));
+  assert.equal(
+    config({ ...env, AWARDS_SIGNING_KEY: "b".repeat(64) }).awardKey.length,
+    64,
+  );
   for (const k of Object.keys(env).slice(1))
     assert.throws(() => config({ ...env, [k]: "" }));
   assert.throws(() =>
@@ -251,6 +257,10 @@ test("verified email and staff MFA gate Appwrite access, session revocation foll
     otp: "123456",
   });
   assert.equal((await app.dashboard(owner.email)).users.length, 2);
+  assert.deepEqual(await app.awards(null), { enabled: false });
+  await assert.rejects(
+    app.account(owner.email, { op: "awards", action: "create" }),
+  );
   assert.equal((await app.impact(owner.email)).criteria.length, 6);
   const mission = {
     op: "create",

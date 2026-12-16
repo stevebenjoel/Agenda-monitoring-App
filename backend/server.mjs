@@ -150,6 +150,8 @@ export function server(
       if (secret) limit("session" + secret, 120);
       if (req.method === "GET") {
         if (path === "/api/site") return respond(200, await app.site(secret));
+        if (/^\/api\/awards(?:\/[\w.-]+)?$/.test(path))
+          return respond(200, await app.awards(secret, path.split("/")[3]));
         if (/^\/api\/impact(?:\/[\w.-]+)?$/.test(path))
           return respond(200, await app.impact(secret, path.split("/")[3]));
         if (path === "/api/dashboard")
@@ -192,6 +194,7 @@ export function server(
             8,
           );
         }
+        if (body.op === "awards") limit("awards" + (secret || "anonymous"), 30);
         const { cookie: value, ...result } = await app.account(secret, body);
         return respond(
           200,

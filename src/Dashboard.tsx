@@ -102,6 +102,11 @@ export default function Dashboard({
         )}
       </div>
       <div className="buttons subnav">
+        {data.hosted && (
+          <a className="plain" href="/awards">
+            Awards desk →
+          </a>
+        )}
         {[
           "Overview",
           ...(data.director ? ["director"] : []),

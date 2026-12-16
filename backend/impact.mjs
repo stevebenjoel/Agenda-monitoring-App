@@ -104,6 +104,50 @@ async function contributions(t, cycle) {
   check(items.length <= 500, "Assessment requires a capacity review.");
   return items;
 }
+// Awards can cite only the current independently recorded project score.
+export async function awardCard(t, id) {
+  const saved = await t.get("scorecards", id);
+  if (!saved) return null;
+  const c = await t.get("cycles", saved.cycle),
+    g = await live(t, c);
+  if (!g) return null;
+  const items = await contributions(t, c.$id);
+  const result = await card(t, c, g, items);
+  if (
+    result.score === null ||
+    result.hash !== saved.digest ||
+    digest(JSON.parse(saved.record)) !== saved.checksum
+  )
+    return null;
+  return {
+    card: {
+      id,
+      org: c.org,
+      name: g.a.institution,
+      title: g.a.project,
+      country: g.a.country,
+      type: g.a.category,
+      period: c.period,
+      score: result.score,
+      hash: result.hash,
+      method: result.rule.version,
+      criteria: result.rows.map((r) => ({
+        value: r.value,
+        weight: r.weight,
+        applicable: r.applicable,
+      })),
+      source: g.rows[0].url,
+      locator: g.rows[0].locator,
+    },
+    involved: [
+      c.actor,
+      saved.actor,
+      ...items
+        .filter((r) => r.state === "Verified")
+        .flatMap((r) => [r.actor, r.reviewer]),
+    ],
+  };
+}
 export async function impactView(t, a, id, now = Date.now()) {
   check(a.verified);
   const review = role(a, "review"),
