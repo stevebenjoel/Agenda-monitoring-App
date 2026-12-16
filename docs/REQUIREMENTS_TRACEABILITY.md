@@ -19,6 +19,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-11|Mapping decisions and search|src/Framework.tsx, research/engine.mjs|tests/browser.mjs and tests/phase2.test.mjs — select, reject invalid IDs and search|
 |ARD-12|Opt-in contextual series|research/connectors.mjs|tests/phase2.test.mjs and RESEARCH_PHASE_2.md — provider contracts, scope, limits and isolation|
 |ARD-13|Grounded review with test doubles|research/brief.mjs, research/model.mjs|tests/phase2.test.mjs — exact citations, quota and fallback|
+|ARD-14|Local discovery, source approvals, versioning and scheduler|research/discovery.mjs|tests/intelligence.test.mjs — grant, revoke, retry, resume and replay|
+|ARD-15|Institutional leads and role attribution|research/graph.mjs|tests/intelligence.test.mjs — separate IDs, reversible merge and conflicts|
+|ARD-16|Graph projection and explorer|research/graph.mjs, src/Intelligence.tsx|tests/intelligence.test.mjs and tests/browser.mjs — edge integrity, paths and citations|
 
 ## Specification coverage
 
@@ -156,17 +159,17 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S7-L185|Public company registries, official financial disclosures and sustainability reports, corporate websites.|Planned|sources / prove permissions, provenance and revocation|
 |S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|Planned|sources / prove permissions, provenance and revocation|
-|S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|Planned|sources / prove permissions, provenance and revocation|
-|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|Planned|sources / prove permissions, provenance and revocation|
-|S7-L193|Suggested configurable schedules in UTC with country/local time display: media 30–60 min; institutional sites daily; official indicators on relea…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|In progress|sources / prove permissions, provenance and revocation|
+|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress|sources / prove permissions, provenance and revocation|
+|S7-L193|Suggested configurable schedules in UTC with country/local time display: media 30–60 min; institutional sites daily; official indicators on relea…|In progress|sources / prove permissions, provenance and revocation|
 
 ## 8. Continental registry and institutional onboarding
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S8-L197|Discover institutions from credible public sources without requiring initial registration. Extract public official name, normalized/alternate nam…|Planned|registry / verify ownership and reversible merges|
-|S8-L199|Institution states: discovered/provisional (internal) → identity reviewed → public profile → claimed → verified representative, with rejected/sus…|Planned|registry / verify ownership and reversible merges|
-|S8-L201|Project/activity register: name, responsible institutions and roles, geos, sector, beneficiaries (aggregated), implementation stages/dates, finan…|Planned|registry / verify ownership and reversible merges|
+|S8-L197|Discover institutions from credible public sources without requiring initial registration. Extract public official name, normalized/alternate nam…|In progress|registry / verify ownership and reversible merges|
+|S8-L199|Institution states: discovered/provisional (internal) → identity reviewed → public profile → claimed → verified representative, with rejected/sus…|In progress|registry / verify ownership and reversible merges|
+|S8-L201|Project/activity register: name, responsible institutions and roles, geos, sector, beneficiaries (aggregated), implementation stages/dates, finan…|In progress|registry / verify ownership and reversible merges|
 
 ## 9. Evidence, claims and verification
 
@@ -180,7 +183,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S10-L213|Represent relationships: institution operates_in country; implements/finances/partners_on project; project contributes_to goal/indicator; claim s…|Planned|analytics / compare units and refuse missing or duplicated observations|
+|S10-L213|Represent relationships: institution operates_in country; implements/finances/partners_on project; project contributes_to goal/indicator; claim s…|In progress|analytics / compare units and refuse missing or duplicated observations|
 |S10-L215|Observation store: indicator/version, geography, institution/project if applicable, period, value/unit, source version, release date, quality fla…|Planned|analytics / compare units and refuse missing or duplicated observations|
 |S10-L217|Opportunity engine: detect gaps against targets, capacity bottlenecks, infrastructure needs and underserved areas. Generate evidence-backed oppor…|Planned|analytics / compare units and refuse missing or duplicated observations|
 

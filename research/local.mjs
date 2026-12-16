@@ -1,7 +1,7 @@
 import { openStore } from "./engine.mjs";
 import { sources } from "./catalog.mjs";
 import { plan, validate } from "./plan.mjs";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, existsSync, lstatSync, readFileSync } from "node:fs";
 import { framework } from "./framework.mjs";
 import { countries, series } from "./connectors.mjs";
 export function middleware(store, port) {
@@ -32,6 +32,7 @@ export function middleware(store, port) {
     if (req.method === "GET" && req.url === "/api/state")
       return reply(200, {
         missions: store.all(),
+        intelligence: store.intelligence.view(),
         sources,
         framework,
         countries,
@@ -52,6 +53,10 @@ export function middleware(store, port) {
         if (body.length > 4096) return reply(413, {});
       }
       const data = JSON.parse(body);
+      if (req.url === "/api/intelligence") {
+        store.intelligence.command(data);
+        return reply(200, {});
+      }
       if (req.url === "/api/research") {
         await store.research(data.id);
         return reply(200, {});
@@ -75,6 +80,18 @@ export function middleware(store, port) {
 export function start() {
   mkdirSync(".local", { recursive: true });
   const store = openStore(".local/research.sqlite", {
+    feed() {
+      const path = ".local/discovery.json";
+      if (!existsSync(path)) return [];
+      const stat = lstatSync(path);
+      if (!stat.isFile() || stat.size > 65536) throw Error("Invalid feed");
+      const documents = JSON.parse(
+        readFileSync(path, "utf8").replace(/^\uFEFF/, ""),
+      );
+      if (!Array.isArray(documents) || documents.length > 20)
+        throw Error("Invalid feed");
+      return documents;
+    },
     model: process.env.ARD_LOCAL_MODEL,
     providers: [
       ...(process.env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),

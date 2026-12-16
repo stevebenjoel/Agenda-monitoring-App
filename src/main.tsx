@@ -1,7 +1,10 @@
 import { createRoot } from "react-dom/client";
+import { IntelligenceView, type Intelligence } from "./Intelligence";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
+  Radio,
+  Building2,
   ArrowUpRight,
   BookOpenCheck,
   ChartNoAxesColumn,
@@ -102,6 +105,7 @@ type Mission = {
   findings?: { claim: string; source: string; locator: string }[];
 };
 type State = {
+  intelligence: Intelligence;
   missions: Mission[];
   sources: Source[];
   framework: Framework;
@@ -126,6 +130,9 @@ const pages = [
   "Activity log",
   "Usage & limits",
   "Agenda framework",
+  "Source discovery",
+  "Institutions",
+  "Knowledge graph",
 ];
 const icons = [
   LayoutDashboard,
@@ -136,6 +143,9 @@ const icons = [
   Activity,
   CircleDollarSign,
   GraduationCap,
+  Radio,
+  Building2,
+  Network,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -387,8 +397,10 @@ function App() {
             const Icon = icons[i];
             return (
               <div key={p}>
-                {[0, 4].includes(i) && (
-                  <label>{i ? "Operations" : "Research"}</label>
+                {[0, 4, 8].includes(i) && (
+                  <label>
+                    {i === 8 ? "Intelligence" : i ? "Operations" : "Research"}
+                  </label>
                 )}
                 <button
                   aria-current={page === i ? "page" : undefined}
@@ -572,6 +584,18 @@ function App() {
                   </section>
                 )}
                 {[0, 5].includes(page) && feed}
+                {page >= 8 && (
+                  <IntelligenceView
+                    key={page}
+                    data={data.intelligence}
+                    page={page}
+                    open={open}
+                    send={async (body) => {
+                      await api("intelligence", body);
+                      await refresh();
+                    }}
+                  />
+                )}
                 {page === 2 && (
                   <section className="panel">
                     {missions.map((m) => (

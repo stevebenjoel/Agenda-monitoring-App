@@ -76,6 +76,37 @@ try {
   await page.getByLabel("Search framework").fill("education");
   assert.equal(await page.locator(".framework .row").count(), 1);
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.getByLabel("Open menu").click();
+  await page.getByRole("button", { name: "Source discovery" }).click();
+  await page
+    .getByText("programmes.example/ledger", { exact: true })
+    .first()
+    .click();
+  await page.getByLabel("Decision reason").fill("Checked local permissions");
+  await page.getByRole("button", { name: "Allow local source" }).click();
+  await page.getByText("updates.example/bulletin", { exact: true }).waitFor();
+  await page.getByLabel("Open menu").click();
+  await page.getByRole("button", { name: "Institutions", exact: true }).click();
+  await page.getByLabel("Decision reason").fill("Reviewed registry record");
+  await page.getByText("Confirm identity").click();
+  await page.getByText("Identity reviewed · NGA").waitFor();
+  await page.getByText("Explore connections").click();
+  await page.locator(".hub").waitFor();
+  await page.screenshot({ path: ".local/graph-mobile.png" });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.setViewportSize({ width: 1400, height: 940 });
+  await page.getByRole("button", { name: "Knowledge graph" }).click();
+  await page.getByLabel("Trace a path").selectOption("goal:10");
+  await page.getByText("Shortest path", { exact: false }).waitFor();
+  assert.equal(await page.locator(".relation").count(), 3);
+  await page.locator(".citation").first().locator("summary").click();
+  await page
+    .locator(".citation")
+    .first()
+    .getByText(/SHA-256/)
+    .waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/graph-desktop.png" });
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

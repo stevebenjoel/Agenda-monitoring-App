@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { discoveryService } from "./discovery.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { retrieve, topics } from "./catalog.mjs";
 import { plan, roles, validate } from "./plan.mjs";
@@ -148,6 +149,7 @@ export function openStore(
     send,
     providers = [],
     sourceSend,
+    feed = () => [],
   } = {},
 ) {
   const db = new DatabaseSync(path);
@@ -240,7 +242,10 @@ export function openStore(
       save(m);
     });
   }
+  const intelligence = discoveryService(db, clock, tx, all, create, feed);
   async function tick() {
+    if (db.prepare("SELECT 1 FROM settings WHERE key='seed'").get())
+      intelligence.scan();
     const request = tx(() => {
       const list = all(),
         now = clock();
@@ -341,7 +346,7 @@ export function openStore(
     });
   }
   function discover() {
-    return tx(() => {
+    tx(() => {
       if (db.prepare("SELECT 1 FROM settings WHERE key=?").get("seed")) return;
       db.exec("INSERT INTO settings VALUES('seed','v1')");
       for (const [objective, region] of [...topics].reverse()) {
@@ -358,6 +363,7 @@ export function openStore(
         save(m);
       }
     });
+    intelligence.scan();
   }
   function action(id, op, reason, goal) {
     tx(() => {
@@ -401,6 +407,7 @@ export function openStore(
     });
   }
   return {
+    intelligence,
     research,
     capabilities: () => ({
       model: Boolean(model),

@@ -13,6 +13,8 @@ pnpm dev
 
 Open http://127.0.0.1:5173. Both development and preview start a loopback API and timer. Run only one web process at a time. Run `pnpm worker` for background processing without the console. Stop with Ctrl+C. Store files are in the ignored .local directory. No credentials are required.
 
+Open the [phase 3 walkthrough](docs/RESEARCH_PHASE_3.md) for autonomous local discovery, institution review and the knowledge graph.
+
 ## Walkthrough
 
 1. Open Rural broadband rollout. Compare the bulletin and digest, then inspect the two operational rows. Check the source locators and hashes.
