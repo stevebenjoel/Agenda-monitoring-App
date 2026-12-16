@@ -1,4 +1,3 @@
-import { createRoot } from "react-dom/client";
 import { IntelligenceView, type Intelligence } from "./Intelligence";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 const Atlas = lazy(() => import("./Atlas"));
@@ -282,7 +281,7 @@ function EvidenceRow({ r }: { r: Evidence }) {
     </details>
   );
 }
-function App() {
+export default function App() {
   const [data, set] = useState<State>(),
     [error, fail] = useState(false),
     [page, go] = useState(routePage),
@@ -466,7 +465,7 @@ function App() {
           >
             <Menu />
           </button>
-          <span>Workspace</span>
+          <a href="/admin">Administration</a>
           <ChevronRight size={15} />
           <strong>{pages[page]}</strong>
           <em>
@@ -1051,4 +1050,3 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);

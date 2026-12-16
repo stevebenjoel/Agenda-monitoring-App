@@ -1,7 +1,14 @@
 import { openStore } from "./engine.mjs";
 import { sources } from "./catalog.mjs";
 import { plan, validate } from "./plan.mjs";
-import { mkdirSync, existsSync, lstatSync, readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { randomBytes } from "node:crypto";
 import { framework } from "./framework.mjs";
 import { countries, series } from "./connectors.mjs";
 export function middleware(store, port) {
@@ -9,8 +16,9 @@ export function middleware(store, port) {
     windowStart = Date.now();
   return async (req, res, next) => {
     const host = "127.0.0.1:" + port;
-    function reply(code, data) {
+    function reply(code, data, headers = {}) {
       res.writeHead(code, {
+        ...headers,
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
@@ -23,13 +31,32 @@ export function middleware(store, port) {
       req.headers["sec-fetch-site"] === "cross-site"
     )
       return reply(403, {});
+    res.setHeader?.("X-Frame-Options", "DENY");
+    res.setHeader?.("Referrer-Policy", "same-origin");
     if (!req.url.startsWith("/api/")) return next();
+    const token = req.headers.cookie?.match(
+      /(?:^|;\s*)agenda=([a-f0-9]{64})(?:;|$)/,
+    )?.[1];
+    const portal = store.portal;
     if (Date.now() - windowStart > 60000) {
       windowStart = Date.now();
       count = 0;
     }
     if (++count > 180) return reply(429, {});
-    if (req.method === "GET" && req.url === "/api/state")
+    if (req.method === "GET" && req.url === "/api/site")
+      return reply(200, portal.site(token));
+    if (req.method === "GET" && req.url === "/api/dashboard") {
+      try {
+        return reply(200, portal.dashboard(token, store));
+      } catch (e) {
+        return reply(e.status || 500, {
+          error: e.status ? e.message : "Dashboard unavailable.",
+        });
+      }
+    }
+    if (req.method === "GET" && req.url === "/api/state") {
+      if (!portal.admin(token))
+        return reply(403, { error: "Administrator access required." });
       return reply(200, {
         missions: store.all(),
         intelligence: store.intelligence.view(),
@@ -39,6 +66,7 @@ export function middleware(store, port) {
         series,
         ...store.capabilities(),
       });
+    }
     if (
       req.method !== "POST" ||
       req.headers.origin !== "http://" + host ||
@@ -54,6 +82,30 @@ export function middleware(store, port) {
           return reply(413, {});
       }
       const data = JSON.parse(body);
+      if (req.url === "/api/account") {
+        const result = await portal.account(token, data);
+        return reply(
+          200,
+          {},
+          result.token === undefined
+            ? {}
+            : {
+                "Set-Cookie":
+                  "agenda=" +
+                  result.token +
+                  "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" +
+                  (result.token ? 28800 : 0),
+              },
+        );
+      }
+      if (
+        !portal.admin(token) &&
+        !(
+          ["/api/plan", "/api/create"].includes(req.url) &&
+          portal.canResearch(token)
+        )
+      )
+        return reply(403, { error: "Access denied." });
       if (req.url === "/api/impact" || req.url === "/api/awards") {
         try {
           const service =
@@ -91,7 +143,9 @@ export function middleware(store, port) {
         return reply(200, {});
       }
       reply(404, {});
-    } catch {
+    } catch (e) {
+      if (req.url === "/api/account" && e.status)
+        return reply(e.status, { error: e.message });
       reply(400, { error: "Check the mission fields or refresh its status." });
     }
   };
@@ -118,6 +172,15 @@ export function start() {
     ],
   });
   store.discover();
+  if (!store.portal.initialized()) {
+    const path = ".local/administrator-code.txt";
+    if (!existsSync(path))
+      writeFileSync(path, randomBytes(24).toString("hex"), {
+        flag: "wx",
+        mode: 0o600,
+      });
+    store.portal.initialize(readFileSync(path, "utf8").trim());
+  }
   const timer = setInterval(
     () => store.tick().catch(() => console.error("Checkpoint failed")),
     1800,

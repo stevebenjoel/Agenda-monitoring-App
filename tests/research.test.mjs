@@ -207,8 +207,7 @@ test("block remote hosts, cross-origin writes, oversized bodies and spoofed iden
       {},
       JSON.stringify({ ...input, status: "Published", role: "admin" }),
     ),
-    201,
+    403,
   );
-  assert.equal(s.all()[0].status, "Queued");
-  assert.equal(s.all()[0].role, undefined);
+  assert.equal(s.all().length,0);
 });

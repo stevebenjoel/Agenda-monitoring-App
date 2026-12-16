@@ -8,6 +8,8 @@ mkdirSync(".local", { recursive: true });
 let awardTime;
 const store = openStore(":memory:", { clock: () => awardTime ?? Date.now() });
 store.discover();
+const setupCode = crypto.randomUUID();
+store.portal.initialize(setupCode);
 const server = await preview({
   configFile: false,
   preview: { host: "127.0.0.1", port: 5198, strictPort: true },
@@ -34,7 +36,98 @@ try {
   pageText = async () => (await page.locator("body").innerText()).slice(-900);
   page.setDefaultTimeout(9000);
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:5198");
+  const base = "http://127.0.0.1:5198";
+  await page.goto(base);
+  await page.getByText("Continental indicators").waitFor();
+  await page.screenshot({ path: ".local/public.png" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: ".local/public-mobile.png", fullPage: true });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.getByLabel("Toggle menu").click();
+  await page.getByText("Institutions", { exact: true }).click();
+  await page.getByLabel("Search directory").fill("Riverlight");
+  await page.getByText("Riverlight Networks", { exact: true }).click();
+  await page.getByText("Evidence timeline").waitFor();
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.setViewportSize({ width: 1420, height: 940 });
+  async function register(admin = false) {
+    await page.goto(base + "/register");
+    await page
+      .getByLabel("Display name")
+      .fill(admin ? "Test Admin" : "Local tester");
+    await page
+      .getByLabel("Test email")
+      .fill(admin ? "operator@example.test" : "member@example.test");
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("fictional-testing-password");
+    if (admin) {
+      await page.getByText("First administrator setup").click();
+      await page.getByLabel("One-time code").fill(setupCode);
+    }
+    await page.locator("input[name=consent]").check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByText("Saved institutions").waitFor();
+  }
+  await register();
+  await page.goto(base + "/admin");
+  await page.getByText(/Access restricted/).waitFor();
+  await page.goto(base + "/institutions/riverlight-networks");
+  await page.getByText("Save institution", { exact: true }).click();
+  await page.getByText("Remove from saved").waitFor();
+  await page
+    .getByLabel("Describe your fictional affiliation")
+    .fill("Fictional programme coordinator");
+  await page.getByText("Request representation").click();
+  await page.getByText("Claim awaiting review.").waitFor();
+  await page.goto(base + "/account");
+  await page.getByText("Sign out").click();
+  await page.waitForURL(base + "/");
+  await register(true);
+  await page.getByText("Open dashboard", { exact: false }).click();
+  await page.getByText("Research missions", { exact: true }).waitFor();
+  await page.screenshot({ path: ".local/administration.png" });
+  await page.getByText("Profile reviews").click();
+  await page.getByLabel("Decision").selectOption("Approved");
+  await page.getByLabel("Reason").fill("Reviewed local authority");
+  await page.locator("input[name=consent]").check();
+  await page.getByText("Record decision").click();
+  await page.getByText("Claim · Approved").waitFor();
+  const visitor = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+  });
+  visitor.setDefaultTimeout(8000);
+  visitor.on("pageerror", (e) => errors.push(e.message));
+  await visitor.goto(base + "/login?return=/institution/dashboard");
+  await visitor.getByLabel("Test email").fill("member@example.test");
+  await visitor
+    .getByLabel("Password", { exact: true })
+    .fill("fictional-testing-password");
+  await visitor.getByRole("button", { name: "Sign in" }).click();
+  await visitor.getByText("Review or update profile", { exact: false }).click();
+  const change = "Published description for a fictional fibre project";
+  await visitor.getByLabel("Proposed public description").fill(change);
+  await visitor.getByText("Submit for review").click();
+  await visitor.getByText("Changes saved locally.").waitFor();
+  await page.getByText("Refresh", { exact: true }).click();
+  const edit = page.locator("section").filter({ hasText: "Profile · Pending" });
+  await edit.getByLabel("Decision").selectOption("Approved");
+  await edit.getByLabel("Reason").fill("Checked against fictional directory");
+  await edit.locator("input[name=consent]").check();
+  await edit.getByText("Record decision").click();
+  await page.getByText("Profile · Approved").waitFor();
+  await visitor.context().clearCookies();
+  await visitor.reload();
+  await visitor.getByText(change, { exact: true }).waitFor();
+  assert.equal(
+    await visitor.getByText("Fictional programme coordinator").count(),
+    0,
+  );
+  await visitor.goto(base + "/countries/NGA");
+  await visitor.locator(".atlas .continent").waitFor();
+  assert.equal(await visitor.evaluate(() => document.body.scrollWidth), 360);
+  await visitor.close();
+  await page.getByText("Research Director", { exact: false }).click();
   await page
     .getByText("Rural broadband rollout", { exact: true })
     .first()

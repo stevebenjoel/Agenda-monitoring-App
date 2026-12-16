@@ -1,0 +1,78 @@
+{
+  "title": "Development portfolio directory",
+  "published": "2026-10-01",
+  "entries": [
+    {
+      "country": "NGA",
+      "registry": "ORG-1",
+      "name": "Riverlight Networks",
+      "type": "Enterprise",
+      "projectId": "PRJ-1",
+      "project": "Riverlink fibre pilot",
+      "stage": "Implementation",
+      "topic": "Rural broadband rollout",
+      "role": "Implements",
+      "id": "riverlight-networks"
+    },
+    {
+      "country": "KEN",
+      "registry": "ORG-2",
+      "name": "Sunridge Cooperative",
+      "type": "Cooperative",
+      "projectId": "PRJ-2",
+      "project": "Sunridge mini-grid",
+      "stage": "Announced",
+      "topic": "Solar energy access",
+      "role": "Implements",
+      "id": "sunridge-cooperative"
+    },
+    {
+      "country": "GHA",
+      "registry": "ORG-3",
+      "name": "Harvest Loop Works",
+      "type": "Enterprise",
+      "projectId": "PRJ-3",
+      "project": "Harvest processing hub",
+      "stage": "Funded",
+      "topic": "Agricultural processing",
+      "role": "Implements",
+      "id": "harvest-loop-works"
+    },
+    {
+      "country": "ZAF",
+      "registry": "ORG-4",
+      "name": "Cedar Health Trust",
+      "type": "Nonprofit",
+      "projectId": "PRJ-4",
+      "project": "Cedar outreach clinics",
+      "stage": "Implementation",
+      "topic": "Primary healthcare access",
+      "role": "Implements",
+      "id": "cedar-health-trust"
+    },
+    {
+      "country": "EGY",
+      "registry": "ORG-5",
+      "name": "Open Classroom Lab",
+      "type": "Nonprofit",
+      "projectId": "PRJ-5",
+      "project": "School network pilot",
+      "stage": "Planned",
+      "topic": "School connectivity",
+      "role": "Implements",
+      "id": "open-classroom-lab"
+    },
+    {
+      "country": "CMR",
+      "registry": "ORG-6",
+      "name": "Canopy Transit Agency",
+      "type": "Public agency",
+      "projectId": "PRJ-6",
+      "project": "Canopy road link",
+      "stage": "Announced",
+      "topic": "Regional trade corridors",
+      "role": "Implements",
+      "id": "canopy-transit-agency"
+    }
+  ]
+}

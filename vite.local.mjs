@@ -11,7 +11,19 @@ function configure(server) {
   server.httpServer.once("close", worker.close);
 }
 export default {
-  server: options,
+  server: {
+    ...options,
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/.local/**",
+        "**/*.sqlite*",
+      ],
+    },
+  },
   preview: options,
   plugins: [
     {

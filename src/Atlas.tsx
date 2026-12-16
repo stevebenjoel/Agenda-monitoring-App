@@ -362,19 +362,29 @@ function MapView({
     </section>
   );
 }
-export default function Atlas({ data: local }: { data?: Intelligence }) {
+export default function Atlas({
+  data: local,
+  initial = "NGA",
+  initialMetric = 0,
+  initialTab = 0,
+}: {
+  data?: Intelligence;
+  initial?: string;
+  initialMetric?: number;
+  initialTab?: number;
+}) {
   const data = local ?? {
     projects: [],
     institutions: [],
     edges: [],
     versions: [],
   };
-  const [tab, show] = useState(0),
-    [metric, setMetric] = useState(0),
+  const [tab, show] = useState(initialTab),
+    [metric, setMetric] = useState(initialMetric),
     [year, setYear] = useState(2024),
     [base, setBase] = useState(2019),
     [goal, setGoal] = useState(100);
-  const [code, select] = useState("NGA"),
+  const [code, select] = useState(initial),
     [region, group] = useState(""),
     [lookup, search] = useState(""),
     [compare, replace] = useState(["NGA", "GHA", "KEN"]),
@@ -775,15 +785,19 @@ export default function Atlas({ data: local }: { data?: Intelligence }) {
                 )}{" "}
                 country median
               </p>
-              <h3>Local research · synthetic, all dates</h3>
-              <p>
-                {local
-                  ? orgs.length +
-                    " institutions · " +
-                    projects.length +
-                    " projects"
-                  : "Local worker unavailable"}
-              </p>
+              {local && (
+                <>
+                  <h3>Local research · synthetic, all dates</h3>
+                  <p>
+                    {local
+                      ? orgs.length +
+                        " institutions · " +
+                        projects.length +
+                        " projects"
+                      : "Local worker unavailable"}
+                  </p>
+                </>
+              )}
               {projects.map((p) => (
                 <details key={p.id}>
                   <summary>

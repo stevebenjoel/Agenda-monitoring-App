@@ -1,0 +1,1156 @@
+import { createRoot } from "react-dom/client";
+import {
+  useState,
+  useEffect,
+  lazy,
+  Suspense,
+  type ReactNode,
+  type FormEvent,
+} from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Menu,
+  X,
+  Globe2,
+  Landmark,
+  Bookmark,
+  ShieldCheck,
+  UserRound,
+  Zap,
+  Wifi,
+  Droplets,
+} from "lucide-react";
+import {
+  countries,
+  regions,
+  metrics,
+  years,
+  nameOf,
+  fmt,
+  value,
+  summarize,
+} from "./atlasData";
+import directory from "./portfolio.json";
+import framework from "./publicFramework.json";
+import { FrameworkView } from "./Framework";
+import "./style.css";
+import "./portal.css";
+const Atlas = lazy(() => import("./Atlas"));
+const Workspace = lazy(() => import("./main"));
+const Dashboard = lazy(() => import("./Dashboard"));
+const path = location.pathname.replace(/\/+$/, "") || "/";
+const [section, slug] = path.slice(1).split("/");
+const legacy =
+  path === "/" &&
+  ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
+const consoleRoute = legacy || path === "/admin/research";
+const list = directory.entries;
+export type RequestItem = {
+  id: string;
+  org: string;
+  kind: string;
+  body: string;
+  state: string;
+  reason?: string;
+  at: number;
+  name?: string;
+  account?: string;
+};
+export type Member = {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  disabled: boolean;
+  removal: boolean;
+};
+export type Me = Member & {
+  permissions: string[];
+  locale: string;
+  country: string;
+  updates: boolean;
+  requests: RequestItem[];
+  saved: string[];
+};
+type Site = {
+  me: Me | null;
+  setup: boolean;
+  languages: string[];
+  updates: { org: string; body: string; decided: number }[];
+};
+export type Run = (
+  body: Record<string, unknown>,
+  url?: string,
+) => Promise<boolean>;
+export async function api(url: string, body?: object) {
+  const res = await fetch(
+    "/api/" + url,
+    body
+      ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : { cache: "no-store" },
+  );
+  if (!res.headers.get("content-type")?.includes("application/json"))
+    throw Error("Account services unavailable.");
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || "Request failed. Please try again.");
+  return data;
+}
+export function Form({
+  run,
+  op,
+  children,
+  label,
+  extra = {},
+  url,
+}: {
+  run: Run;
+  op: string;
+  children?: ReactNode;
+  label: string;
+  extra?: object;
+  url?: string;
+}) {
+  return (
+    <form
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const el = e.currentTarget;
+        const f = Object.fromEntries(new FormData(el));
+        if (
+          await run(
+            { ...f, op, ...extra, consent: !!f.consent, updates: !!f.updates },
+            url,
+          )
+        )
+          el.reset();
+      }}
+    >
+      {children}
+      <button className="solid">
+        {label}
+        <ArrowRight size={16} />
+      </button>
+    </form>
+  );
+}
+const icons = [Zap, Wifi, Droplets];
+const ids = countries.map((c) => c.code),
+  year = years.at(-1)!;
+const swatches = ["#305b52", "#3f8171", "#65ab8f", "#9ed3ad", "#f1cc7e"];
+function Home() {
+  const [selected, choose] = useState("NGA");
+  const c = countries.find((c) => c.code === selected)!;
+  return (
+    <>
+      <div className="land">
+        <div className="intro">
+          <div className="eyebrow">Continental observatory</div>
+          <h1>
+            Tracking Africa’s <i>progress.</i>
+          </h1>
+          <p>
+            Explore development indicators across {countries.length} African
+            Union members and see how they connect to Agenda 2063.
+          </p>
+          <div className="buttons">
+            <a className="gold" href="/countries">
+              Explore the atlas <ArrowRight size={18} />
+            </a>
+            <a href="/framework">
+              View the framework <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </div>
+        <div className="covermap">
+          <svg
+            viewBox="0 0 770 624"
+            aria-label="Electricity access by country. Use the country selector below for keyboard navigation."
+          >
+            {countries.map((k) => {
+              const v = value(k.code, 0, year);
+              return (
+                <a
+                  key={k.code}
+                  tabIndex={-1}
+                  href={"/countries/" + k.code}
+                  onMouseEnter={() => choose(k.code)}
+                >
+                  <title>
+                    {k.name} · {fmt(v)}
+                  </title>
+                  <path
+                    d={k.path}
+                    fill={
+                      v === null
+                        ? "#7f9390"
+                        : swatches[Math.min(4, Math.floor(v / 20))]
+                    }
+                    stroke="#0b3d34"
+                    strokeWidth="1.6"
+                  />
+                </a>
+              );
+            })}
+            <circle
+              cx={c.x}
+              cy={c.y}
+              r="16"
+              fill="#fff7"
+              pointerEvents="none"
+            />
+            <circle
+              cx={c.x}
+              cy={c.y}
+              r="7"
+              stroke="white"
+              fill="#103f37"
+              strokeWidth="3"
+              pointerEvents="none"
+            />
+          </svg>
+          <div className="mapkey">
+            <b>Electricity access · {year}</b>
+            <div>
+              {swatches.map((color) => (
+                <span key={color} style={{ background: color }} />
+              ))}
+            </div>
+            <small>0% – 100% · Grey means no data</small>
+          </div>
+          <div className="pin">
+            <select
+              aria-label="Select country"
+              value={selected}
+              onChange={(e) => choose(e.target.value)}
+            >
+              {countries.map((k) => (
+                <option value={k.code} key={k.code}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+            <a href={"/countries/" + selected}>
+              {fmt(value(selected, 0, year))}
+              <ArrowUpRight size={17} />
+            </a>
+          </div>
+        </div>
+      </div>
+      <div className="sectionline">
+        <div>
+          <h2>Continental indicators</h2>
+          <p>Median across reporting members · {year} · World Bank WDI</p>
+        </div>
+        <a href="/compare">
+          Compare countries <ArrowRight size={16} />
+        </a>
+      </div>
+      <div className="cards">
+        {metrics.map((m, i) => {
+          const Icon = icons[i];
+          const series = years.map((y) => summarize(ids, i, y, 2015, 100));
+          const last = series.at(-1)!;
+          const levels = series.map((s) => s.level ?? 0),
+            min = Math.min(...levels),
+            max = Math.max(...levels);
+          return (
+            <a
+              className="portalCard"
+              key={m.name}
+              href={"/indicators/" + m.code}
+            >
+              <div className="lineup">
+                <Icon size={19} />
+                {m.name}
+                <ArrowUpRight size={17} />
+              </div>
+              <div className="lineup">
+                <strong>{fmt(last.level)}</strong>
+                <svg
+                  viewBox="0 0 144 45"
+                  width="136"
+                  role="img"
+                  aria-label={
+                    "Annual median 2015 to " +
+                    year +
+                    " " +
+                    series.map((s) => fmt(s.level)).join(", ")
+                  }
+                >
+                  <polyline
+                    fill="none"
+                    stroke="#188268"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                    points={levels
+                      .map((n, j) =>
+                        [
+                          4 + 15 * j,
+                          40 - ((n - min) * 34) / (max - min || 1),
+                        ].join(","),
+                      )
+                      .join(" ")}
+                  />
+                </svg>
+              </div>
+              <small>
+                {last.count} reporting members · {years[0]}–{year}
+              </small>
+            </a>
+          );
+        })}
+      </div>
+      <div className="sectionline">
+        <h2>Explore the monitor</h2>
+      </div>
+      <div className="cards">
+        {[
+          [
+            "institutions",
+            "Institution directory",
+            "Explore sample institutions and the initiatives they support.",
+          ],
+          [
+            "framework",
+            "Agenda 2063 goals",
+            "Read the seven aspirations and their twenty goals.",
+          ],
+          [
+            "awards",
+            "Annual awards",
+            "See how evidence, independent judging and public votes inform recognition.",
+          ],
+        ].map(([url, t, b]) => (
+          <a key={url} href={"/" + url} className="portalCard">
+            <h3>{t} ↗</h3>
+            <p>{b}</p>
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}
+function Directory({ projects = false }: { projects?: boolean }) {
+  const [q, set] = useState(""),
+    [type, filter] = useState(""),
+    [region, group] = useState(""),
+    [sector, focus] = useState("");
+  const rows = list.filter(
+    (x) =>
+      (!region ||
+        countries.find((c) => c.code === x.country)?.region === region) &&
+      (!type || x.type === type) &&
+      (!sector || x.topic === sector) &&
+      [x.name, x.project, nameOf(x.country), x.topic]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <div className="filters">
+        <input
+          type="search"
+          aria-label="Search directory"
+          placeholder="Institution, initiative or country"
+          value={q}
+          onChange={(e) => set(e.target.value)}
+        />
+        <select
+          aria-label="Institution type"
+          value={type}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All types</option>
+          {[...new Set(list.map((x) => x.type))].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Region"
+          value={region}
+          onChange={(e) => group(e.target.value)}
+        >
+          <option value="">All regions</option>
+          {regions.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Sector"
+          value={sector}
+          onChange={(e) => focus(e.target.value)}
+        >
+          <option value="">All sectors</option>
+          {list.map((x) => (
+            <option key={x.id}>{x.topic}</option>
+          ))}
+        </select>
+      </div>
+      <p>{rows.length} results · Fictional records for demonstration only</p>
+      <div className="cards">
+        {rows.map((x) => (
+          <a
+            className="portalCard"
+            key={x.id}
+            href={
+              projects ? "/projects/" + x.projectId : "/institutions/" + x.id
+            }
+          >
+            <div className="lineup">
+              <Landmark size={20} />
+              {nameOf(x.country)}
+              <ArrowUpRight size={18} />
+            </div>
+            <h3>{projects ? x.project : x.name}</h3>
+            <p>
+              {x.type} · {x.topic}
+            </p>
+            <small>
+              {projects ? x.name : x.project} · {x.stage}
+            </small>
+          </a>
+        ))}
+      </div>
+      {!rows.length && <p>Try removing a filter or changing your search.</p>}
+    </>
+  );
+}
+function Profile({
+  item: x,
+  site,
+  run,
+  project,
+}: {
+  item: (typeof list)[number];
+  site: Site;
+  run: Run;
+  project: boolean;
+}) {
+  const u = site.me,
+    requests = u?.requests.filter((v) => v.org === x.id) ?? [],
+    owner = requests.some((t) => t.kind === "Claim" && t.state === "Approved"),
+    pending = requests.some((t) => t.kind === "Claim" && t.state === "Pending"),
+    saved = u?.saved.includes(x.id),
+    edits = site.updates.filter((t) => t.org === x.id);
+  return (
+    <div className="columns">
+      <section className="portalCard">
+        <div className="eyebrow">Fictional directory record</div>
+        <h2>{x.name}</h2>
+        <p>
+          {x.type} · <a href={"/countries/" + x.country}>{nameOf(x.country)}</a>{" "}
+          · {x.registry}
+        </p>
+        {edits.length > 0 && <p>{edits.at(-1)?.body}</p>}
+        <h3>Development initiative</h3>
+        <p>
+          <a
+            href={
+              project ? "/institutions/" + x.id : "/projects/" + x.projectId
+            }
+          >
+            {project ? x.name : x.project} ↗
+          </a>{" "}
+          · {x.role}
+        </p>
+        <p>
+          {x.topic} · {x.stage}
+        </p>
+        <h3>Evidence timeline</h3>
+        <p>
+          {directory.published} · {directory.title}
+        </p>
+        <p>
+          The directory reports this stage. Its entry alone cannot establish
+          outcomes or award eligibility.
+        </p>
+        {edits
+          .slice()
+          .reverse()
+          .map((t, i) => (
+            <p key={i}>
+              {new Date(t.decided).toLocaleDateString()} · Reviewed profile
+              revision
+              <br />
+              {t.body}
+            </p>
+          ))}
+        <a href="/methodology">How evidence is assessed →</a>
+      </section>
+      <section className="portalCard">
+        <h2>{owner ? "Representative tools" : "Profile participation"}</h2>
+        {!u ? (
+          <>
+            <p>
+              Sign in to save this institution, request a correction or
+              establish representation.
+            </p>
+            <a
+              className="solid"
+              href={"/login?return=" + encodeURIComponent(path)}
+            >
+              Sign in
+            </a>
+          </>
+        ) : (
+          <>
+            <button
+              className="plain"
+              onClick={() => run({ op: "save", org: x.id, saved: !saved })}
+            >
+              <Bookmark size={16} />
+              {saved ? "Remove from saved" : "Save institution"}
+            </button>
+            {pending ? (
+              <p>Claim awaiting review.</p>
+            ) : (
+              <Form
+                run={run}
+                op={owner ? "profile" : "claim"}
+                label={owner ? "Submit for review" : "Request representation"}
+                extra={{ org: x.id }}
+              >
+                <label>
+                  {owner
+                    ? "Proposed public description"
+                    : "Describe your fictional affiliation"}
+                  <textarea
+                    name="body"
+                    minLength={12}
+                    maxLength={800}
+                    required
+                  />
+                </label>
+                <small>
+                  Use test data only. An independent reviewer must approve
+                  changes.
+                </small>
+              </Form>
+            )}
+            <details>
+              <summary>Request a correction</summary>
+              <Form
+                run={run}
+                op="correction"
+                extra={{ org: x.id }}
+                label="Send correction"
+              >
+                <label>
+                  Evidence and proposed correction
+                  <textarea
+                    name="body"
+                    required
+                    minLength={12}
+                    maxLength={800}
+                  />
+                </label>
+              </Form>
+            </details>
+            <a href="/account">View request history →</a>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Login({
+  site,
+  run,
+  register,
+}: {
+  site: Site;
+  run: Run;
+  register: boolean;
+}) {
+  const back = location.search;
+  return (
+    <section className="portalCard compact">
+      <h2>{register ? "Create a local account" : "Sign in"}</h2>
+      <p>
+        Local testing only. Use a fictional address and a unique test password.
+        Email delivery is disabled.
+      </p>
+      <Form
+        op={register ? "register" : "login"}
+        run={run}
+        label={register ? "Create account" : "Sign in"}
+      >
+        {register && (
+          <label>
+            Display name
+            <input
+              name="name"
+              autoComplete="nickname"
+              required
+              minLength={2}
+              maxLength={60}
+            />
+          </label>
+        )}
+        <label>
+          Test email
+          <input name="email" type="email" required autoComplete="username" />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={12}
+            maxLength={128}
+            autoComplete={register ? "new-password" : "current-password"}
+          />
+        </label>
+        {register && (
+          <>
+            <small>Use at least 12 characters.</small>
+            {site.setup && (
+              <details>
+                <summary>First administrator setup</summary>
+                <label>
+                  One-time code
+                  <input type="password" name="code" autoComplete="off" />
+                </label>
+                <small>
+                  Only for the local operator. Find the code in
+                  .local/administrator-code.txt in the project folder.
+                </small>
+              </details>
+            )}
+            <label>
+              <input required type="checkbox" name="consent" />I agree to the{" "}
+              <a href="/privacy">local data policy</a>.
+            </label>
+          </>
+        )}
+      </Form>
+      <a href={(register ? "/login" : "/register") + back}>
+        {register ? "Already registered? Sign in" : "Create an account"}
+      </a>
+    </section>
+  );
+}
+function Representation({ me, run }: { me: Me; run: Run }) {
+  const approved = me.requests.filter(
+    (t) => t.kind === "Claim" && t.state === "Approved",
+  );
+  const pending = me.requests.filter((t) => t.state === "Pending");
+  return (
+    <>
+      <div className="buttons">
+        <a className="solid" href="/institutions">
+          Find a profile to claim
+        </a>
+        <a href="/account">Account history →</a>
+      </div>
+      <div className="columns">
+        <section className="portalCard">
+          <h2>Represented institutions</h2>
+          {!approved.length && (
+            <p>
+              Once a reviewer approves your claim, the institution will appear
+              here.
+            </p>
+          )}
+          {approved.map((t) => {
+            const org = list.find((o) => o.id === t.org)!;
+            return (
+              <div className="portalEvent" key={t.id}>
+                <h3>{org.name}</h3>
+                <p>
+                  {org.type} · {nameOf(org.country)}
+                </p>
+                <a href={"/projects/" + org.projectId}>
+                  {org.project} · {org.stage} ↗
+                </a>
+                <p>
+                  <a href={"/institutions/" + org.id}>
+                    Review or update profile →
+                  </a>
+                </p>
+                <small>Approved claim · {t.reason}</small>
+              </div>
+            );
+          })}
+        </section>
+        <section className="portalCard">
+          <h2>Awaiting review</h2>
+          {!pending.length && (
+            <p>All submitted requests have received a decision.</p>
+          )}
+          {pending.map((t) => (
+            <div className="portalEvent" key={t.id}>
+              <b>
+                {list.find((o) => o.id === t.org)?.name} · {t.kind}
+              </b>
+              <p>{t.body}</p>
+              <small>Submitted {new Date(t.at).toLocaleString()}</small>
+              <button
+                className="plain"
+                onClick={() => run({ op: "withdraw", id: t.id })}
+              >
+                Withdraw request
+              </button>
+            </div>
+          ))}
+        </section>
+      </div>
+    </>
+  );
+}
+function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
+  return (
+    <div className="columns">
+      <section className="portalCard">
+        <h2>{u.name}</h2>
+        <p>
+          {u.email} · {u.role} · Local account
+        </p>
+        {u.permissions.length > 0 && (
+          <a href="/admin" className="plain">
+            Open dashboard →
+          </a>
+        )}
+        <Form op="preferences" label="Save preferences" run={run}>
+          <label>
+            Display name
+            <input
+              required
+              name="name"
+              defaultValue={u.name}
+              minLength={2}
+              maxLength={60}
+            />
+          </label>
+          <label>
+            Preferred language
+            <select name="locale" defaultValue={u.locale}>
+              {site.languages.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Country (optional)
+            <select name="country" defaultValue={u.country}>
+              <option value="">Keep private</option>
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input name="updates" type="checkbox" defaultChecked={u.updates} />
+            Research updates when email becomes available
+          </label>
+        </Form>
+        <details>
+          <summary>Change password</summary>
+          <Form
+            run={run}
+            op="password"
+            label="Change password and close other sessions"
+          >
+            <label>
+              Current password
+              <input
+                type="password"
+                name="current"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <label>
+              New password
+              <input
+                type="password"
+                name="password"
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+          </Form>
+        </details>
+        <details>
+          <summary>Account deletion</summary>
+          <p>
+            Requests are recorded for administrator review. Local records remain
+            until removal is completed.
+          </p>
+          <button
+            className="plain"
+            onClick={() => run({ op: "removal", request: !u.removal })}
+          >
+            {u.removal ? "Cancel deletion request" : "Request deletion"}
+          </button>
+        </details>
+        <button className="solid" onClick={() => run({ op: "logout" })}>
+          Sign out
+        </button>
+      </section>
+      <div className="stack">
+        <section className="portalCard">
+          <h2>Saved institutions</h2>
+          {!u.saved.length && (
+            <p>Save institutions from the directory to follow them here.</p>
+          )}
+          {u.saved.map((id) => (
+            <p key={id}>
+              <a href={"/institutions/" + id}>
+                {list.find((x) => x.id === id)?.name}
+              </a>
+            </p>
+          ))}
+          <a href="/institutions">Browse institutions →</a>
+        </section>
+        <section className="portalCard">
+          <h2>Representation and requests</h2>
+          <p>
+            <a href="/institution/dashboard">Manage institutions →</a>
+          </p>
+          {!u.requests.length && (
+            <p>
+              Open an institution’s profile to request representation or a
+              correction.
+            </p>
+          )}
+          {u.requests.map((t) => (
+            <details key={t.id}>
+              <summary>
+                {list.find((x) => x.id === t.org)?.name} · {t.kind} · {t.state}
+              </summary>
+              <p>{t.body}</p>
+              <p>{t.reason}</p>
+              <a href={"/institutions/" + t.org}>Open profile →</a>
+            </details>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}
+const topics: Record<string, [string, string, string]> = {
+  methodology: [
+    "Methodology",
+    "The atlas reports national percentages from the World Bank World Development Indicators snapshot. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change.",
+    "Institutional impact assessments require reviewed evidence across outcomes, alignment, inclusion, sustainability, transparency and scalability. Public votes never change an impact score.",
+  ],
+  awards: [
+    "Annual awards",
+    "The proposed 2027 cycle combines evidence-based impact (60%), independent jury review (25%) and normalized public voting (15%). All dates and weights await approval.",
+    "The proposed schedule places voting in October, review and appeals in November, and recognition in December. No public ballot or results have been released.",
+  ],
+  about: [
+    "About the monitor",
+    "Agenda 2063 Monitor is an independent development intelligence project. It has no official African Union mandate. Framework summaries link to African Union publications.",
+    "The atlas uses a fixed statistical snapshot. Institutional examples are fictional. The private research workspace remains separate from public pages.",
+  ],
+  privacy: [
+    "Privacy and access",
+    "Use fictional data only. The local worker stores your test email, password verifier, preferences, requests and session records on this computer. A session cookie expires after eight hours. Administrators can manage accounts and authorized reviewers can read profile submissions.",
+    "Approved public descriptions appear in the directory. Never submit confidential or identifying material. To request deletion, open your account. No email or external account services are connected.",
+  ],
+  participate: [
+    "Participate",
+    "Create a local account to save institutions and propose corrections. Authorized representatives can submit profile updates for independent review.",
+    "Public ballots, live evidence uploads and external messages are disabled during testing.",
+  ],
+};
+const nav = [
+  ["/", "Overview"],
+  ["/countries", "Africa atlas"],
+  ["/institutions", "Institutions"],
+  ["/framework", "Framework"],
+  ["/awards", "Awards"],
+];
+function Portal() {
+  const [site, set] = useState<Site>({
+      me: null,
+      setup: false,
+      languages: [],
+      updates: [],
+    }),
+    [ready, show] = useState(false),
+    [offline, down] = useState(false),
+    [busy, wait] = useState(false),
+    [msg, say] = useState(""),
+    [error, fail] = useState(""),
+    [open, menu] = useState(false),
+    [revision, bump] = useState(0);
+  const me = site.me;
+  const protectedRoute =
+    consoleRoute ||
+    ["account", "admin", "institution", "review"].includes(section);
+  const item = list.find((x) =>
+    section === "institutions" ? x.id === slug : x.projectId === slug,
+  );
+  const metric = metrics.findIndex((m) => m.code === slug),
+    country = countries.find((c) => c.code === slug?.toUpperCase());
+  const isAtlas = [
+    "countries",
+    "compare",
+    "indicators",
+    "opportunities",
+  ].includes(section);
+  const title = consoleRoute
+    ? "Research workspace"
+    : section === "admin" || section === "review"
+      ? "Administration"
+      : section === "institution"
+        ? "Institution dashboard"
+        : section === "account"
+          ? "My account"
+          : section === "institutions"
+            ? slug
+              ? item?.name
+              : "Institution directory"
+            : section === "projects"
+              ? slug
+                ? item?.project
+                : "Project directory"
+              : section === "framework"
+                ? "Agenda 2063 framework"
+                : isAtlas
+                  ? (country?.name ?? metrics[metric]?.name ?? "Africa atlas")
+                  : topics[section]?.[0];
+  useEffect(() => {
+    if (title) document.title = title + " · Agenda 2063 Monitor";
+    api("site")
+      .then(set)
+      .catch(() => down(true))
+      .finally(() => show(true));
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  const run: Run = async (body, url = "account") => {
+    wait(true);
+    say("");
+    fail("");
+    try {
+      await api(url, body);
+      if (body.op === "logout") {
+        location.assign("/");
+        return true;
+      }
+      if (["login", "register"].includes(String(body.op))) {
+        const back = new URLSearchParams(location.search).get("return");
+        const next =
+          back &&
+          /^\/(?:institutions|projects|admin|account|review|institution)(?:\/[\w-]+)?$/.test(
+            back,
+          )
+            ? back
+            : protectedRoute
+              ? path + location.hash
+              : "/account";
+        location.assign(next);
+        return true;
+      }
+      set(await api("site"));
+      bump((v) => v + 1);
+      say("Changes saved locally.");
+      return true;
+    } catch (e) {
+      fail((e as Error).message);
+      return false;
+    } finally {
+      wait(false);
+    }
+  };
+  if (consoleRoute && me?.permissions.includes("workspace"))
+    return (
+      <Suspense fallback={<p>Opening workspace…</p>}>
+        <Workspace />
+      </Suspense>
+    );
+  let content: ReactNode;
+  if ((protectedRoute || ["login", "register"].includes(section)) && !ready)
+    content = <p>Checking your session…</p>;
+  else if (
+    (protectedRoute || ["login", "register"].includes(section)) &&
+    offline
+  )
+    content = (
+      <section className="portalCard compact">
+        <h2>Account services offline</h2>
+        <p>
+          Public resources remain available. Sign-in requires the local worker.
+        </p>
+      </section>
+    );
+  else if (!me && (protectedRoute || ["login", "register"].includes(section)))
+    content = <Login register={section === "register"} site={site} run={run} />;
+  else if (consoleRoute)
+    content = (
+      <p>
+        Administrator access required.{" "}
+        <a href="/account">Return to your account</a>
+      </p>
+    );
+  else if (me && section === "institution")
+    content = <Representation me={me} run={run} />;
+  else if (me && ["account", "register", "login"].includes(section))
+    content = <Account me={me} site={site} run={run} />;
+  else if (me && ["admin", "review"].includes(section))
+    content = me.permissions.length ? (
+      <Dashboard me={me} run={run} revision={revision} />
+    ) : (
+      <p>
+        Access restricted to authorized staff.{" "}
+        <a href="/account">Return to your account</a>
+      </p>
+    );
+  else if (path === "/") content = <Home />;
+  else if (["institutions", "projects"].includes(section))
+    content = !slug ? (
+      <Directory projects={section === "projects"} />
+    ) : item ? (
+      <Profile
+        item={item}
+        site={site}
+        run={run}
+        project={section === "projects"}
+      />
+    ) : (
+      <p>Record unavailable.</p>
+    );
+  else if (isAtlas)
+    content =
+      (section === "countries" && slug && !country) ||
+      (section === "indicators" && metric < 0) ? (
+        <p>Unknown atlas record.</p>
+      ) : (
+        <Atlas
+          initial={country?.code}
+          initialMetric={Math.max(metric, 0)}
+          initialTab={
+            section === "compare" ? 2 : section === "opportunities" ? 3 : 0
+          }
+        />
+      );
+  else if (section === "framework")
+    content = <FrameworkView framework={framework} />;
+  else if (Object.hasOwn(topics, section))
+    content = (
+      <div className="portalCard prose">
+        <p>{topics[section][1]}</p>
+        <p>{topics[section][2]}</p>
+        <a href={section === "participate" ? "/institutions" : "/framework"}>
+          {section === "participate"
+            ? "Find an institution"
+            : "Explore the framework"}{" "}
+          →
+        </a>
+      </div>
+    );
+  else
+    content = (
+      <p>
+        Page unavailable. <a href="/">Go home</a>
+      </p>
+    );
+  return (
+    <div className="portal">
+      <div className="top">
+        <div className="wrap">
+          <a className="wordmark" href="/">
+            <Globe2 size={35} />
+            <span>
+              Agenda 2063<small>MONITOR</small>
+            </span>
+          </a>
+          <div className={"pubnav" + (open ? " expanded" : "")}>
+            {nav.map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                aria-current={
+                  (href === "/" ? path === href : path.startsWith(href))
+                    ? "page"
+                    : undefined
+                }
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+          <a className="signin" href={me ? "/account" : "/login"}>
+            <UserRound size={17} />
+            {me ? "My account" : "Sign in"}
+          </a>
+          <button
+            className="hamb"
+            aria-label="Toggle menu"
+            aria-expanded={open}
+            onClick={() => menu(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
+      </div>
+      <div className="wrap body" role="main">
+        {title && (
+          <div className="sectionline">
+            <h1>{title}</h1>
+            {["institutions", "projects"].includes(section) && (
+              <a
+                href={
+                  slug
+                    ? "/" + section
+                    : section === "projects"
+                      ? "/institutions"
+                      : "/projects"
+                }
+              >
+                {slug
+                  ? "Back to directory"
+                  : section === "projects"
+                    ? "View institutions"
+                    : "View projects"}{" "}
+                →
+              </a>
+            )}
+            {me?.permissions.length && section === "account" ? (
+              <ShieldCheck />
+            ) : null}
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {msg && <p role="status">{msg}</p>}
+        <fieldset disabled={busy}>
+          <Suspense fallback={<p>Loading…</p>}>{content}</Suspense>
+        </fieldset>
+      </div>
+      <div className="foot">
+        <div className="wrap">
+          <div>
+            Agenda 2063 Monitor
+            <small>Independent project · Preview edition</small>
+          </div>
+          {["about", "methodology", "participate", "privacy"].map((t) => (
+            <a key={t} href={"/" + t}>
+              {topics[t][0]}
+            </a>
+          ))}
+          <a href="/admin">Administration</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Portal />);

@@ -4,6 +4,8 @@ Local Research Director exercise. Project evidence is synthetic. Framework summa
 
 ## Local development
 
+Start at the [public website](http://127.0.0.1:5173/). See [Phase 8 accounts and permissions](docs/PUBLIC_PORTAL.md) for first administrator setup, institution claims and dashboard access.
+
 Phase 6 adds [Impact & participation](http://127.0.0.1:5173/#impact). See the [local assessment workflow](docs/IMPACT_AND_PARTICIPATION.md) for the proposed weights, evidence rules and simulated roles.
 
 Open [Annual awards](http://127.0.0.1:5173/#awards) for the proposed 2027 cycle. The [Phase 7 guide](docs/ANNUAL_AWARDS.md) covers simulated nominations, ballots, judging and adjudication.
@@ -15,15 +17,17 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://127.0.0.1:5173. Both development and preview start a loopback API and timer. Run only one web process at a time. Run `pnpm worker` for background processing without the console. Stop with Ctrl+C. Store files are in the ignored .local directory. No credentials are required.
+Both development and preview start a loopback API and timer. Run only one web process at a time. Run `pnpm worker` for background processing without the console. Stop with Ctrl+C. Store files are in the ignored .local directory. Public pages require no credentials. The research console and its simulated desks require a local administrator account.
 
 Open the [phase 3 walkthrough](docs/RESEARCH_PHASE_3.md) for autonomous local discovery, institution review and the knowledge graph.
 
-The [Africa atlas](http://127.0.0.1:5173/#atlas) uses an offline public statistical extract. See the [phase 4 guide](docs/GEOGRAPHIC_INTELLIGENCE.md) for data sources, method, comparisons and limitations.
+The [Africa atlas](http://127.0.0.1:5173/countries) uses an offline public statistical extract. See the [phase 4 guide](docs/GEOGRAPHIC_INTELLIGENCE.md) for data sources, method, comparisons and limitations.
 
 Open [Intelligence reports](http://127.0.0.1:5173/#reports) or [Ask Agenda 2063 AI](http://127.0.0.1:5173/#ask). See the [phase 5 guide](docs/INTELLIGENCE_STUDIO.md) for language, speech, historical evidence and model limits.
 
 ## Walkthrough
+
+Sign in as an administrator and open [Research Director](http://127.0.0.1:5173/admin/research).
 
 1. Open Rural broadband rollout. Compare the bulletin and digest, then inspect the two operational rows. Check the source locators and hashes.
 2. Inspect Solar energy access for conflicting values. Inspect Agricultural processing for a single origin and the follow-up audit. Regional trade corridors has announcements only.

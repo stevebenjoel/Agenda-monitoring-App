@@ -37,6 +37,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |AWD-02|Local voting and adjudication|research/awards.mjs|tests/awards.test.mjs — SQL uniqueness, expiry, replay, holds and appeals|
 |AWD-03|Judging and certification|research/awards.mjs|tests/awards.test.mjs — citations, quorum, ties, altered ballots, two approvals and revocation|
 |AWD-04|Local awards interface|src/Awards.tsx|tests/browser.mjs — assessment to shortlist and voting with isolated time|
+|WEB-01|Public atlas, indicators, directory and framework|src/Portal.tsx, Atlas.tsx|tests/portal.test.mjs and browser.mjs — fixture consistency, profile filtering and 360px layout|
+|WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
+|WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
+|WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
 
 ## Specification coverage
 
@@ -238,31 +242,31 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S15-L251|Design original polished institutional UI: deep African green, restrained diplomatic gold, white/neutral surfaces, high-contrast typography; thou…|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L253|Public navigation:|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L253|Public navigation:|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L256|/countries and /countries/[slug] — interactive map/list and country page; /compare country indicator comparator.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L257|/regions/[slug] — regional trends and member countries.|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L258|/institutions, /institutions/[slug] — filters by type/sector/geo, profile and evidence timeline.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L258|/institutions, /institutions/[slug] — filters by type/sector/geo, profile and evidence timeline.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L259|/sectors/[slug], /categories/[slug] — sector/institution category directory, trend/coverage, research, recognition links.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L260|/projects, /projects/[id] — project discovery, verifiable progress and linked outcomes.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L261|/indicators/[id] — definition, observations/revisions, benchmark, sources and chart/table export.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L260|/projects, /projects/[id] — project discovery, verifiable progress and linked outcomes.|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L261|/indicators/[id] — definition, observations/revisions, benchmark, sources and chart/table export.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L262|/intelligence — verified intelligence feed, filters, source/original and development stage.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L263|/evidence/[id] — claim/evidence detail, status, source links, corrections.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L264|/research, /research/[id] — public approved mission outputs, questions, methodology and evidence; do not reveal private prompts/PII.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L265|/reports, /reports/[slug] — publications, citations, translation, listen/read/export.|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L266|/opportunities — development gap intelligence, uncertainty and relevant evidence.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L266|/opportunities — development gap intelligence, uncertainty and relevant evidence.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L267|/ask — AI conversational research assistant with sources and TTS controls.|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L268|/participate — submit evidence, citizen survey, feedback, nomination and eligibility.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L269|/awards, /awards/[cycle], /awards/[cycle]/[category] — categories/candidate cards, criteria, schedule and ballot with secure submit/receipt; resu…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L268|/participate — submit evidence, citizen survey, feedback, nomination and eligibility.|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L269|/awards, /awards/[cycle], /awards/[cycle]/[category] — categories/candidate cards, criteria, schedule and ballot with secure submit/receipt; resu…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L270|/verify-award/[ref] — certificate verification and status.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L271|/methodology, /about, /partners, /privacy, /terms, /corrections, /accessibility, /help — transparency/independence, governance, sponsorship discl…|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L273|Authenticated areas:|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L274|/account — profile, locale/TTS, notifications, privacy requests, vote receipts, nomination/submission status, chats, saved research/watchlists.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L275|/institution/dashboard — claim profile, staff roles, project/evidence submission, questionnaires, review responses, status, analytics, alignment …|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L276|/review — verifier queue and side-by-side evidence, adjudication with reason, assignments and deadlines.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L271|/methodology, /about, /partners, /privacy, /terms, /corrections, /accessibility, /help — transparency/independence, governance, sponsorship discl…|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L273|Authenticated areas:|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L274|/account — profile, locale/TTS, notifications, privacy requests, vote receipts, nomination/submission status, chats, saved research/watchlists.|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L275|/institution/dashboard — claim profile, staff roles, project/evidence submission, questionnaires, review responses, status, analytics, alignment …|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L276|/review — verifier queue and side-by-side evidence, adjudication with reason, assignments and deadlines.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L277|/jury — conflict declarations, assigned nominees, rubric, sealed submissions and review status.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L278|/admin dashboard — operational overview, real source health, research tasks, coverage, model usage/cost, backlog and governance.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L278|/admin dashboard — operational overview, real source health, research tasks, coverage, model usage/cost, backlog and governance.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L279|/admin/research — command centre objective/geography/period/depth/mode/limits, preview questions/DAG, launch/pause/resume/cancel, branch status, …|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L280|/admin/mission-control — agent registry, scheduler, execution log, live events, failures, retry/replay, source health, spending caps, approval qu…|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L281|/admin/sources — connector configuration, authorization records, credentials reference, test connection, sync schedules, import/replay.|Planned|web / exercise listed journeys on mobile and desktop by role|
@@ -270,9 +274,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L283|/admin/institutions, /admin/projects, /admin/evidence — discovery queue, merge, evidence, moderation, audit, correction.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L284|/admin/surveys, /admin/outreach — questionnaires, submissions, approved distribution.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L285|/admin/assessments, /admin/awards, /admin/voting, /admin/jury, /admin/appeals — methodology, eligible candidates, results, fraud and audit.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L286|/admin/publications, /admin/integrations, /admin/users, /admin/roles, /admin/audit, /admin/settings — editorial approval, adapters, permissions a…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L286|/admin/publications, /admin/integrations, /admin/users, /admin/roles, /admin/audit, /admin/settings — editorial approval, adapters, permissions a…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L287|/admin/billing — budget controls, subscription plans, entitlement checks, optional provider integration and invoice status.|Planned|web / exercise listed journeys on mobile and desktop by role|
-|S15-L289|Each screen must use real APIs, authorization, filters, pagination, export where appropriate and honest loading/empty/error states. Provide mobil…|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L289|Each screen must use real APIs, authorization, filters, pagination, export where appropriate and honest loading/empty/error states. Provide mobil…|In progress|web / exercise listed journeys on mobile and desktop by role|
 
 ## 16. Canonical data model and API contracts
 
@@ -304,7 +308,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S17-L317|Proposed oversight: Continental Development Intelligence and Assessment Council; Scientific/Methodology Council; Continental Verification Secreta…|Planned|roles / reject unauthorized and conflicted decisions|
-|S17-L318|Roles: public reader, verified citizen/voter, institution representative and owner, correspondent, researcher, editor, verifier, lead verifier, m…|Planned|roles / reject unauthorized and conflicted decisions|
+|S17-L318|Roles: public reader, verified citizen/voter, institution representative and owner, correspondent, researcher, editor, verifier, lead verifier, m…|In progress|roles / reject unauthorized and conflicted decisions|
 |S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|Planned|roles / reject unauthorized and conflicted decisions|
 
 ## 18. External flagship integrations and sustainability
@@ -318,7 +322,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S19-L330|Threat-model the entire system and test mitigation. TLS, secure cookies/session tokens, MFA for privileged roles, RBAC/ABAC server-side authoriza…|Planned|security / test access, injection, retention and incident controls|
+|S19-L330|Threat-model the entire system and test mitigation. TLS, secure cookies/session tokens, MFA for privileged roles, RBAC/ABAC server-side authoriza…|In progress|security / test access, injection, retention and incident controls|
 |S19-L332|AI security: content treated as data; separate policy/tool broker from model; structured outputs, schema validation, no secrets in prompts, autho…|Planned|security / test access, injection, retention and incident controls|
 |S19-L334|Privacy/legal: document applicable jurisdictions and data protection obligations (including Nigerian and other relevant laws; obtain legal review…|Planned|security / test access, injection, retention and incident controls|
 

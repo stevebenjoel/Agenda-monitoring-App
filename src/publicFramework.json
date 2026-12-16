@@ -1,0 +1,176 @@
+{
+  "version": "AU-STYIP-2024.1",
+  "start": 2024,
+  "end": 2033,
+  "targets": [
+    {
+      "id": "M1-E3",
+      "moonshot": 1,
+      "title": "Households with electricity access",
+      "target": "80%",
+      "page": 27
+    },
+    {
+      "id": "M2-B1",
+      "moonshot": 2,
+      "title": "Population with access to at least 6 Mb/s internet",
+      "target": "80%",
+      "page": 33
+    },
+    {
+      "id": "M2-A1",
+      "moonshot": 2,
+      "title": "Progress on inter-African road connections",
+      "target": "≥80%",
+      "page": 33
+    },
+    {
+      "id": "M2-A2",
+      "moonshot": 2,
+      "title": "Progress on inter-African rail connections",
+      "target": "≥50%",
+      "page": 33
+    }
+  ],
+  "goalsURL": "https://www.au.int/en/agenda2063/goals",
+  "planURL": "https://au.int/sites/default/files/newsevents/workingdocuments/43517-wd-Agenda_2063_STYIP_Feb_2024_Launch_Version.pdf#page=22",
+  "themes": [
+    {
+      "id": 1,
+      "title": "Inclusive prosperity and sustainability",
+      "moonshot": "At least middle-income status in every member state"
+    },
+    {
+      "id": 2,
+      "title": "Continental integration",
+      "moonshot": "Greater integration and connectivity"
+    },
+    {
+      "id": 3,
+      "title": "Governance, rights and justice",
+      "moonshot": "Responsive public institutions"
+    },
+    {
+      "id": 4,
+      "title": "Peace and security",
+      "moonshot": "Amicable conflict resolution"
+    },
+    {
+      "id": 5,
+      "title": "Cultural identity and shared heritage",
+      "moonshot": "Promotion of African cultures and values"
+    },
+    {
+      "id": 6,
+      "title": "People-led development",
+      "moonshot": "More empowered and productive citizens"
+    },
+    {
+      "id": 7,
+      "title": "Global influence and partnership",
+      "moonshot": "Stronger influence in global affairs"
+    }
+  ],
+  "goals": [
+    {
+      "id": 1,
+      "aspiration": 1,
+      "title": "Living standards and well-being"
+    },
+    {
+      "id": 2,
+      "aspiration": 1,
+      "title": "Education, skills and innovation"
+    },
+    {
+      "id": 3,
+      "aspiration": 1,
+      "title": "Health and nutrition"
+    },
+    {
+      "id": 4,
+      "aspiration": 1,
+      "title": "Economic transformation"
+    },
+    {
+      "id": 5,
+      "aspiration": 1,
+      "title": "Agricultural productivity"
+    },
+    {
+      "id": 6,
+      "aspiration": 1,
+      "title": "Blue economy"
+    },
+    {
+      "id": 7,
+      "aspiration": 1,
+      "title": "Climate resilience and sustainability"
+    },
+    {
+      "id": 8,
+      "aspiration": 2,
+      "title": "African political unity"
+    },
+    {
+      "id": 9,
+      "aspiration": 2,
+      "title": "Continental finance and monetary institutions"
+    },
+    {
+      "id": 10,
+      "aspiration": 2,
+      "title": "Continental infrastructure"
+    },
+    {
+      "id": 11,
+      "aspiration": 3,
+      "title": "Democracy, justice and rights"
+    },
+    {
+      "id": 12,
+      "aspiration": 3,
+      "title": "Effective institutions and leadership"
+    },
+    {
+      "id": 13,
+      "aspiration": 4,
+      "title": "Preserving peace and stability"
+    },
+    {
+      "id": 14,
+      "aspiration": 4,
+      "title": "Continental peace mechanisms"
+    },
+    {
+      "id": 15,
+      "aspiration": 4,
+      "title": "African Peace and Security Architecture"
+    },
+    {
+      "id": 16,
+      "aspiration": 5,
+      "title": "African cultural renewal"
+    },
+    {
+      "id": 17,
+      "aspiration": 6,
+      "title": "Gender equality"
+    },
+    {
+      "id": 18,
+      "aspiration": 6,
+      "title": "Youth and child empowerment"
+    },
+    {
+      "id": 19,
+      "aspiration": 7,
+      "title": "International partnerships and coexistence"
+    },
+    {
+      "id": 20,
+      "aspiration": 7,
+      "title": "Financing African development"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { participationService } from "./participation.mjs";
 import { awardService } from "./awards.mjs";
+import { portalService } from "./portal.mjs";
 import { editorialService } from "./editorial.mjs";
 import { discoveryService } from "./discovery.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -433,6 +434,7 @@ export function openStore(
   });
   return {
     participation,
+    portal: portalService({db,tx}),
     awards: awardService({ db, tx, clock, cards: participation.awardCards }),
     editorial,
     intelligence,
