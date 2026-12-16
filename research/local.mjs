@@ -54,9 +54,11 @@ export function middleware(store, port) {
           return reply(413, {});
       }
       const data = JSON.parse(body);
-      if (req.url === "/api/impact") {
+      if (req.url === "/api/impact" || req.url === "/api/awards") {
         try {
-          return reply(200, await store.participation.command(data));
+          const service =
+            req.url === "/api/impact" ? store.participation : store.awards;
+          return reply(200, await service.command(data));
         } catch (error) {
           return reply(400, {
             error:

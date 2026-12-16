@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { participationService } from "./participation.mjs";
+import { awardService } from "./awards.mjs";
 import { editorialService } from "./editorial.mjs";
 import { discoveryService } from "./discovery.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -421,16 +422,18 @@ export function openStore(
       save(m);
     });
   }
+  const participation = participationService({
+    db,
+    tx,
+    clock,
+    intelligence,
+    model,
+    send,
+    quota: (day) => quota(all(), day),
+  });
   return {
-    participation: participationService({
-      db,
-      tx,
-      clock,
-      intelligence,
-      model,
-      send,
-      quota: (day) => quota(all(), day),
-    }),
+    participation,
+    awards: awardService({ db, tx, clock, cards: participation.awardCards }),
     editorial,
     intelligence,
     research,

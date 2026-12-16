@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { openStore } from "../research/engine.mjs";
 import { middleware } from "../research/local.mjs";
 mkdirSync(".local", { recursive: true });
-const store = openStore(":memory:");
+let awardTime;
+const store = openStore(":memory:", { clock: () => awardTime ?? Date.now() });
 store.discover();
 const server = await preview({
   configFile: false,
@@ -336,6 +337,86 @@ try {
   await impact.locator("input[name=declare]").check();
   await impact.getByText("Save scorecard").click();
   await impact.getByText("80.00 · Current").waitFor();
+  await page.getByText("Annual awards", { exact: true }).click();
+  const awards = page.locator(".awards");
+  const hit = async (title) =>
+    awards.getByRole("button", { name: title, exact: true }).click();
+  const desk = async (name) => {
+    await awards.getByLabel("Simulated desk").selectOption(name);
+    await page.waitForFunction(
+      (n) =>
+        document.querySelector(".awardscope label:nth-child(2) select")
+          ?.value === n && !document.querySelector(".awards fieldset").disabled,
+      name,
+    );
+  };
+  async function decision(name) {
+    const form = awards
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name, exact: true }) });
+    if (await form.locator("textarea").count())
+      await form
+        .locator("textarea")
+        .fill("Checked synthetic evidence and consent");
+    await form.locator("input[type=checkbox]").check();
+    await hit(name);
+  }
+  await awards.getByText("Annual calendar").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".local/awards.png" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: ".local/awards-mobile.png", fullPage: true });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 360);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  awardTime = Date.UTC(2027, 3);
+  await decision("Freeze and schedule");
+  await awards.getByText(/Frozen rules/).waitFor();
+  await hit("Nominations");
+  await decision("Submit nomination");
+  await awards.getByText(/pilot · Pending/).waitFor();
+  await desk("Reviewer");
+  await decision("Approve shortlist entry");
+  await awards.getByText(/pilot · Shortlisted/).waitFor();
+  awardTime = Date.UTC(2027, 9, 10);
+  await hit("Public vote");
+  await desk("Voter 1");
+  await decision("Request voter pass");
+  await awards.getByText(/Pass expires/).waitFor();
+  await decision("Confirm vote for Riverlink fibre pilot");
+  await awards.getByText(/Receipt ·/).waitFor();
+  for (const voter of ["Voter 2", "Voter 3"]) {
+    await desk(voter);
+    await decision("Request voter pass");
+    await awards.getByText(/Pass expires/).waitFor();
+    await decision("Confirm vote for Riverlink fibre pilot");
+    await awards.getByText(/Receipt ·/).waitFor();
+  }
+  awardTime = Date.UTC(2027, 10, 5);
+  await hit("Jury");
+  for (const juror of ["Juror 1", "Juror 2"]) {
+    await desk(juror);
+    for (const field of ["first", "second", "third"])
+      await awards.locator("input[name=" + field + "]").fill("80");
+    await decision("Submit assessment");
+    await awards.getByText("Assessment submitted").waitFor();
+  }
+  awardTime = Date.UTC(2027, 10, 28);
+  await hit("Integrity");
+  await desk("Auditor");
+  await decision("Certify audit");
+  await awards.getByText(/^Audit · /).waitFor();
+  await hit("Results");
+  for (const person of ["Chair", "Trustee"]) {
+    await desk(person);
+    await decision("Approve Riverlink fibre pilot");
+    await awards
+      .getByText(person === "Chair" ? /83.00 · Proposed/ : /83.00 · Winner/)
+      .waitFor();
+  }
+  awardTime = Date.UTC(2027, 11, 16);
+  await desk("Coordinator");
+  await decision("Publish local citation");
+  await awards.getByText("Published · Riverlight Networks").waitFor();
   assert.deepEqual(errors, []);
   console.log("Browser workflow passed");
 } catch (err) {

@@ -368,5 +368,41 @@ export function participationService({
       return result;
     });
   }
-  return { command };
+  function awardCards(period) {
+    const s = read(),
+      graph = intelligence.view();
+    return s.cards
+      .filter((c) => c.period === period)
+      .flatMap((c) => {
+        const org = graph.institutions.find((o) => o.id === c.org);
+        if (
+          !org ||
+          !org.projects.includes(c.project) ||
+          context(s, graph, c).hash !== c.hash
+        )
+          return [];
+        return [
+          {
+            id: c.id,
+            name: c.name,
+            title: c.title,
+            type: org.type,
+            country: org.country,
+            topic: c.topic,
+            score: c.score,
+            hash: c.hash,
+            methodology: c.rule.version,
+            limitations: c.limitations,
+            evidence: c.rows
+              .filter((r) => r.applicable)
+              .map((r) => ({
+                criterion: criteria[r.index].title,
+                value: r.value,
+                refs: r.citations.map((v) => v.id),
+              })),
+          },
+        ];
+      });
+  }
+  return { command, awardCards };
 }

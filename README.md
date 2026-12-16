@@ -6,6 +6,8 @@ Local Research Director exercise. Project evidence is synthetic. Framework summa
 
 Phase 6 adds [Impact & participation](http://127.0.0.1:5173/#impact). See the [local assessment workflow](docs/IMPACT_AND_PARTICIPATION.md) for the proposed weights, evidence rules and simulated roles.
 
+Open [Annual awards](http://127.0.0.1:5173/#awards) for the proposed 2027 cycle. The [Phase 7 guide](docs/ANNUAL_AWARDS.md) covers simulated nominations, ballots, judging and adjudication.
+
 Use Node.js 24 and pnpm 11.25.0. Run these commands from the repository root.
 
 ```sh

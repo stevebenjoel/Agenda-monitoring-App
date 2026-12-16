@@ -33,6 +33,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |IMP-02|Local moderation and snapshots|research/participation.mjs|tests/impact.test.mjs — consent, review, appeal, restart and stale records|
 |IMP-03|Multilingual gap questionnaires|research/questionnaire.mjs|tests/impact.test.mjs — model doubles, allowance, versions and expiry|
 |IMP-04|Local participant and reviewer interface|src/Impact.tsx|tests/browser.mjs — draft, freeze, submit, moderate and respond|
+|AWD-01|Annual rounds, evidence and nominations|research/awards.mjs, participation.mjs|tests/awards.test.mjs — cohort, stale cards, deadlines and replacement round|
+|AWD-02|Local voting and adjudication|research/awards.mjs|tests/awards.test.mjs — SQL uniqueness, expiry, replay, holds and appeals|
+|AWD-03|Judging and certification|research/awards.mjs|tests/awards.test.mjs — citations, quorum, ties, altered ballots, two approvals and revocation|
+|AWD-04|Local awards interface|src/Awards.tsx|tests/browser.mjs — assessment to shortlist and voting with isolated time|
 
 ## Specification coverage
 
@@ -215,11 +219,11 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S13-L231|Annual recognition track: AI discovery → automated investigation → evidence verification → eligibility check → independent approval and consent w…|Planned|recognition / simulate concurrent ballots, jury and appeal|
-|S13-L233|All institutional categories must have category-specific recognition participation; for countries, ministries, parastatals and public institution…|Planned|recognition / simulate concurrent ballots, jury and appeal|
-|S13-L235|Voter workflow: verify account (email OTP and optional appropriately authorized phone verification), consent and eligibility, select cycle/catego…|Planned|recognition / simulate concurrent ballots, jury and appeal|
-|S13-L237|Award scoring proposed for approved eligible non-political projects/organizations: 60% evidence-based ADII, 25% independent jury assessment, 15% …|Planned|recognition / simulate concurrent ballots, jury and appeal|
-|S13-L239|Award admin pages: cycle builder, categories, ballots, AI nominee discovery, shortlists, jury assignments, anonymized ballots, fraud queue, audit…|Planned|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L231|Annual recognition track: AI discovery → automated investigation → evidence verification → eligibility check → independent approval and consent w…|In progress|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L233|All institutional categories must have category-specific recognition participation; for countries, ministries, parastatals and public institution…|In progress|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L235|Voter workflow: verify account (email OTP and optional appropriately authorized phone verification), consent and eligibility, select cycle/catego…|In progress|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L237|Award scoring proposed for approved eligible non-political projects/organizations: 60% evidence-based ADII, 25% independent jury assessment, 15% …|In progress|recognition / simulate concurrent ballots, jury and appeal|
+|S13-L239|Award admin pages: cycle builder, categories, ballots, AI nominee discovery, shortlists, jury assignments, anonymized ballots, fraud queue, audit…|In progress|recognition / simulate concurrent ballots, jury and appeal|
 
 ## 14. Reports, Ask Agenda AI and text-to-speech
 

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, lazy, Suspense } from "react";
 const Atlas = lazy(() => import("./Atlas"));
 const Studio = lazy(() => import("./Studio"));
 const Impact = lazy(() => import("./Impact"));
-const routes = ["#atlas", "#reports", "#ask", "#impact"];
+const Awards = lazy(() => import("./Awards"));
+const routes = ["#atlas", "#reports", "#ask", "#impact", "#awards"];
 function routePage() {
   const index = routes.indexOf(location.hash);
   return index < 0 ? 0 : index + 11;
@@ -12,6 +13,7 @@ function routePage() {
 import {
   Activity,
   Scale,
+  Trophy,
   Newspaper,
   MessagesSquare,
   Globe2,
@@ -149,6 +151,7 @@ const pages = [
   "Intelligence reports",
   "Ask Agenda 2063 AI",
   "Impact & participation",
+  "Annual awards",
 ];
 const icons = [
   LayoutDashboard,
@@ -166,6 +169,7 @@ const icons = [
   Newspaper,
   MessagesSquare,
   Scale,
+  Trophy,
 ];
 const subjects = [RadioTower, Sun, Tractor, HeartPulse, GraduationCap, Truck];
 const names = [
@@ -424,7 +428,7 @@ function App() {
           </div>
         </div>
         <nav>
-          {[0, 11, 12, 13, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
+          {[0, 11, 12, 13, 14, 15, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
             const p = pages[i];
             const Icon = icons[i];
             return (
@@ -506,7 +510,11 @@ function App() {
             <p>Opening workspace…</p>
           ) : (
             <>
-              {page === 14 ? (
+              {page === 15 ? (
+                <Suspense fallback={<p>Opening awards…</p>}>
+                  <Awards impact={() => navigate(14)} />
+                </Suspense>
+              ) : page === 14 ? (
                 <Suspense fallback={<p>Opening impact desk…</p>}>
                   <Impact
                     graph={data.intelligence}
