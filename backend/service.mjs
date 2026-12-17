@@ -6,7 +6,7 @@ import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
 import { impactView, impactAction } from "./impact.mjs";
 import { awardView } from "./award-view.mjs";
-import { awardAction } from "./awards.mjs";
+import { awardAction, nominationTick } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
 import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
@@ -877,6 +877,9 @@ export function service(
     }
   }
   return {
+    nominationTick: c.awardKey
+      ? () => nominationTick(db, c.awardKey)
+      : undefined,
     site,
     webhook: payments.webhook,
     licensed: dev.data,

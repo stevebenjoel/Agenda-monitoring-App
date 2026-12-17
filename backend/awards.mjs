@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { developmentCards, shortlistPool } from "./award-discovery.mjs";
 import { notify } from "./notifications.mjs";
 import { check, digest, text } from "../research/assessment.mjs";
 import { tally } from "../research/tally.mjs";
@@ -113,6 +114,12 @@ async function create(t, a, x, secret, now) {
   check(has(a, "manage"));
   const { year, period, area, threshold, quorum, judges, panel, weights } = x;
   const category = text(x.category, 3, 60);
+  check(x.automatic === undefined || typeof x.automatic === "boolean");
+  if (x.automatic)
+    check(
+      inRange(x.minimumProjects, 1, 300),
+      "Select a minimum number of verified projects.",
+    );
   check(
     inRange(year, 2026, 2100) &&
       inRange(period, 2015, year) &&
@@ -165,6 +172,9 @@ async function create(t, a, x, secret, now) {
     cohort,
     number: prior.length + 1,
     creator: a.account,
+    ...(x.automatic
+      ? { automatic: true, minimumProjects: x.minimumProjects }
+      : {}),
     year,
     period,
     area,
@@ -209,16 +219,24 @@ async function slate(t, r, secret) {
       (!es.length || digest(es.map((e) => e.signature).sort()) === r.slate),
     "Incomplete nominations.",
   );
+  const cards =
+    r.automatic && ns.length ? await developmentCards(t, r.period) : null;
   return Promise.all(
     ns.map(async (n) => {
       const e = es.find((v) => v.$id === n.$id);
       check(
-        e && seal(secret, n, e) === e.signature,
+        e &&
+          n.$id === key("nomination", r.id, n.assessment) &&
+          seal(secret, n, e) === e.signature,
         "Nomination integrity check failed.",
       );
       const body = JSON.parse(e.body);
       const live =
-        n.state === "Rejected" ? null : await awardCard(t, n.assessment);
+        n.state === "Rejected"
+          ? null
+          : cards
+            ? cards.get(n.assessment)
+            : await awardCard(t, n.assessment);
       return {
         id: n.$id,
         signature: e.signature,
@@ -306,7 +324,17 @@ async function examine(t, r, secret, entries) {
       check(
         signature ===
           mac(secret, "jury", r.id, j.nominee, j.judge, j.recused, rubric) &&
-          r.panel.includes(j.judge),
+          r.panel.includes(j.judge) &&
+          j.$id ===
+            key(
+              "jury",
+              r.id,
+              j.judge,
+              options.find((e) => e.card.id === j.nominee)?.id,
+            ) &&
+          options.some(
+            (e) => e.card.id === j.nominee && e.card.hash === rubric.citation,
+          ),
         "Jury record changed.",
       );
       return {
@@ -331,12 +359,27 @@ async function examine(t, r, secret, entries) {
       "Appeal integrity check failed.",
     );
   check(appeals.length === trail.filter((v) => v.action === "Appeal").length);
+  const conflict =
+    r.automatic &&
+    options.some(
+      (e) =>
+        e.involved.includes(e.reviewer) ||
+        reviews.some(
+          (j) =>
+            !j.recused && j.entry === e.card.id && e.involved.includes(j.judge),
+        ) ||
+        e.involved.some((account) =>
+          signedVotes.has(key("ballot", r.id, voter(secret, r.id, account))),
+        ),
+    );
   const result = tally({ entries, config: r, reviews }, votes);
-  const issue = stale(entries)
-    ? "Project evidence changed. Cancel and replace this round."
-    : appeals.some((p) => p.state === "Pending")
-      ? "Resolve all appeals."
-      : result.issue;
+  const issue = conflict
+    ? "A new conflict of interest requires a replacement round."
+    : stale(entries)
+      ? "Project evidence changed. Cancel and replace this round."
+      : appeals.some((p) => p.state === "Pending")
+        ? "Resolve all appeals."
+        : result.issue;
   const fingerprint = digest([
     r.id,
     options.map((e) => e.card).sort((a, b) => a.id.localeCompare(b.id)),
@@ -347,6 +390,76 @@ async function examine(t, r, secret, entries) {
   ]);
   if (r.audit) check(r.audit.hash === fingerprint, "Certified tally changed.");
   return { votes, reviews, appeals, result, issue, fingerprint, trail };
+}
+// The web runtime alone holds the awards signing key. Each round has a single
+// signed intake snapshot, with deterministic IDs and a transaction for replica races.
+export async function nominationTick(db, secret, clock = Date.now) {
+  if (!secret) return;
+  const scheduled = await db.list("rounds", { state: "Scheduled" }, 101);
+  check(scheduled.length <= 100, "Review scheduled round capacity.");
+  let failures = 0;
+  for (const row of scheduled) {
+    try {
+      const candidate = read(row, secret);
+      if (
+        !candidate.automatic ||
+        candidate.snapshot ||
+        phase(candidate, clock()) !== "Nominations"
+      )
+        continue;
+      await db.transaction(async (t) => {
+        const r = read(await t.get("rounds", row.$id), secret);
+        if (!r.automatic || r.snapshot || phase(r, clock()) !== "Nominations")
+          return;
+        check(!r.entries && !(await list(t, "nominations", r.id, 25)).length);
+        const pool = shortlistPool(
+          await developmentCards(t, r.period),
+          (c) => matches(r, c) && c.projects >= r.minimumProjects,
+        );
+        if (!pool.qualified || phase(r, clock()) !== "Nominations") return;
+        const signatures = [];
+        for (const { card } of pool.selected) {
+          const id = key("nomination", r.id, card.id);
+          const n = { roundId: r.id, assessment: card.id, state: "Pending" };
+          const meta = {
+            roundId: r.id,
+            actor: "award-discovery",
+            body: JSON.stringify({
+              card,
+              channel: "Verified development scores",
+              reason:
+                "Annual project-weighted score meets the signed eligibility rules.",
+            }),
+            reviewer: "-",
+            note: "-",
+          };
+          check(meta.body.length <= 5500);
+          const signature = seal(secret, n, meta);
+          await t.add("nominations", id, n);
+          await t.add("awardEntries", id, { ...meta, signature });
+          signatures.push(signature);
+        }
+        const at = clock();
+        check(phase(r, at) === "Nominations");
+        r.entries = signatures.length;
+        r.slate = digest(signatures.sort());
+        r.snapshot = { at: iso(at), qualified: pool.qualified };
+        await save(
+          t,
+          r,
+          secret,
+          "award-discovery",
+          "Automatic nominations",
+          r.id,
+          r.slate,
+          at,
+        );
+      });
+    } catch {
+      failures++;
+    }
+  }
+  check(!failures, "Automatic nomination scan incomplete.");
 }
 export async function awardAction(t, a, x, secret, now = Date.now()) {
   check(
@@ -374,6 +487,10 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
   const entries = await slate(t, r, secret);
   const e = entries.find((v) => v.id === x.id);
   if (x.action === "nominate") {
+    check(
+      !r.automatic,
+      "Automatic rounds accept verified annual results only.",
+    );
     check(
       p === "Nominations" &&
         (member(a) || has(a, "research")) &&
@@ -440,16 +557,17 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
     const meta = await t.get("awardEntries", e.id);
     const patch = { reviewer: actor, note: text(x.note, 8, 400) };
     await t.patch("nominations", e.id, { state: x.decision });
-    await notify(
-      t,
-      meta.actor,
-      e.id + "-" + x.decision,
-      "Awards",
-      "Nomination update",
-      "Your nomination has a new review decision. Check the awards desk for its current status.",
-      "/awards",
-      now,
-    );
+    if (!r.automatic)
+      await notify(
+        t,
+        meta.actor,
+        e.id + "-" + x.decision,
+        "Awards",
+        "Nomination update",
+        "Your nomination has a new review decision. Check the awards desk for its current status.",
+        "/awards",
+        now,
+      );
     const signature = seal(
       secret,
       { roundId: r.id, assessment: e.card.id, state: x.decision },
@@ -469,7 +587,13 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
         member(a) &&
         !r.panel.includes(actor) &&
         actor !== r.creator &&
-        !entries.some((v) => v.reviewer === actor) &&
+        !entries.some(
+          (v) =>
+            v.reviewer === actor ||
+            (r.automatic &&
+              v.status === "Shortlisted" &&
+              v.involved.includes(actor)),
+        ) &&
         x.consent === true &&
         e?.status === "Shortlisted" &&
         !stale(entries) &&
@@ -489,8 +613,9 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
     r.recent = r.recent.filter((n) => n > now - 60000).slice(-5);
     const registered = Date.parse(a.profile.registered);
     const state =
-      r.recent.length >= 5 &&
-      (!Number.isFinite(registered) || now - registered < 86400000)
+      (r.automatic && (!Number.isFinite(registered) || registered >= r.open)) ||
+      (r.recent.length >= 5 &&
+        (!Number.isFinite(registered) || now - registered < 86400000))
         ? "Held"
         : "Valid";
     r.recent.push(now);
@@ -514,6 +639,10 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
         typeof x.recused === "boolean",
     );
     const recused = x.recused;
+    check(
+      !(await t.get("jury", key("jury", r.id, actor, e.id))),
+      "Jury decision already recorded.",
+    );
     if (!recused)
       check(
         ![e.actor, e.reviewer, ...e.involved].includes(actor) &&
@@ -569,6 +698,11 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
       !(await t.get("ballots", bid)),
     "Independent staff access required.",
   );
+  if (r.automatic)
+    check(
+      !entries.some((e) => e.involved.includes(actor)),
+      "Independent staff access required.",
+    );
   const d = await examine(t, r, secret, entries);
   if (adjudicating) {
     check(

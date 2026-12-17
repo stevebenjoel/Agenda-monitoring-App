@@ -86,6 +86,10 @@ async function measures(db, selections) {
         : {}),
     };
     result.set(b.id, {
+      // Internal provenance for independent award review. Never serialize this object.
+      institutionId: b.institution?.id,
+      benchmarkActor: saved.get(b.id).actor,
+      correctionRequest: b.correction?.request,
       data,
       binding: key(
         "bulletin",
@@ -222,6 +226,21 @@ export async function selectionList(db, actor) {
     })
     .sort((a, b) => b.updated.localeCompare(a.updated));
 }
+export async function releasedMeasures(db, approved) {
+  const eligible = await measures(db, approved);
+  const out = [];
+  for (const r of approved) {
+    const item = eligible.get(r.$id);
+    if (
+      r.state === "Public" &&
+      r.kind === "Indicator" &&
+      item?.binding === r.binding &&
+      JSON.stringify(item.data) === r.body
+    )
+      out.push({ ...item, released: r.updated, publisher: r.actor });
+  }
+  return out;
+}
 export async function publicDesk(db) {
   const releases = await db.list(
     "publicSelections",
@@ -249,13 +268,9 @@ export async function publicDesk(db) {
       news.push({ ...item.data, released: r.updated });
   }
   const approved = releases.filter((r) => r.kind === "Indicator");
-  const eligible = await measures(db, approved);
-  const items = [];
-  for (const r of approved) {
-    const item = eligible.get(r.$id);
-    if (item?.binding === r.binding && JSON.stringify(item.data) === r.body)
-      items.push({ ...item.data, released: r.updated });
-  }
+  const items = (await releasedMeasures(db, approved)).map(
+    ({ data, released }) => ({ ...data, released }),
+  );
   const recent = (a, b) => b.released.localeCompare(a.released);
   return {
     news: news.sort(recent),

@@ -34,6 +34,7 @@ import { fixture, ticks } from "./hosted-fixture.mjs";
 import { feed } from "./catalogue-fixture.mjs";
 import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
+import { automaticAwards } from "./automatic-awards-fixture.mjs";
 import { awardsLab, secret, judge } from "./awards-fixture.mjs";
 import { awardView } from "../backend/award-view.mjs";
 import { publicRecords } from "../backend/public.mjs";
@@ -57,7 +58,7 @@ const lab = fixture();
 let newsLab = lab;
 const dispatches = await dispatchFixture();
 await dispatches.publish();
-const award = await awardsLab();
+let award = await awardsLab();
 const http = server(null);
 http.listen(0, "127.0.0.1");
 await once(http, "listening");
@@ -940,6 +941,21 @@ try {
     await page.goto(base + "/awards");
     await page.getByLabel("Award round").selectOption(award.round);
   };
+  const originalRound = award;
+  award = await automaticAwards();
+  award.go("start");
+  await award.tick();
+  await award.screen();
+  award.go("open");
+  await selectRound();
+  await page.getByText("Automatic nominations", { exact: true }).waitFor();
+  await page.getByText(/Impact score 50/).click();
+  await page.getByText("Review institutional evidence →").waitFor();
+  await audit.check(page, "automatic-award");
+  await page.getByLabel(/I am eligible/).check();
+  await click("Confirm vote for Énergie Ltd · 2026 development performance");
+  await page.getByText(/Ballot recorded · Held/).waitFor();
+  award = originalRound;
   await selectRound();
   await page.getByText(/Impact score 80/).click();
   await audit.check(page, "hosted-awards");
@@ -1082,7 +1098,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(31);
+  audit.finish(32);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

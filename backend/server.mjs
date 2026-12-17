@@ -458,6 +458,28 @@ export function server(
     }
   });
 
+  if (app?.nominationTick) {
+    let running = false;
+    async function scan() {
+      if (running) return;
+      running = true;
+      try {
+        await app.nominationTick();
+      } catch {
+        console.error(
+          "Automatic award nomination scan failed. Check the rounds and Appwrite access.",
+        );
+      } finally {
+        running = false;
+      }
+    }
+    http.once("listening", () => {
+      const timer = setInterval(scan, 60000);
+      timer.unref();
+      http.once("close", () => clearInterval(timer));
+      void scan();
+    });
+  }
   http.maxRequestsPerSocket = 200;
   http.requestTimeout = 15000;
   http.headersTimeout = 10000;

@@ -52,11 +52,24 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
     member(a) &&
     !r.panel.includes(a.account) &&
     a.account !== r.creator &&
-    !entries.some((e) => e.reviewer === a.account);
-  const proposed = p === "Nominations" && (voters || has(a, "research"));
+    !entries.some(
+      (e) =>
+        e.reviewer === a.account ||
+        (r.automatic &&
+          e.status === "Shortlisted" &&
+          e.involved.includes(a.account)),
+    );
+  const proposed =
+    !r.automatic && p === "Nominations" && (voters || has(a, "research"));
   out.round = {
     id,
     phase: p,
+    automatic: r.automatic,
+    minimumProjects: r.minimumProjects,
+    discovery:
+      r.automatic && screen
+        ? { ...r.snapshot, nominated: r.entries }
+        : undefined,
     category: r.category,
     year: r.year,
     period: r.period,
@@ -181,7 +194,11 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
               : b.state,
         appeal: appealFor(b.$id),
       };
-    } else if (p === "Voting" && !blocked) {
+    } else if (
+      p === "Voting" &&
+      !blocked &&
+      entries.some((e) => e.status === "Shortlisted")
+    ) {
       v.until = Math.min(r.close, now + 600000);
       v.token = ticket(secret, id, pseudo, v.until);
     }

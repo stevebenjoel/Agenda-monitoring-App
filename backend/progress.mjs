@@ -303,7 +303,7 @@ function group(items, by) {
 }
 const mean = (items) =>
   round(items.reduce((s, r) => s + r.score, 0) / items.length);
-function aggregate(rows) {
+export function aggregate(rows) {
   const projects = group(rows, (r) => r.caseId).map((metrics) => ({
     score: mean(metrics),
   }));

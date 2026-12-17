@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 34 automated award nominations](docs/HOSTED_AWARDS.md) covers verified annual scores, independent screening, voting, judging and integrity checks.
+
 [Phase 33 evidence review](docs/EVIDENCE_ADJUDICATION.md) covers AI assistance, feedback analysis and reviewed corrections to development scores.
 
 [Phase 32 institutional participation](docs/INSTITUTIONAL_PARTICIPATION.md) covers representative verification, evidence, corrections and citizen observations.

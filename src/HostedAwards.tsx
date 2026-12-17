@@ -9,6 +9,9 @@ type Card = {
   type: string;
   score: number;
   method: number;
+  org?: string;
+  projects?: number;
+  indicators?: number;
   hash: string;
   source: string;
   locator: string;
@@ -53,6 +56,9 @@ type Round = Record<(typeof steps)[number], number> & {
   phase: string;
   weights: number[];
   threshold: number;
+  automatic?: boolean;
+  minimumProjects?: number;
+  discovery?: { at?: string; qualified?: number; nominated: number };
   quorum: number;
   judges: number;
   notice?: string;
@@ -178,12 +184,38 @@ function Builder({ v, send }: { v: View; send: Send }) {
               steps.map((k) => [k, Date.parse(f.get(k) + "Z")]),
             ),
             area: f.get("area"),
+            automatic: f.has("automatic"),
+            minimumProjects: Number(f.get("minimumProjects")),
             category: f.get("category"),
             panel: f.getAll("panel"),
             weights: f.getAll("weight").map(Number),
           })
         }
       >
+        <fieldset>
+          <legend>Nomination source</legend>
+          <label>
+            <input name="automatic" type="checkbox" />
+            Automatically nominate institutions from verified annual development
+            scores
+          </label>
+          <p>
+            Leave unchecked for individual nominations from assessment
+            scorecards. Automatic rounds use one snapshot of published results
+            and require independent screening before voting.
+          </p>
+          <label>
+            Minimum verified projects for automatic nominations
+            <input
+              type="number"
+              name="minimumProjects"
+              min={1}
+              max={300}
+              defaultValue={1}
+              required
+            />
+          </label>
+        </fieldset>
         <div className="awardGrid">
           <label>
             Award year
@@ -329,6 +361,17 @@ function Nominee({ e, r, send }: { e: Entry; r: Round; send: Send }) {
           <p>
             {c.type} · Method v{c.method} · {r.period}
           </p>
+          {r.automatic && (
+            <>
+              <p>
+                {c.projects} projects · {c.indicators} indicators · Equal weight
+                per project
+              </p>
+              <a href={"/institutions/" + c.org}>
+                Review institutional evidence →
+              </a>
+            </>
+          )}
           {c.criteria.map((row, i) => (
             <p key={i}>
               {criteria[i]} ·{" "}
@@ -391,7 +434,8 @@ function Nominee({ e, r, send }: { e: Entry; r: Round; send: Send }) {
           }
         >
           <Confirm>
-            I am eligible and freely choose this project. This vote is final.
+            I am eligible and freely choose this{" "}
+            {r.automatic ? "institution" : "project"}. This vote is final.
           </Confirm>
         </Action>
       )}
@@ -667,6 +711,37 @@ export default function HostedAwards({
               {r.year} · {r.area} · {r.category}
             </small>
             <h2>{r.phase}</h2>
+            {r.automatic && (
+              <div className="awardResult">
+                <strong>Automatic nominations</strong>
+                <p>
+                  Published annual scores for {r.period} · at least{" "}
+                  {r.minimumProjects} verified{" "}
+                  {r.minimumProjects === 1 ? "project" : "projects"} and{" "}
+                  {r.threshold} points. Each project counts once. Up to 25
+                  nominees enter screening. Ties crossing the limit are held out
+                  together.
+                </p>
+                {r.discovery &&
+                  (r.discovery.at ? (
+                    <p>
+                      Snapshot {new Date(r.discovery.at).toLocaleString()} ·{" "}
+                      {r.discovery.qualified} qualified ·{" "}
+                      {r.discovery.nominated} nominated
+                    </p>
+                  ) : r.phase === "Nominations" ? (
+                    <p>
+                      Waiting for eligible published scores. The system checks
+                      every minute.
+                    </p>
+                  ) : null)}
+                <p>
+                  Representatives and contributors to shortlisted results cannot
+                  vote. Accounts registered during voting require an integrity
+                  check.
+                </p>
+              </div>
+            )}
             {r.notice && <p role="alert">{r.notice}</p>}
             {r.blocked && (
               <p role="alert">
@@ -730,7 +805,8 @@ export default function HostedAwards({
               </div>
             )}
           </section>
-          {r.phase === "Nominations" &&
+          {!r.automatic &&
+            r.phase === "Nominations" &&
             (me?.role === "Member" || me?.permissions.includes("research")) && (
               <section className="portalCard">
                 <h2>Nominate an institution</h2>
