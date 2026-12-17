@@ -2,6 +2,10 @@
 
 Local Research Director exercise. Project evidence is synthetic. Framework summaries link to AU references. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
 
+## Quality assurance
+
+Run `pnpm qa` with the test browser installed. The [Phase 21 guide](docs/QUALITY_ASSURANCE.md) explains the four browser suites, automated accessibility checks, mobile layouts, traceability checks and manual release tests.
+
 ## Local development
 
 Start at the [public website](http://127.0.0.1:5173/). See [Phase 8 accounts and permissions](docs/PUBLIC_PORTAL.md) for first administrator setup, institution claims and dashboard access.

@@ -4,6 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "test:trace": "node tests/traceability.mjs",
+    "test:public": "node tests/public-qa.mjs",
+    "test:gateway": "node tests/gateway-qa.mjs",
+    "qa": "pnpm test:trace && pnpm test && pnpm build && pnpm preflight && pnpm test:public && pnpm test:gateway && pnpm test:deployment && pnpm test:browser",
     "dev": "vite --config vite.local.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --config vite.local.mjs",
@@ -37,6 +41,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "axe-core": "4.11.1",
     "playwright-core": "1.66.0",
     "prettier": "3.10.3",
     "typescript": "7.0.2",

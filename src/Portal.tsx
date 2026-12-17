@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import {
+  useRef,
   useState,
   useEffect,
   lazy,
@@ -1058,6 +1059,11 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
   );
 }
 const topics: Record<string, [string, string, string]> = {
+  accessibility: [
+    "Accessibility",
+    "Press Tab to reach Skip to main content. On small screens, open the menu with Enter and close it with Escape. Use Tab to move between map countries and Enter or Space to select one. The country selector provides a shorter route.",
+    "Use the atlas tables for exact values. Ask Agenda 2063 includes written answers and optional speech controls where supported. The site follows your device’s reduced motion preference. Accessibility testing is ongoing.",
+  ],
   methodology: [
     "Methodology",
     "The atlas reports national percentages from the World Bank World Development Indicators snapshot. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change.",
@@ -1111,6 +1117,7 @@ function Portal() {
     [error, fail] = useState(""),
     [open, menu] = useState(false),
     [revision, bump] = useState(0);
+  const toggle = useRef<HTMLButtonElement>(null);
   const me = site.me;
   const protectedRoute =
     consoleRoute ||
@@ -1164,7 +1171,6 @@ function Portal() {
                             "Africa atlas")
                           : topics[section]?.[0];
   useEffect(() => {
-    if (title) document.title = title + " · Agenda 2063 Monitor";
     api("site")
       .then(set)
       .catch(async () => {
@@ -1184,6 +1190,9 @@ function Portal() {
     window.addEventListener("pageshow", restore);
     return () => window.removeEventListener("pageshow", restore);
   }, []);
+  useEffect(() => {
+    if (title) document.title = title + " · Agenda 2063 Monitor";
+  }, [title]);
   const run: Run = async (body, url = "account") => {
     wait(true);
     say("");
@@ -1459,7 +1468,21 @@ function Portal() {
     );
   return (
     <div className="portal">
-      <div className="top">
+      <a className="skip" href="#main-content">
+        Skip to main content
+      </a>
+      <header
+        className="top"
+        onKeyDown={(e) => {
+          if (open && e.key === "Escape") {
+            menu(false);
+            toggle.current?.focus();
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) menu(false);
+        }}
+      >
         <div className="wrap">
           <a className="wordmark" href="/">
             <Globe2 size={35} />
@@ -1467,7 +1490,21 @@ function Portal() {
               Agenda 2063<small>MONITOR</small>
             </span>
           </a>
-          <div className={"pubnav" + (open ? " expanded" : "")}>
+          <button
+            ref={toggle}
+            className="hamb"
+            aria-label="Toggle menu"
+            aria-controls="primary-nav"
+            aria-expanded={open}
+            onClick={() => menu(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+          <nav
+            id="primary-nav"
+            aria-label="Main"
+            className={"pubnav" + (open ? " expanded" : "")}
+          >
             {nav.map(([href, label]) => (
               <a
                 key={href}
@@ -1481,7 +1518,7 @@ function Portal() {
                 {label}
               </a>
             ))}
-          </div>
+          </nav>
           <a className="signin" href={me ? "/account" : "/login"}>
             <UserRound size={17} />
             {me ? "My account" : "Sign in"}
@@ -1494,17 +1531,14 @@ function Portal() {
               </span>
             )}
           </a>
-          <button
-            className="hamb"
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            onClick={() => menu(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
-      </div>
-      <div className="wrap body" role="main">
+      </header>
+      <main
+        className="wrap body"
+        id="main-content"
+        tabIndex={-1}
+        aria-busy={busy}
+      >
         {title && (
           <div className="sectionline">
             <h1>{title}</h1>
@@ -1536,21 +1570,27 @@ function Portal() {
         <fieldset disabled={busy}>
           <Suspense fallback={<p>Loading…</p>}>{content}</Suspense>
         </fieldset>
-      </div>
-      <div className="foot">
+      </main>
+      <footer className="foot">
         <div className="wrap">
           <div>
             Agenda 2063 Monitor
             <small>Independent project · Preview edition</small>
           </div>
-          {["about", "methodology", "participate", "privacy"].map((t) => (
+          {[
+            "about",
+            "methodology",
+            "participate",
+            "privacy",
+            "accessibility",
+          ].map((t) => (
             <a key={t} href={"/" + t}>
               {topics[t][0]}
             </a>
           ))}
           <a href="/admin">Administration</a>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

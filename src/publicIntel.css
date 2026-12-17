@@ -44,6 +44,7 @@
   padding: 10px;
 }
 .portal .researchPage .askLine textarea {
+  color: #123d34;
   flex: 1;
   min-width: min(190px, 100%);
   margin: 0;

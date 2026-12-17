@@ -19,6 +19,11 @@
   margin: auto;
 }
 .portal .top {
+  height: auto;
+  padding: 0;
+  display: block;
+  color: inherit;
+  font-size: inherit;
   background: white;
   border-bottom: 1px solid var(--line);
   position: relative;
@@ -41,6 +46,8 @@
   color: #08604d;
   font-weight: 600;
 }
+.portal label a,
+.portal p a:not(.solid, .plain, .gold),
 .portal a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -543,6 +550,7 @@
     width: 110px;
   }
   .portal .pin a {
+    min-height: 36px;
     font-size: 13px;
     padding-left: 6px;
   }
@@ -568,5 +576,70 @@
   }
   .portal .foot .wrap {
     gap: 16px;
+  }
+}
+.portal main.body {
+  display: block;
+  min-width: 0;
+  padding-inline: 0;
+}
+.portal .foot small {
+  color: #506560;
+}
+.portal .skip {
+  position: fixed;
+  z-index: 99;
+  top: 8px;
+  left: 8px;
+  padding: 12px 18px;
+  background: white;
+  border: 2px solid currentColor;
+  transform: translateY(-150%);
+}
+.portal .skip:focus {
+  transform: none;
+}
+.portal :focus-visible {
+  outline: 3px solid #00533f;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.portal .hamb {
+  order: 3;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+@media (max-width: 1120px) {
+  .portal .pubnav.expanded {
+    max-height: calc(100dvh - 82px);
+    overflow-y: auto;
+  }
+  .portal .pubnav a {
+    flex: none;
+  }
+}
+@media (max-width: 380px) {
+  .portal .top .wrap {
+    gap: 4px;
+  }
+  .portal .signin {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .portal .wordmark {
+    font-size: 15px;
+  }
+  .portal .wordmark svg {
+    width: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

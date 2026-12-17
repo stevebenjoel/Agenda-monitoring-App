@@ -2,7 +2,7 @@
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
-## Verified local subset
+## Local implementation and verification scope
 
 |ID|Scope|Location|Acceptance evidence|
 |---|---|---|---|
@@ -17,7 +17,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-09|Real model, approved external data, Appwrite auth, shared hosting|Blocked|Await approved configuration and live smoke tests|
 |ARD-10|Versioned goals, selected targets and classifier|research/framework.mjs|tests/phase2.test.mjs — numbering, ambiguity and abstention|
 |ARD-11|Mapping decisions and search|src/Framework.tsx, research/engine.mjs|tests/browser.mjs and tests/phase2.test.mjs — select, reject invalid IDs and search|
-|ARD-12|Opt-in contextual series|research/connectors.mjs|tests/phase2.test.mjs and RESEARCH_PHASE_2.md — provider contracts, scope, limits and isolation|
+|ARD-12|Opt-in contextual series|research/connectors.mjs|tests/phase2.test.mjs and docs/RESEARCH_PHASE_2.md — provider contracts, scope, limits and isolation|
 |ARD-13|Grounded review with test doubles|research/brief.mjs, research/model.mjs|tests/phase2.test.mjs — exact citations, quota and fallback|
 |ARD-14|Local discovery, source approvals, versioning and scheduler|research/discovery.mjs|tests/intelligence.test.mjs — grant, revoke, retry, resume and replay|
 |ARD-15|Institutional leads and role attribution|research/graph.mjs|tests/intelligence.test.mjs — separate IDs, reversible merge and conflicts|
@@ -50,7 +50,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-24|Institutional records and project relationships|backend/discovery.mjs, src/ResearchLibrary.tsx|tests/discovery.test.mjs — syndication, conflict, identity collision and withdrawal|
 |ARD-25|Metered AI report drafting, fallback and stale editions|backend/briefs.mjs, spending.mjs, docs/HOSTED_DISCOVERY.md|tests/discovery.test.mjs and deployment.mjs — simulation only. Live catalogue and provider testing pending.|
 |ARD-22|Worker monitoring, schedules and controls|src/Director.tsx, docs/HOSTED_RESEARCH.md|tests/deployment.mjs — simulated hosted workflow and mobile width. Live staging pending.|
-|IMP-04|Hosted project assessments and versioned methodology|backend/impact.mjs, research/assessment.mjs|tests/hosted-impact.test.mjs — weighted results, exclusions, missing evidence, conflicting measurements and supersession|
+|IMP-07|Hosted project assessments and versioned methodology|backend/impact.mjs, research/assessment.mjs|tests/hosted-impact.test.mjs — weighted results, exclusions, missing evidence, conflicting measurements and supersession|
 |IMP-05|Private consent, document submissions and citizen observations|src/HostedImpact.tsx, backend/impact.mjs|tests/hosted-impact.test.mjs and deployment.mjs — moderation, privacy, duplicate submissions and withdrawal|
 |IMP-06|Hosted questionnaire generation and distribution|backend/survey-worker.mjs, research/questionnaire.mjs|tests/hosted-impact.test.mjs and deployment.mjs — paid ceiling, fallback, approval, expiry and responses. Live provider pending.|
 |AWD-05|Hosted annual rounds and screened institutional nominations|backend/awards.mjs, impact.mjs|tests/hosted-awards.test.mjs — live assessment checks, permissions, schedule freeze and rollback detection|
@@ -72,8 +72,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |BIL-19|Premium intelligence, controlled CSV, invoice and revenue monitoring|src/Billing.tsx, backend/billing.mjs, docs/HOSTED_BILLING.md|tests/billing.test.mjs, tests/deployment.mjs|
 |DEV-19|Licensed reads, subscription enforcement, key management and usage|backend/developer.mjs, server.mjs, src/Developer.tsx|tests/developer.test.mjs, tests/deployment.mjs — staging checks pending|
 |INT-19|Seven optional partner mappings, approval, signature checks, replay protection and private intake|backend/partners.mjs, docs/HOSTED_DEVELOPER.md|tests/developer.test.mjs — partner agreements and live integration pending|
-|SEC-20|Gateway hardening, dependency audit, static cache, asset budgets and SBOM|backend/server.mjs, assets.mjs, preflight.mjs, quality.yml|tests/appwrite.test.mjs and tests/deployment.mjs — loopback only, staging load pending|
+|SEC-20|Gateway hardening, dependency audit, static cache, asset budgets and SBOM|backend/server.mjs, assets.mjs, preflight.mjs, .github/workflows/quality.yml|tests/appwrite.test.mjs and tests/deployment.mjs — loopback only, staging load pending|
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
+|QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
+|TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -275,7 +277,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S15-L251|Design original polished institutional UI: deep African green, restrained diplomatic gold, white/neutral surfaces, high-contrast typography; thou…|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L251|Design original polished institutional UI: deep African green, restrained diplomatic gold, white/neutral surfaces, high-contrast typography; thou…|In progress (QA-21)|tests/public-qa.mjs, tests/deployment.mjs — keyboard, contrast, mobile and RTL checks. Full manual and PWA assessment pending.|
 |S15-L253|Public navigation:|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|In progress|web / exercise listed journeys on mobile and desktop by role|
@@ -372,21 +374,21 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S21-L346|Implement deterministic unit/integration/e2e fixtures explicitly labeled synthetic (never visible as real production data). Test at least:|Planned|tests / record fixture results against stated expectations|
-|S21-L347|Official framework version import, 55-member registry, category creation/translation and historical mapping.|Planned|tests / record fixture results against stated expectations|
-|S21-L348|Autonomous objective → valid questions → DAG → task scheduling → authorized search → evidence extraction → independent check → missing-info follo…|In progress|tests / record fixture results against stated expectations|
-|S21-L349|Research starts from scheduled/discovery trigger while no user is logged in; admin can inspect and pause/cancel; prompt injection cannot alter to…|In progress|tests / record fixture results against stated expectations|
-|S21-L350|Entity matching, provisional → reviewed profile → legitimate ownership claim; ambiguous aliases go to queue; merge/reversal preserves evidence.|Planned|tests / record fixture results against stated expectations|
-|S21-L351|Evidence verification, source lineage/page references, translation fidelity, correction propagation, rights of reply, restricted content access.|Planned|tests / record fixture results against stated expectations|
-|S21-L352|Statistics correct units, periods, historical revisions, missing not zero, comparable/uncomparable indicators, per-capita calculations and no dou…|Planned|tests / record fixture results against stated expectations|
-|S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|In progress|tests / record fixture results against stated expectations|
-|S21-L354|Category-specific nomination/vote eligibility; duplicate and simultaneous votes, opening/closing time, invalid role, idempotency, rate limiting, …|Planned|tests / record fixture results against stated expectations|
-|S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|In progress|tests/deployment.mjs, tests/browser.mjs. Verify device voices and staging permissions before launch.|
-|S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
-|S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
-|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18, DEV-19, INT-19)|tests / record fixture results against stated expectations|
-|S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|In progress (SEC-20, DR-20)|tests / record fixture results against stated expectations|
-|S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|Planned|tests / record fixture results against stated expectations|
+|S21-L346|Implement deterministic unit/integration/e2e fixtures explicitly labeled synthetic (never visible as real production data). Test at least:|In progress|tests/appwrite.test.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — Synthetic and offline fixtures. Staging isolation pending.|
+|S21-L347|Official framework version import, 55-member registry, category creation/translation and historical mapping.|In progress|tests/phase2.test.mjs, tests/atlas.test.mjs — Registry and framework mapping. Full import history and translations remain open.|
+|S21-L348|Autonomous objective → valid questions → DAG → task scheduling → authorized search → evidence extraction → independent check → missing-info follo…|In progress|tests/research.test.mjs, tests/discovery.test.mjs — Fixture workflows. Validate live sources separately.|
+|S21-L349|Research starts from scheduled/discovery trigger while no user is logged in; admin can inspect and pause/cancel; prompt injection cannot alter to…|In progress|tests/director.test.mjs, tests/discovery.test.mjs — Simulated scheduling, controls and tool boundaries.|
+|S21-L350|Entity matching, provisional → reviewed profile → legitimate ownership claim; ambiguous aliases go to queue; merge/reversal preserves evidence.|In progress|tests/intelligence.test.mjs, tests/portal.test.mjs — Graph and claim flows. Complete ownership reconciliation pending.|
+|S21-L351|Evidence verification, source lineage/page references, translation fidelity, correction propagation, rights of reply, restricted content access.|In progress|tests/discovery.test.mjs, tests/portal.test.mjs — Source conflicts and corrections. Translation fidelity and full propagation pending.|
+|S21-L352|Statistics correct units, periods, historical revisions, missing not zero, comparable/uncomparable indicators, per-capita calculations and no dou…|In progress|tests/atlas.test.mjs, tests/editorial.test.mjs — Coverage and missing values. Revisions and per-capita series remain open.|
+|S21-L353|ADII deterministic scores, criteria/weights/coverage thresholds, missing/optional criterion cases, versions frozen; affiliated entity same rubric…|In progress|tests/impact.test.mjs, tests/hosted-impact.test.mjs — Methodology, thresholds, evidence and versions.|
+|S21-L354|Category-specific nomination/vote eligibility; duplicate and simultaneous votes, opening/closing time, invalid role, idempotency, rate limiting, …|In progress|tests/awards.test.mjs, tests/hosted-awards.test.mjs — Eligibility, duplicate votes and fraud controls. Live contention tests pending.|
+|S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|In progress|tests/browser.mjs, tests/deployment.mjs, tests/public-intelligence.test.mjs — Multilingual answers, RTL, atlas and simulated speech. Device voices pending.|
+|S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|In progress|tests/hosted-impact.test.mjs, tests/notifications.test.mjs — Survey and notification fixtures. Live delivery and malware scanner pending.|
+|S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|In progress|tests/publications.test.mjs, tests/hosted-awards.test.mjs — Export, review and appeals. QR verification pending.|
+|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18, DEV-19, INT-19)|tests/developer.test.mjs, tests/billing.test.mjs — Signatures, entitlement and scope. Live partners pending.|
+|S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|In progress (SEC-20, DR-20)|tests/appwrite.test.mjs, tests/recovery.test.mjs, tests/deployment.mjs, tests/public-qa.mjs — Access, recovery, reflow and automated accessibility rules. Device, PWA and manual review pending.|
+|S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|In progress|tests/editorial.test.mjs, tests/phase2.test.mjs, tests/public-intelligence.test.mjs — Deterministic multilingual and source checks only. Independent annotated evaluation pending.|
 
 ## 22. Implementation milestones — deliver complete feature set
 

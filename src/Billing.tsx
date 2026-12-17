@@ -132,7 +132,12 @@ function Premium({ download }: { download: boolean }) {
           </a>
         )}
       </div>
-      <div className="billScroll">
+      <div
+        className="billScroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Regional comparison table"
+      >
         <table>
           <thead>
             <tr>
@@ -561,7 +566,12 @@ export default function Billing({
             {!data.invoices.length ? (
               <p>No invoices yet.</p>
             ) : (
-              <div className="billScroll">
+              <div
+                className="billScroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Invoice table"
+              >
                 <table>
                   <thead>
                     <tr>

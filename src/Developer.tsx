@@ -355,7 +355,12 @@ export default function Developer({ admin = false }: { admin?: boolean }) {
           {!d.calls.length ? (
             <p>No successful API requests recorded yet.</p>
           ) : (
-            <div className="billScroll">
+            <div
+              className="billScroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Request history"
+            >
               <table>
                 <thead>
                   <tr>

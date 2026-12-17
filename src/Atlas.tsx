@@ -127,7 +127,12 @@ function Trend({
       </svg>
       <details>
         <summary>Annual values and coverage</summary>
-        <div className="scroll">
+        <div
+          className="scroll"
+          role="region"
+          tabIndex={0}
+          aria-label="Annual indicator values"
+        >
           <table>
             <thead>
               <tr>
@@ -838,7 +843,12 @@ export default function Atlas({
               onChange={(e) => search(e.target.value)}
             />
           </div>
-          <div className="scroll">
+          <div
+            className="scroll"
+            role="region"
+            tabIndex={0}
+            aria-label="Member indicator table"
+          >
             <table>
               <thead>
                 <tr>
@@ -907,7 +917,12 @@ export default function Atlas({
             </select>
           </div>
           <Trend ids={compare} metric={metric} end={year} />
-          <div className="scroll">
+          <div
+            className="scroll"
+            role="region"
+            tabIndex={0}
+            aria-label="Country comparison table"
+          >
             <table>
               <thead>
                 <tr>

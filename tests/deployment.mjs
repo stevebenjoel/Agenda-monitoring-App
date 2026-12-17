@@ -1,3 +1,5 @@
+import { accessibility } from "./accessibility.mjs";
+const audit = accessibility("hosted");
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { payments, setupPlan, buy } from "./billing-fixture.mjs";
@@ -127,6 +129,7 @@ try {
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await page.getByText("Read report").click();
   await page.getByText("Methods and sources").waitFor();
+  await audit.check(page, "library");
   await page.screenshot({ path: ".local/library.png", fullPage: true });
   for (const format of ["pdf", "pptx", "csv", "json"]) {
     const response = await fetch(base + "/api/library/preview/" + format);
@@ -305,6 +308,10 @@ try {
     await route.fulfill({ json });
   });
   await page.goto(base + "/register");
+  await page.getByLabel("Display name").waitFor();
+  await audit.check(page, "registration");
+  await page.getByRole("button", { name: "Create account" }).click();
+  assert.equal((await page.locator("input:invalid").count()) > 0, true);
   await page.getByLabel("Display name").fill(member.name);
   await page.getByLabel("Email", { exact: true }).fill(member.email);
   await page
@@ -318,6 +325,8 @@ try {
   await page.getByText("Enable two-step sign-in").click();
   await page.getByText("Enable email codes and sign out").click();
   await page.waitForURL(base + "/login");
+  await page.getByLabel("Email", { exact: true }).waitFor();
+  await audit.check(page, "login");
   await page.getByLabel("Email", { exact: true }).fill(member.email);
   await page
     .getByLabel("Password", { exact: true })
@@ -326,8 +335,10 @@ try {
   await page.getByLabel("Email code").fill("123456");
   await page.getByText("Confirm code").click();
   await page.getByText("Two-step sign-in enabled").waitFor();
+  await audit.check(page, "account");
   await page.getByRole("link", { name: "Plans & billing" }).click();
   await page.getByText("Start test checkout").waitFor();
+  await audit.check(page, "plans");
   await page.screenshot({ path: ".local/plans.png", fullPage: true });
   await finance.api.action(finance.member, buy);
   finance.session.status = "complete";
@@ -339,6 +350,7 @@ try {
     .first()
     .selectOption("West Africa");
   await page.getByText("Nigeria", { exact: true }).waitFor();
+  await audit.check(page, "benchmarks");
   await page.screenshot({ path: ".local/benchmarks.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
@@ -380,6 +392,7 @@ try {
   );
   await page.getByText("Refresh usage").click();
   await page.getByText("sample-request").waitFor();
+  await audit.check(page, "developer");
   await page.screenshot({ path: ".local/developer.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
@@ -408,6 +421,7 @@ try {
   await page.getByText(/Daily intelligence report/).click();
   await page.locator(".noticeBody").getByText(/62.5%/).first().waitFor();
   await page.setViewportSize({ width: 1280, height: 900 });
+  await audit.check(page, "inbox");
   await page.screenshot({ path: ".local/inbox.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
@@ -478,6 +492,7 @@ try {
   await page.goto(base + "/admin");
   await click("Data API");
   await page.getByText("Community Peace Monitor", { exact: true }).waitFor();
+  await audit.check(page, "integrations");
   await page.screenshot({ path: ".local/integrations.png", fullPage: true });
   await click("Revenue");
   await page.getByText("Subscription revenue").waitFor();
@@ -490,9 +505,11 @@ try {
   await planForm.getByLabel(/I approve/).check();
   await click("Save Institution plan");
   await page.getByText("Institution · Offered").waitFor();
+  await audit.check(page, "revenue");
   await page.screenshot({ path: ".local/revenue.png", fullPage: true });
   await click("Monitoring");
   await page.getByText("System monitoring").waitFor();
+  await audit.check(page, "monitoring");
   await page.screenshot({ path: ".local/monitoring.png", fullPage: true });
   await click("Roles");
   await page.getByText("Score assigned nominations").waitFor();
@@ -544,6 +561,7 @@ try {
     .first()
     .waitFor();
   await mkdir(".local", { recursive: true });
+  await audit.check(page, "director");
   await page.screenshot({ path: ".local/director.png", fullPage: true });
   await click("Evidence");
   await page
@@ -566,6 +584,7 @@ try {
     .getByText(/Village grid pilot/)
     .first()
     .waitFor();
+  await audit.check(page, "reports");
   await page.screenshot({ path: ".local/reports.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
@@ -600,6 +619,7 @@ try {
   await page.getByText("Score withheld").waitFor();
   await click("Create draft");
   await page.getByText(/Institution · en · v1 · Draft/).waitFor();
+  await audit.check(page, "assessment");
   await page.screenshot({ path: ".local/assessment.png", fullPage: true });
   site.me = {
     ...member,
@@ -625,6 +645,7 @@ try {
   await page.getByLabel(/I consent to private review and use/).check();
   await click("Submit for review");
   await page.getByText(/Observation · Pending/).waitFor();
+  await audit.check(page, "participation");
   await page.screenshot({ path: ".local/participation.png", fullPage: true });
   await page.getByText(/Institution · en · v1 · Open/).click();
   const form = page.locator("form").filter({ hasText: "Send answers" });
@@ -648,6 +669,7 @@ try {
   };
   await selectRound();
   await page.getByText(/Impact score 80/).click();
+  await audit.check(page, "hosted-awards");
   await page.screenshot({ path: ".local/hosted-awards.png", fullPage: true });
   await page.getByLabel(/I am eligible/).check();
   await click("Confirm vote for Village grid pilot");
@@ -707,6 +729,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByLabel("Geography").selectOption("AFR");
   await page.getByText("Reporting median").waitFor();
+  await audit.check(page, "continental");
   await page.screenshot({ path: ".local/continental.png", fullPage: true });
   await page.goto(base + "/ask");
   await page
@@ -714,6 +737,7 @@ try {
     .fill("Electricity in Nigeria and Ghana 2019 to 2024");
   await click("Ask");
   await page.locator(".response").getByText(/62.5%/).first().waitFor();
+  await audit.check(page, "ask");
   await page.screenshot({ path: ".local/ask.png", fullPage: true });
   await page.getByLabel("Answer language").selectOption("ar");
   await page
@@ -741,6 +765,8 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await audit.check(page, "arabic");
+  audit.finish(19);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

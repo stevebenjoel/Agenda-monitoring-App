@@ -12,7 +12,8 @@
   display: block;
   margin: 12px 0;
 }
-.portal .billing [role] {
+.portal .billing [role="status"],
+.portal .billing [role="alert"] {
   padding: 15px 18px;
   border-radius: 12px;
   background: #e2f3ed;

@@ -15,6 +15,7 @@ jobs:
       - run: pnpm audit --audit-level high
       - run: pnpm schema:plan > /dev/null
       - run: node backend/worker.mjs --once
+      - run: pnpm test:trace
       - run: pnpm test
       - run: pnpm build
       - run: pnpm preflight
@@ -24,12 +25,27 @@ jobs:
           path: .local/sbom.json
           include-hidden-files: true
           if-no-files-found: error
+      - run: pnpm test:public
+        env:
+          BROWSER_CHANNEL: chrome
+      - run: pnpm test:gateway
+        env:
+          BROWSER_CHANNEL: chrome
       - run: pnpm test:browser
         env:
           BROWSER_CHANNEL: chrome
       - run: pnpm test:deployment
         env:
           BROWSER_CHANNEL: chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-evidence
+          path: |
+            .local/*-a11y.json
+            .local/traceability.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - run: docker build -t agenda-web:test .
       - name: Verify isolated backup image fails closed without credentials
         run: |
