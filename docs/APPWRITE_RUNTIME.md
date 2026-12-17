@@ -16,6 +16,19 @@ Create two project [API keys](https://appwrite.io/docs/advanced/platform/api-key
 
 Keep schema, key management, backups and bucket administration outside both services. Server keys can reach project data across users. Keep the project dedicated, use separate values, restrict access to Coolify secrets and rotate them independently. Retire temporary provisioning credentials after migration checks.
 
+## Phase 23 · Verify before connecting the domain
+
+Use a one-off process for each role with the shared project identifiers, its own key and `BACKEND_MODE=appwrite` set only in that process. Leave the deployed services offline. No site domain is needed for these commands. Keep optional email disabled.
+
+```sh
+# Web environment only
+node backend/runtime-check.mjs web --probe
+# Separate worker environment only
+node backend/runtime-check.mjs worker --probe
+```
+
+The web probe uses a local placeholder origin when the site origin is blank. It opens no listener. After the standard checks, each probe stages a single private row in a 60-second transaction, reads it back, requests rollback and checks that the row is absent. The gateway tests an event and the worker tests its heartbeat. Neither starts the scheduler, sends mail or changes user sessions. Test file writes and full sign-in separately in staging. A successful probe does not enable either service.
+
 ## Staging sequence
 
 1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for the schema and Docker build. Start with `BACKEND_MODE=offline`. Set `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` and `APPWRITE_BUCKET_ID` in both services. Use the same image, port 8080 and one replica per service. Give each process only its own secret at runtime. Keep secrets out of build arguments and Vite.

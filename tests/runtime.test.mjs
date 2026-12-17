@@ -82,6 +82,63 @@ test("1.8 SDK probes use role-specific metadata and roll back without starting j
     );
   }
 });
+test("domain-free checks stage web events and worker heartbeats and always roll back", async () => {
+  for (const [role, env, table] of [
+    ["web", web, "events"],
+    ["worker", worker, "workers"],
+  ]) {
+    for (const fail of [false, true]) {
+      let staged,
+        rolled = false,
+        verified = false;
+      const { make } = mock();
+      const attempt = checkRuntime(
+        role,
+        { ...env, SITE_ORIGIN: "" },
+        (c) => {
+          const sdk = make(c);
+          const client = sdk.db.client;
+          const original = client.call;
+          client.call = async (method, url, headers, data) => {
+            if (url.pathname.endsWith("/transactions/empty")) {
+              assert.equal(data.rollback, true);
+              assert.equal(data.commit, undefined);
+              rolled = true;
+              staged = null;
+            }
+            if (url.pathname.includes("/tables/" + table + "/rows")) {
+              if (method === "post") {
+                assert.equal(data.transactionId, "empty");
+                assert.equal(
+                  role === "worker" ? data.data.status : data.data.actor,
+                  role === "worker" ? "Stopped" : "probe",
+                );
+                staged = { ...data.data, $id: data.rowId };
+                return staged;
+              }
+              if (!url.pathname.endsWith("/rows")) {
+                if (rolled) {
+                  assert.equal(data.transactionId, undefined);
+                  verified = true;
+                } else assert.equal(data.transactionId, "empty");
+                if (!staged) throw Object.assign(Error(), { code: 404 });
+                if (fail) throw Error(key);
+                return staged;
+              }
+            }
+            return original(method, url, headers, data);
+          };
+          return sdk;
+        },
+        true,
+      );
+      if (fail) await assert.rejects(attempt, /transaction readback$/);
+      else await attempt;
+      assert.equal(rolled, true);
+      assert.equal(verified, !fail);
+    }
+  }
+});
 test("runtime check redacts provider errors", async () => {
   await assert.rejects(
     checkRuntime("web", web, (c) => {
