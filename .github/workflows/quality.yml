@@ -53,13 +53,18 @@ jobs:
           docker run --rm --network none --read-only --cap-drop ALL agenda-backups:test node -e "import('./backend/recovery.mjs')"
           if docker run --rm --network none --read-only --cap-drop ALL agenda-backups:test; then exit 1; fi
       - name: Smoke test offline Coolify image
+        shell: bash
         run: |
+          trap 'echo "::error::Coolify smoke test failed on line $LINENO: $BASH_COMMAND"' ERR
           docker run --rm --read-only --cap-drop ALL agenda-web:test node backend/worker.mjs --once
-          docker run --rm -d --name agenda-test --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 agenda-web:test
-          trap 'docker stop agenda-test' EXIT
-          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8080/health | grep '"backend":"offline"'
+          docker run -d --name agenda-test --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 agenda-web:test
+          trap 'docker logs agenda-test; docker rm -f agenda-test' EXIT
+          # Docker can accept and reset a connection before Node starts listening.
+          curl --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8080/health -o "$RUNNER_TEMP/health.json"
+          grep -F '"backend":"offline"' "$RUNNER_TEMP/health.json"
           curl -fsS http://127.0.0.1:8080/institutions | grep 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/library/preview/pdf -o /dev/null
           curl -fsS http://127.0.0.1:8080/api/library/preview/pptx -o /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/site)" = 503
-          test "$(docker exec agenda-test id -u)" != 0
+          uid=$(docker exec agenda-test id -u)
+          test "$uid" -gt 0
