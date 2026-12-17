@@ -1,0 +1,129 @@
+.honours,
+.honours > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.honours .buttons {
+  margin: 1rem 0;
+  align-items: end;
+}
+.honours label {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.honours input,
+.honours select {
+  width: 100%;
+  min-width: 0;
+}
+.honourHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(120deg, #073a31, #16584c);
+  border-radius: 18px;
+  color: white;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  margin: 1rem 0;
+}
+.honourHero h2 {
+  color: white;
+  font:
+    normal clamp(2rem, 4vw, 3.5rem)/1.1 Georgia,
+    serif;
+  margin: 1rem 0;
+}
+.honourHero p {
+  color: #eefaf8;
+}
+.honourHero small,
+.honourHero a {
+  color: #ffdc98;
+  font-weight: 600;
+}
+.honourHero img {
+  width: clamp(150px, 19vw, 245px);
+  height: auto;
+}
+.honourMark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 12px;
+  background: #fff3d7;
+  color: #554012;
+  border-radius: 10px;
+  margin: 0.8rem 0;
+}
+.honourMark svg {
+  flex: none;
+}
+.honourTable {
+  max-width: 100%;
+  overflow: auto;
+}
+.honourTable table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 610px;
+}
+.honourTable th,
+.honourTable td {
+  padding: 0.8rem;
+  border-bottom: 1px solid #cbd9d4;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.honourTable th:first-child {
+  text-align: left;
+}
+.credential {
+  margin: 1rem 0;
+}
+.certificateArt {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 620px) {
+  .honourHero {
+    flex-direction: column-reverse;
+    text-align: center;
+  }
+  .honourHero img {
+    width: 128px;
+  }
+}
+@media print {
+  body:has(.certificateArt)
+    :is(
+      header,
+      footer,
+      .sectionline,
+      .honours > :not(.credential),
+      .credential > :not(.certificateArt)
+    ) {
+    display: none !important;
+  }
+  body:has(.certificateArt) :is(main, fieldset, .credential, .honours) {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    page: award;
+  }
+  @page award {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .certificateArt {
+    width: 100%;
+    max-height: 185mm;
+    object-fit: contain;
+  }
+}

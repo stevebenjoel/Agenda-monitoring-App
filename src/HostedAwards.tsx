@@ -57,6 +57,7 @@ type Round = Record<(typeof steps)[number], number> & {
   weights: number[];
   threshold: number;
   automatic?: boolean;
+  autoAnnounce?: boolean;
   minimumProjects?: number;
   discovery?: { at?: string; qualified?: number; nominated: number };
   quorum: number;
@@ -185,6 +186,7 @@ function Builder({ v, send }: { v: View; send: Send }) {
             ),
             area: f.get("area"),
             automatic: f.has("automatic"),
+            autoAnnounce: f.has("autoAnnounce"),
             minimumProjects: Number(f.get("minimumProjects")),
             category: f.get("category"),
             panel: f.getAll("panel"),
@@ -193,7 +195,12 @@ function Builder({ v, send }: { v: View; send: Send }) {
         }
       >
         <fieldset>
-          <legend>Nomination source</legend>
+          <legend>Nomination and publication</legend>
+          <label>
+            <input type="checkbox" name="autoAnnounce" />
+            Announce the winner automatically at publication time after
+            independent audit and two approvals
+          </label>
           <label>
             <input name="automatic" type="checkbox" />
             Automatically nominate institutions from verified annual development
@@ -583,6 +590,9 @@ function Audit({ r, send }: { r: Round; send: Send }) {
         <>
           <p>Published {stamp(Date.parse(r.published!))}</p>
           <small>Independent citation · {r.citation}</small>
+          <a href={"/hall-of-fame/" + r.citation}>
+            Verify award and download certificate →
+          </a>
         </>
       )}
       {r.auditor && !r.certified && !r.issue && (
@@ -669,6 +679,9 @@ export default function HostedAwards({
     <div className="annualDesk">
       <div className="buttons">
         <strong>Independent Agenda 2063 recognition</strong>
+        <a className="solid" href="/hall-of-fame">
+          Results and Hall of Fame →
+        </a>
         <button className="plain" onClick={() => reload(refresh + 1)}>
           Refresh
         </button>
@@ -711,6 +724,12 @@ export default function HostedAwards({
               {r.year} · {r.area} · {r.category}
             </small>
             <h2>{r.phase}</h2>
+            {r.autoAnnounce && r.phase !== "Published" && (
+              <p>
+                Scheduled announcement after audit and two approvals ·{" "}
+                {stamp(r.ceremony)}
+              </p>
+            )}
             {r.automatic && (
               <div className="awardResult">
                 <strong>Automatic nominations</strong>

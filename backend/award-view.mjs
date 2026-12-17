@@ -17,6 +17,30 @@ import {
   authenticate,
   examine,
 } from "./awards.mjs";
+export async function certifiedResults(t, r) {
+  const c = await t.get("citations", r.id),
+    result = await t.get("awardResults", r.id);
+  check(
+    r.state === "Published" &&
+      c?.roundId === r.id &&
+      c.digest === r.citation &&
+      c.recipient === r.pick &&
+      c.status === "Published" &&
+      result?.roundId === r.id &&
+      digest(result.body) === r.aggregate &&
+      r.citation ===
+        digest([
+          r.id,
+          r.pick,
+          r.audit.hash,
+          r.approvals,
+          r.published,
+          r.aggregate,
+        ]),
+    "Award record failed verification.",
+  );
+  return JSON.parse(result.body);
+}
 export async function awardView(t, a, id, secret, now = Date.now()) {
   if (!secret) return { enabled: false };
   const admin = has(a, "manage"),
@@ -65,6 +89,7 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
     id,
     phase: p,
     automatic: r.automatic,
+    autoAnnounce: r.autoAnnounce,
     minimumProjects: r.minimumProjects,
     discovery:
       r.automatic && screen
@@ -241,21 +266,12 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
         v.picks = r.pick ? [r.pick] : d.result.ties;
       }
     } else if (!blocked) {
-      const c = await t.get("citations", r.id);
-      const result = await t.get("awardResults", r.id);
-      check(
-        c?.digest === r.citation &&
-          c.recipient === r.pick &&
-          c.status === "Published" &&
-          result?.roundId === r.id &&
-          digest(result.body) === r.aggregate,
-      );
-      v.results = JSON.parse(result.body).map((row) => ({
+      v.results = (await certifiedResults(t, r)).map((row) => ({
         ...row,
         title: entries.find((e) => e.card.id === row.id).card.title,
       }));
       v.winner = r.pick;
-      v.citation = c.digest;
+      v.citation = r.citation;
       v.published = r.published;
     }
   }

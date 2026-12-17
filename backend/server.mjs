@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
 import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
+import { credential, announcements } from "./honours.mjs";
 import { rss } from "./dispatches.mjs";
 import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
 
@@ -76,7 +77,7 @@ export function server(
 ) {
   const limit = limiter(),
     serveAsset = assetServer(root);
-  let checking, dispatches;
+  let checking, dispatches, hall;
   const http = createServer({ maxHeaderSize: 16384 }, async (req, res) => {
     const requestId = randomUUID();
     const respond = (status, data, extra = {}) => {
@@ -217,6 +218,55 @@ export function server(
               "Content-Type": "application/rss+xml; charset=utf-8",
             })
           : respond(200, data);
+      }
+      const recognition = path.match(
+        /^\/api\/honours(?:\/([a-f0-9]{64})(?:\/(certificate|badge)\.svg)?)?$/,
+      );
+      if (recognition || path === "/api/award-announcements.xml") {
+        if (!read) return respond(405, { error: "Read only." });
+        limit("recognition", 120);
+        const [, citation, asset] = recognition ?? [];
+        let data = { enabled: false, winners: [] };
+        if (app?.honours) {
+          if (citation) data = await app.honours(citation);
+          else {
+            hall ??= Promise.resolve()
+              .then(() => app.honours())
+              .finally(() => {
+                hall = undefined;
+              });
+            data = await hall;
+          }
+        }
+        const winner = data.winners[0];
+        if (citation && !winner)
+          return respond(404, {
+            error: "No current certified award matches this citation.",
+          });
+        if (asset)
+          return respond(
+            200,
+            Buffer.from(credential(winner, c.origin, asset === "badge")),
+            {
+              "Content-Type": "image/svg+xml; charset=utf-8",
+              "Content-Disposition":
+                'attachment; filename="agenda-2063-' +
+                asset +
+                "-" +
+                winner.year +
+                "-" +
+                citation.slice(0, 12) +
+                '.svg"',
+              "Content-Security-Policy": "default-src 'none'; sandbox",
+            },
+          );
+        if (!recognition)
+          return respond(
+            200,
+            Buffer.from(announcements(data.winners, c?.origin ?? "")),
+            { "Content-Type": "application/rss+xml; charset=utf-8" },
+          );
+        return respond(200, data);
       }
       if (!app) return respond(503, { error: "Account services are offline." });
       const dataset = path.match(/^\/api\/v1\/developer\/data\/([a-z]+)$/);
@@ -467,7 +517,7 @@ export function server(
         await app.nominationTick();
       } catch {
         console.error(
-          "Automatic award nomination scan failed. Check the rounds and Appwrite access.",
+          "Automatic award scan failed. Check the rounds and Appwrite access.",
         );
       } finally {
         running = false;

@@ -1,6 +1,8 @@
-# Annual Agenda 2063 awards · Phases 13 and 34
+# Annual Agenda 2063 awards · Phases 13, 34 and 35
 
 The hosted gateway serves /awards. The separate [local simulation](ANNUAL_AWARDS.md) remains available for demonstrations. No award cycle is created automatically. The 2027 dates and weights in the builder are proposals.
+
+See [Public recognition](AWARD_RECOGNITION.md) to enable scheduled winner announcements, verify certificates and review withdrawal handling.
 
 ## Activation after domain setup
 

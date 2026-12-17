@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { developmentCards, shortlistPool } from "./award-discovery.mjs";
+import { confirmed } from "./participation.mjs";
 import { notify } from "./notifications.mjs";
 import { check, digest, text } from "../research/assessment.mjs";
 import { tally } from "../research/tally.mjs";
@@ -172,6 +173,7 @@ async function create(t, a, x, secret, now) {
     cohort,
     number: prior.length + 1,
     creator: a.account,
+    ...(x.autoAnnounce === true ? { autoAnnounce: true } : {}),
     ...(x.automatic
       ? { automatic: true, minimumProjects: x.minimumProjects }
       : {}),
@@ -209,7 +211,7 @@ function seal(secret, n, e) {
     e.note,
   );
 }
-async function slate(t, r, secret) {
+async function slate(t, r, secret, cache = new Map()) {
   const [ns, es] = await Promise.all(
     ["nominations", "awardEntries"].map((s) => list(t, s, r.id, 25)),
   );
@@ -219,8 +221,9 @@ async function slate(t, r, secret) {
       (!es.length || digest(es.map((e) => e.signature).sort()) === r.slate),
     "Incomplete nominations.",
   );
-  const cards =
-    r.automatic && ns.length ? await developmentCards(t, r.period) : null;
+  if (r.automatic && ns.length && !cache.has(r.period))
+    cache.set(r.period, await developmentCards(t, r.period));
+  const cards = r.automatic ? cache.get(r.period) : null;
   return Promise.all(
     ns.map(async (n) => {
       const e = es.find((v) => v.$id === n.$id);
@@ -401,6 +404,38 @@ export async function nominationTick(db, secret, clock = Date.now) {
   for (const row of scheduled) {
     try {
       const candidate = read(row, secret);
+      if (dueAnnouncement(candidate, clock())) {
+        await db.transaction(async (t) => {
+          const r = read(await t.get("rounds", row.$id), secret);
+          const at = clock();
+          if (!dueAnnouncement(r, at)) return;
+          const entries = await slate(t, r, secret);
+          for (const account of [...r.approvals, r.audit.actor]) {
+            const p = await t.get("profiles", account);
+            check(
+              p &&
+                !p.disabled &&
+                !p.removal &&
+                p.role ===
+                  (account === r.audit.actor ? "Auditor" : "Administrator") &&
+                !(await t.get("sessionLocks", account)) &&
+                !entries.some((e) => e.involved.includes(account)),
+              "Review the approval panel before announcement.",
+            );
+          }
+          const d = await examine(t, r, secret, entries);
+          await publishCertified(
+            t,
+            r,
+            d,
+            entries,
+            secret,
+            at,
+            "award-announcer",
+          );
+        });
+        continue;
+      }
       if (
         !candidate.automatic ||
         candidate.snapshot ||
@@ -459,7 +494,7 @@ export async function nominationTick(db, secret, clock = Date.now) {
       failures++;
     }
   }
-  check(!failures, "Automatic nomination scan incomplete.");
+  check(!failures, "Automatic award scan incomplete.");
 }
 export async function awardAction(t, a, x, secret, now = Date.now()) {
   check(
@@ -760,6 +795,27 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
   check(
     x.action === "publish" && r.approvals.length === 2 && now >= r.ceremony,
   );
+  return publishCertified(t, r, d, entries, secret, now, actor);
+}
+function dueAnnouncement(r, now) {
+  return (
+    r.state === "Scheduled" &&
+    r.autoAnnounce &&
+    r.audit &&
+    r.approvals.length === 2 &&
+    now >= r.ceremony
+  );
+}
+async function publishCertified(t, r, d, entries, secret, now, actor) {
+  check(
+    !d.issue &&
+      r.audit &&
+      d.fingerprint === r.audit.hash &&
+      new Set(r.approvals).size === 2 &&
+      d.result.ties.includes(r.pick) &&
+      now >= r.ceremony,
+    "Certified results are no longer current.",
+  );
   r.state = "Published";
   r.published = iso(now);
   // Serve certified aggregates without reading individual ballots on public requests.
@@ -783,5 +839,47 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
     digest: r.citation,
     status: "Published",
   });
-  return log("Publish", r.pick, r.citation);
+  await save(t, r, secret, actor, "Publish", r.pick, r.citation, now);
+  const winner = entries.find((e) => e.card.id === r.pick);
+  const org = r.automatic
+    ? winner.card.org
+    : key("public-org", winner.card.org);
+  const recipients = new Set(r.automatic ? [] : [winner.actor]);
+  for (const claim of await t.list("requests", {
+    org,
+    kind: "Claim",
+    state: "Approved",
+  })) {
+    if (
+      confirmed(
+        await t.get("profiles", claim.account),
+        await t.get("participation", claim.$id),
+      )
+    )
+      recipients.add(claim.account);
+  }
+  for (const account of recipients) {
+    const profile = await t.get("profiles", account);
+    if (
+      profile &&
+      !profile.disabled &&
+      !profile.removal &&
+      !(await t.get("sessionLocks", account))
+    )
+      await notify(
+        t,
+        account,
+        r.citation,
+        "Awards",
+        r.year + " award results published",
+        winner.card.name +
+          " received recognition for " +
+          r.category +
+          " · " +
+          r.area +
+          ". Open the live record to verify the result and download the certificate.",
+        "/hall-of-fame/" + r.citation,
+        now,
+      );
+  }
 }

@@ -34,6 +34,8 @@ import { fixture, ticks } from "./hosted-fixture.mjs";
 import { feed } from "./catalogue-fixture.mjs";
 import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
+import { ceremony } from "./honours-fixture.mjs";
+import { credential } from "../backend/honours.mjs";
 import { automaticAwards } from "./automatic-awards-fixture.mjs";
 import { awardsLab, secret, judge } from "./awards-fixture.mjs";
 import { awardView } from "../backend/award-view.mjs";
@@ -195,6 +197,9 @@ try {
     country: "",
     locale: "English",
   };
+  const archive = await ceremony();
+  archive.go("ceremony");
+  await archive.tick();
   let attachment, contribution;
   await page.route("**/api/**", async (route) => {
     const req = route.request();
@@ -205,7 +210,20 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().endsWith("/api/dispatches")) json = await dispatches.desk();
+    if (req.url().includes("/api/honours")) {
+      const [, , , id, asset] = new URL(req.url()).pathname.split("/");
+      json = await archive.hall(id);
+      if (asset)
+        return route.fulfill({
+          body: credential(json.winners[0], base, asset === "badge.svg"),
+          contentType: "image/svg+xml",
+          headers: {
+            "Content-Disposition": "attachment",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+          },
+        });
+    } else if (req.url().endsWith("/api/dispatches"))
+      json = await dispatches.desk();
     else if (req.url().includes("/api/news?"))
       json = await newsView(newsLab.db, actor, new URL(req.url()).searchParams);
     else if (req.url().endsWith("/api/admin/developer"))
@@ -941,6 +959,20 @@ try {
     await page.goto(base + "/awards");
     await page.getByLabel("Award round").selectOption(award.round);
   };
+  await page.goto(base + "/hall-of-fame");
+  await page.getByLabel("Search winners").fill("Énergie");
+  await page.getByText("1 matching awards").waitFor();
+  await audit.check(page, "hall-of-fame");
+  await page.getByText("View certified results →").click();
+  await page.getByRole("heading", { name: "Certified results" }).waitFor();
+  await page
+    .locator(".certificateArt")
+    .evaluate(async (img) => await img.decode());
+  await audit.check(page, "award-certificate");
+  await page.screenshot({
+    path: ".local/phase35-certificate.png",
+    fullPage: true,
+  });
   const originalRound = award;
   award = await automaticAwards();
   award.go("start");
@@ -1098,7 +1130,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(32);
+  audit.finish(34);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

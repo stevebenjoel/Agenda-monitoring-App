@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 35 public recognition](docs/AWARD_RECOGNITION.md) covers scheduled announcements, public results, verifiable certificates, badges and the Hall of Fame.
+
 [Phase 34 automated award nominations](docs/HOSTED_AWARDS.md) covers verified annual scores, independent screening, voting, judging and integrity checks.
 
 [Phase 33 evidence review](docs/EVIDENCE_ADJUDICATION.md) covers AI assistance, feedback analysis and reviewed corrections to development scores.

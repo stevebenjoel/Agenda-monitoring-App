@@ -5,6 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
 import { impactView, impactAction } from "./impact.mjs";
+import { honours } from "./honours.mjs";
 import { awardView } from "./award-view.mjs";
 import { awardAction, nominationTick } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
@@ -877,6 +878,7 @@ export function service(
     }
   }
   return {
+    honours: (citation) => honours(db, c.awardKey, citation),
     nominationTick: c.awardKey
       ? () => nominationTick(db, c.awardKey)
       : undefined,
