@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 26 project histories](docs/NEWS_PROJECTS.md) covers institutional identification, duplicate detection, reviewer decisions and indexing older drafts.
+
 [Phase 25 multilingual news analysis](docs/NEWS_ANALYSIS.md) covers translation, structured extraction, automatic goal proposals and spending controls.
 
 [Phase 24 news collection](docs/NEWS_COLLECTION.md) covers the staff registry, RSS and Atom intake, country templates, source discovery and Coolify activation.

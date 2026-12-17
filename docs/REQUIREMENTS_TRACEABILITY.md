@@ -44,6 +44,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|NEWS-26|Project discovery, institutional roles, duplicate detection and history review|backend/news-projects.mjs, news.mjs, src/NewsProjects.tsx|tests/news-projects.test.mjs and deployment.mjs — identity, syndication, chronological reports and assignment review|
 |NEWS-25|Multilingual AI news translation, development claims and proposed goal mapping|backend/news-analysis.mjs, spending.mjs, src/NewsAnalysis.tsx|tests/news-analysis.test.mjs and deployment.mjs — simulated translation, grounding, corrections and spending|
 |NEWS-24|Global registry, AU feed templates, RSS and Atom collection, source approval and monitoring|backend/feeds.mjs, news.mjs, src/News.tsx|tests/news.test.mjs and deployment.mjs — 55 members, ingestion, approval, failure and suspension|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs, runtime.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -188,13 +189,13 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S6-L151|Research Architect: questions, hypotheses, DAG and methods.|In progress|research / run mission through recovery and adjudication|
 |S6-L152|Media/News Correspondent: multilingual news and public announcements.|In progress (NEWS-24, NEWS-25)|tests/news-analysis.test.mjs — live editorial review pending|
 |S6-L153|Country/Government Researcher and Policy Analyst: official policy, statistics, implementation milestones.|Planned|research / run mission through recovery and adjudication|
-|S6-L154|Corporate Researcher and Institution Discovery Analyst: identity, investments, outputs.|Planned|research / run mission through recovery and adjudication|
+|S6-L154|Corporate Researcher and Institution Discovery Analyst: identity, investments, outputs.|In progress (NEWS-26)|tests/news-projects.test.mjs — candidate institutions, roles and registry matches|
 |S6-L155|Sector specialists: economic, agricultural, industrial, technology, environment/climate, health, education, trade, infrastructure, finance, youth…|Planned|research / run mission through recovery and adjudication|
 |S6-L156|Statistical Analyst: standardized quantitative time series, comparisons and uncertainty.|Planned|research / run mission through recovery and adjudication|
 |S6-L157|Framework Mapping Agent: proposed goal/Moonshot/indicator links.|In progress (NEWS-25)|tests/news-analysis.test.mjs — news scope covers goals and aspirations|
 |S6-L158|Evidence Fact Checker: corroboration, original-source detection, discrepancy checking.|In progress|research / run mission through recovery and adjudication|
 |S6-L159|Critical Reviewer: challenge causal claims and omissions, separate invalid conclusions.|In progress|research / run mission through recovery and adjudication|
-|S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|Planned|research / run mission through recovery and adjudication|
+|S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|In progress (NEWS-26)|tests/news-projects.test.mjs — duplicate and conflicting reports, source suspension|
 |S6-L161|Translation Officer: language detection, original/translated spans and quality checks.|In progress (NEWS-25)|tests/news-analysis.test.mjs — excerpt-level checks, human quality review pending|
 |S6-L162|Anti-Manipulation Agent: flag duplicate evidence, suspicious ballots and coordinated submissions for review, not automatic accusations.|Planned|research / run mission through recovery and adjudication|
 |S6-L163|Nomination/Awards Researcher: apply published eligibility criteria, build candidate evidence packet.|Planned|research / run mission through recovery and adjudication|

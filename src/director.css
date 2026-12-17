@@ -1,3 +1,32 @@
+.director .projects .newsTimeline {
+  list-style: none;
+  padding: 0;
+}
+.director .newsTimeline li {
+  border-inline-start: 3px solid #15705a;
+  padding: 4px 14px 16px;
+  margin: 14px 0;
+  background: #f4f8f5;
+}
+.director .newsTimeline dt {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+.director .newsTimeline dd {
+  margin: 0 0 8px;
+}
+.director .projects .reviewFlag {
+  background: #fff3d8;
+  color: #67470c;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.director .projects .goalMatch {
+  padding: 8px 0;
+}
+.director .projects .filters label {
+  min-width: 0;
+}
 .director .news .analysis {
   background: #f4f8f5;
   padding: 16px;

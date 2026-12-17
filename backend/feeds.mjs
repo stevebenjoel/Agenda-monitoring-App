@@ -3,7 +3,7 @@ import { parse } from "parse5";
 import ip from "ipaddr.js";
 import { lookup } from "node:dns/promises";
 import { get } from "node:https";
-import { createHash } from "node:crypto";
+import { storyDigest } from "./news-projects.mjs";
 
 export function publicIp(address) {
   const a = ip.process(address);
@@ -255,9 +255,13 @@ export function parseFeed(body, base, kind) {
     const summary = text(e.summary || e.description, 600) || "-";
     const publisherUrl =
       cleanUrl(e.source || e.publisher, base) || new URL(url).origin + "/";
-    const digest = createHash("sha256")
-      .update(JSON.stringify([title, summary, url, published, publisherUrl]))
-      .digest("hex");
+    const digest = storyDigest({
+      title,
+      summary,
+      url,
+      published,
+      publisherUrl,
+    });
     items.push({ url, title, summary, published, digest, publisherUrl });
     if (e.source)
       suggest(

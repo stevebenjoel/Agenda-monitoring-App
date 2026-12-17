@@ -1,6 +1,6 @@
 # Phase 24 · Global source registry and news collection
 
-This guide describes collection alone. Apply the current v13 schema and see [Phase 25](NEWS_ANALYSIS.md) to enable optional translation and analysis separately.
+This guide describes collection alone. Apply the current v14 schema and see [Phase 25](NEWS_ANALYSIS.md) to enable optional translation and analysis separately.
 
 ## Activate on Coolify
 

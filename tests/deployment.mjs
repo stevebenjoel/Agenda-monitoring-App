@@ -563,7 +563,7 @@ try {
   await click("News & sources");
   await page.getByText("Register a source").click();
   await page.getByLabel("Publisher or provider").fill("Example press");
-  await page.getByLabel("Collection scope").selectOption("NGA");
+  await page.getByLabel("Collection scope").selectOption("SEN");
   await page
     .getByLabel("Public HTTPS address")
     .fill("https://press.example/rss");
@@ -594,6 +594,35 @@ try {
   await page.getByText("30 familles", { exact: true }).waitFor();
   await page.getByText(/Goal 7 · Climate resilience/).waitFor();
   await audit.check(page, "news-analysis");
+  await lab.act({
+    action: "newsRegister",
+    country: "SEN",
+    kind: "Feed",
+    name: "Second publisher",
+    url: "https://second.example/rss",
+  });
+  const [second] = await lab.db.list("newsSources", { state: "Pending" });
+  await lab.act({
+    action: "newsApprove",
+    state: second.state,
+    id: second.$id,
+    consent: true,
+    language: "French",
+    rights: "Fixture agreement",
+  });
+  const hosts = new Set(["second.example"]);
+  const cfg = { ...sampleAI, hosts };
+  await newsTick(lab.db, { ...sampleFeed, hosts }, lab.clock(), cfg);
+  await lab.act({ action: "ai", value: true });
+  await analysisTick(lab.db, cfg, async () => sampleResponse(), lab.clock);
+  await lab.act({ action: "ai", value: false });
+  await click("Project histories");
+  await page
+    .getByText(/2 reports · 2 publisher domains · 1 possible copy/)
+    .waitFor();
+  await page.getByText("Report timeline · newest first").click();
+  await page.getByText(/Repeated wording/).waitFor();
+  await audit.check(page, "project-histories");
   await click("Missions");
   await page
     .getByLabel("Research objective")
@@ -813,7 +842,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(22);
+  audit.finish(23);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

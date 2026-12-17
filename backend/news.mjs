@@ -4,6 +4,7 @@ import { key, iso, controls } from "./spending.mjs";
 import { cleanUrl, parseFeed } from "./feeds.mjs";
 import { analysisId, enqueueAnalysis, permits } from "./news-analysis.mjs";
 import { Failure, event } from "./administration.mjs";
+import { projectView, reviewFinding, indexFinding } from "./news-projects.mjs";
 
 const never = "9999-12-31T00:00:00.000Z";
 const scopes = new Set(["GLOBAL", ...members.map((m) => m.code)]);
@@ -51,6 +52,7 @@ function approval(x) {
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
 export async function newsCommand(t, actor, x, now) {
+  if (x.action === "newsIdentity") return reviewFinding(t, actor, x, now);
   if (!actor.permissions.includes("manage"))
     throw new Failure(403, "Administrator access required.");
   if (x.action === "newsRegister") {
@@ -170,6 +172,8 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "projects")
+    return projectView(db, query, country, after);
   const filter = country ? { country } : {};
   if (!stories && state) filter.state = state;
   const [rows, active] = await Promise.all([
@@ -353,6 +357,12 @@ export async function newsTick(db, settings, now, analysis = null) {
           )
         : [];
       const auto = permits(analysis, current);
+      const others = existing
+        .filter((r) => r.source !== id)
+        .map((r) => key("sighting", r.$id, id));
+      const sightings = others.length
+        ? await t.list("newsSightings", { $id: others }, others.length)
+        : [];
       const queued =
         auto && items.length
           ? await t.list(
@@ -375,12 +385,38 @@ export async function newsTick(db, settings, now, analysis = null) {
             seen: iso(now),
           });
           added++;
-        } else if (old.source === id && old.digest !== item.digest)
+        } else if (old.source !== id) {
+          const sighting = key("sighting", storyId, id);
+          const previous = sightings.find((r) => r.$id === sighting);
+          const data = {
+            story: storyId,
+            source: id,
+            digest: item.digest,
+            seen: iso(now),
+          };
+          if (!previous) await t.add("newsSightings", sighting, data);
+          else if (previous.digest !== item.digest)
+            await t.patch("newsSightings", sighting, data);
+          continue;
+        } else if (old.digest !== item.digest)
           await t.patch("newsStories", storyId, { ...item, seen: iso(now) });
         else continue;
         const revision = { $id: storyId, digest: item.digest };
-        if (auto && !queued.some((q) => q.$id === analysisId(revision)))
-          await enqueueAnalysis(t, revision, now);
+        const prior = queued.find((q) => q.$id === analysisId(revision));
+        if (prior?.state === "Draft")
+          await indexFinding(
+            t,
+            {
+              ...item,
+              ...revision,
+              source: id,
+              country: s.country,
+              seen: iso(now),
+            },
+            JSON.parse(prior.body),
+            now,
+          );
+        if (auto && !prior) await enqueueAnalysis(t, revision, now);
       }
       for (const candidate of parsed.candidates) {
         const candidateId = idFor(s.country, candidate.url);

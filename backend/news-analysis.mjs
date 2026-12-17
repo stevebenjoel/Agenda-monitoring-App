@@ -1,4 +1,4 @@
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { framework, mapObjective } from "../research/framework.mjs";
 import {
   completion,
@@ -9,6 +9,7 @@ import {
   settle,
 } from "./spending.mjs";
 import { cleanUrl } from "./feeds.mjs";
+import { analysisId, indexFinding, storyDigest } from "./news-projects.mjs";
 
 const never = "9999-12-31T00:00:00.000Z";
 const languages = {
@@ -40,7 +41,7 @@ const stages = [
   "Abandoned",
   "Unknown",
 ];
-export const analysisId = (s) => key("news-analysis", s.$id, s.digest);
+export { analysisId };
 export function analysisSettings(env, settings, feeds) {
   if (!env.ARD_NEWS_AI_ENABLED || env.ARD_NEWS_AI_ENABLED === "false")
     return null;
@@ -258,11 +259,7 @@ export function extract(s, r, target) {
 async function eligible(db, row, cfg) {
   const s = await db.get("newsStories", row.story);
   if (!s || row.digest !== s.digest || analysisId(s) !== row.$id) return;
-  const hash = createHash("sha256")
-    .update(
-      JSON.stringify([s.title, s.summary, s.url, s.published, s.publisherUrl]),
-    )
-    .digest("hex");
+  const hash = storyDigest(s);
   if (hash === s.digest && permits(cfg, await db.get("newsSources", s.source)))
     return s;
 }
@@ -373,6 +370,8 @@ export async function analysisTick(db, cfg, send, clock) {
         : meter
           ? "Rejected"
           : "Interrupted";
+    if (state === "Draft")
+      await indexFinding(t, allowed, JSON.parse(body), clock());
     await t.patch("newsAnalyses", id, {
       state,
       reason: allowed ? reason : "Source or story changed",

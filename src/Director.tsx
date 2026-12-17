@@ -3,6 +3,7 @@ import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
 import { News } from "./News";
+import { NewsProjects } from "./NewsProjects";
 import { Library, type RecordItem } from "./ResearchLibrary";
 type Policy = {
   daily: number;
@@ -512,6 +513,7 @@ export default function Director(props: Props) {
         {[
           "Missions",
           "News & sources",
+          "Project histories",
           ...(me.permissions.includes("review") ? ["Evidence"] : []),
           ...(me.permissions.some((p) => ["research", "review"].includes(p))
             ? ["Institutions", "Reports"]
@@ -545,6 +547,9 @@ export default function Director(props: Props) {
           No healthy worker reporting. Check Operations before expecting
           results.
         </p>
+      )}
+      {mode === "Project histories" && (
+        <NewsProjects run={run} review={me.permissions.includes("review")} />
       )}
       {mode === "News & sources" && (
         <News
