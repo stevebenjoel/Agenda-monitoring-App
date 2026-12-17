@@ -1,9 +1,54 @@
-// v10 is additive. Positive integers specify bounded strings.
+// v11 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  apiLicenses: [
+    {
+      account: id,
+      membership: id,
+      scope: 16,
+      terms: 24,
+      state: 16,
+      version: num,
+      quota: num,
+      digest: hash,
+      hint: 8,
+      expires: 24,
+      issued: 24,
+    },
+    ["digest"],
+  ],
+  apiCalls: [
+    {
+      account: id,
+      period: 10,
+      at: 24,
+      scope: 16,
+      records: num,
+      requestId: id,
+      revision: num,
+    },
+    ["account", "period", "account,period"],
+  ],
+  partnerSettings: [{ enabled: flag, version: num }, []],
+  partnerImports: [
+    {
+      partner: 24,
+      period: 10,
+      slot: id,
+      eventId: 64,
+      country: 12,
+      metric: 40,
+      verified: flag,
+      year: num,
+      total: num,
+      digest: hash,
+      received: 24,
+    },
+    ["!slot", "partner,period"],
+  ],
   plans: [
     {
       amount: num,

@@ -1,0 +1,53 @@
+.portal .developer {
+  overflow-wrap: anywhere;
+}
+.portal .developer .usage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 12%;
+  background: #104b42;
+  color: white;
+  padding: 24px 28px;
+  border-radius: 16px;
+  margin: 20px 0;
+}
+.portal .developer .usage h2 {
+  margin: 8px 0;
+  color: white;
+}
+.portal .developer .usage small {
+  letter-spacing: 0.09em;
+  color: #c9e6dc;
+}
+.portal .developer progress {
+  accent-color: #e4b460;
+  max-width: 100%;
+}
+.portal .developer code {
+  display: block;
+  padding: 14px;
+  margin: 14px 0;
+  background: #edf4ef;
+  color: #164f43;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.portal .developer .portalCard {
+  min-width: 0;
+}
+.portal .developer summary {
+  color: #116353;
+  cursor: pointer;
+  font-weight: 600;
+}
+.portal .developer form {
+  margin-bottom: 12px;
+}
+.portal .developer h3 {
+  margin: 24px 0 10px;
+}
+.portal .developer .portalCard h3 {
+  margin-top: 0;
+}

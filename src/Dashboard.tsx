@@ -1,3 +1,4 @@
+import Developer from "./Developer";
 import { useState, useEffect } from "react";
 import {
   api,
@@ -15,6 +16,7 @@ import { Health, Records, Roles, type Operations } from "./Administration";
 import Publications from "./Publications";
 import Billing from "./Billing";
 const routes: Record<string, string> = {
+  developer: "developer",
   billing: "billing",
   publications: "publications",
   manage: "users",
@@ -116,6 +118,7 @@ export default function Dashboard({
     audit: data.hosted ? "Security audit" : "Access log",
     roles: "Roles",
     monitor: "Monitoring",
+    developer: "Data API",
     billing: "Revenue",
     publications: "Publications",
     research: "Research",
@@ -145,7 +148,9 @@ export default function Dashboard({
         )}
         {[
           "Overview",
-          ...(data.operations ? ["monitor", "roles", "billing"] : []),
+          ...(data.operations
+            ? ["monitor", "roles", "billing", "developer"]
+            : []),
           ...(data.director ? ["director"] : []),
           ...(data.hosted &&
           me.permissions.some((p) => ["research", "review"].includes(p))
@@ -191,6 +196,7 @@ export default function Dashboard({
               <Health o={data.operations} d={data.director} />
             )}
             {page === "roles" && <Roles access={data.access} />}
+            {page === "developer" && <Developer admin />}
             {page === "billing" && (
               <Billing me={me} admin revision={revision + refresh} />
             )}

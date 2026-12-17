@@ -139,6 +139,46 @@ export function server(
         );
       }
       if (!app) return respond(503, { error: "Account services are offline." });
+      const dataset = path.match(/^\/api\/v1\/developer\/data\/([a-z]+)$/);
+      if (dataset) {
+        if (req.method !== "GET") return respond(405, { error: "Read only." });
+        limit("developer", 600);
+        limit("key:" + (req.headers.authorization || ""), 60);
+        const result = await app.licensed(
+          req.headers.authorization,
+          dataset[1],
+          req.url.slice(path.length),
+          requestId,
+        );
+        const meta = {
+          "X-RateLimit-Remaining": String(result.remaining),
+          "X-RateLimit-Limit": String(result.quota),
+          ETag: result.etag,
+        };
+        if (req.headers["if-none-match"] === result.etag)
+          return respond(304, null, meta);
+        return respond(200, result.body, meta);
+      }
+      const partner = path.match(/^\/api\/v1\/partners\/([a-z]+)$/);
+      if (partner) {
+        if (req.method !== "POST")
+          return respond(405, { error: "POST required." });
+        limit("feeds", 240);
+        limit("partner:" + partner[1], 30);
+        if (req.headers["content-type"] !== "application/json")
+          throw new Failure(415, "JSON required.");
+        const chunks = [];
+        let bytes = 0;
+        for await (const part of req) {
+          bytes += part.length;
+          if (bytes > 4096) throw new Failure(413, "Aggregate too large.");
+          chunks.push(part);
+        }
+        return respond(
+          200,
+          await app.partner(partner[1], req.headers, Buffer.concat(chunks)),
+        );
+      }
       if (req.method === "POST" && path === "/api/billing/webhook") {
         limit("stripe-webhook", 180);
         const signature = req.headers["stripe-signature"];
@@ -175,6 +215,26 @@ export function server(
       if (secret && /[\x00-\x20\x7f]/.test(secret))
         throw new Failure(400, "Invalid session.");
       if (secret) limit("session" + secret, 120);
+      if (
+        req.method === "GET" &&
+        ["/api/developer", "/api/admin/developer"].includes(path)
+      )
+        return respond(
+          200,
+          await app.developer(
+            secret,
+            path.includes("/admin/"),
+            null,
+            new URLSearchParams(req.url.slice(path.length)).get("after"),
+          ),
+        );
+      if (req.method === "POST" && path === "/api/developer") {
+        limit("developer-write:" + secret, 12);
+        return respond(
+          200,
+          await app.developer(secret, false, await json(req)),
+        );
+      }
       if (req.method === "POST" && path === "/api/billing") {
         limit("billing" + (secret || "anonymous"), 12);
         return respond(

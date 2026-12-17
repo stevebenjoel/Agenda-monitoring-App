@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { payments, setupPlan, buy } from "./billing-fixture.mjs";
+import { developer } from "../backend/developer.mjs";
 const finance = await payments();
+const dev = developer(
+  finance.db,
+  finance.c,
+  {
+    get: async () => ({
+      $id: "member",
+      status: true,
+      emailVerification: true,
+      registration: "test",
+    }),
+  },
+  finance.clock,
+);
+await finance.db.patch("profiles", "member", { registered: "test" });
 await finance.api.action(finance.admin, setupPlan);
 import { once } from "node:events";
 import { server } from "../backend/server.mjs";
@@ -123,7 +138,14 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().endsWith("/api/admin/billing"))
+    if (req.url().endsWith("/api/admin/developer"))
+      json = await dev.view(actor, true);
+    else if (req.url().endsWith("/api/developer"))
+      json =
+        req.method() === "GET"
+          ? await dev.view(actor)
+          : await dev.action(actor, req.postDataJSON());
+    else if (req.url().endsWith("/api/admin/billing"))
       json = await finance.api.view(actor, true);
     else if (req.url().endsWith("/api/billing"))
       json =
@@ -276,6 +298,47 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(base + "/account");
+  await page.getByRole("link", { name: "Developer portal" }).click();
+  await page.getByLabel("Data scope").selectOption("indicators");
+  await page.getByLabel(/I accept the internal/).check();
+  await page.getByText("Request licence", { exact: true }).click();
+  await page.getByText(/awaiting review/).waitFor();
+  const applicant = site.me;
+  site.me = {
+    ...applicant,
+    id: "admin",
+    role: "Administrator",
+    permissions: finance.admin.permissions,
+  };
+  await page.goto(base + "/admin/developer");
+  await page.getByLabel(/I confirm data rights/).check();
+  await page.getByText("Approve licence", { exact: true }).click();
+  await page.getByText(/member · indicators · Approved/).waitFor();
+  site.me = applicant;
+  await page.goto(base + "/account/developer");
+  await page.getByLabel(/I will keep/).check();
+  await page.getByText("Create API key").click();
+  const developerKey = await page
+    .locator(".developer [role=status] code")
+    .innerText();
+  await page.getByText("Hide key").click();
+  await dev.data(
+    "Bearer " + developerKey,
+    "indicators",
+    "country=NGA",
+    "sample-request",
+  );
+  await page.getByText("Refresh usage").click();
+  await page.getByText("sample-request").waitFor();
+  await page.screenshot({ path: ".local/developer.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(base + "/account");
   await notices.db.add("profiles", "member", {
     locale: "English",
     disabled: false,
@@ -363,6 +426,9 @@ try {
     .waitFor();
   site.me.id = "admin";
   await page.goto(base + "/admin");
+  await click("Data API");
+  await page.getByText("Community Peace Monitor", { exact: true }).waitFor();
+  await page.screenshot({ path: ".local/integrations.png", fullPage: true });
   await click("Revenue");
   await page.getByText("Subscription revenue").waitFor();
   const planForm = page.locator(".billing form").last();

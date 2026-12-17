@@ -1,3 +1,4 @@
+import { partnerSecrets } from "./partners.mjs";
 export function validId(value) {
   return (
     typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(value)
@@ -59,6 +60,12 @@ export function config(env, provision = false, worker = false) {
   ])
     ensure(validId(get(k)), k);
   return {
+    partners: partnerSecrets(env, !worker && !provision, [
+      key,
+      awardKey,
+      stripeKey,
+      signing,
+    ]),
     ...(stripeKey ? { billing: { stripeKey, signing } } : {}),
     ...(awardKey ? { awardKey } : {}),
     key,

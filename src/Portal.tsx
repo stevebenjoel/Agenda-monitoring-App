@@ -43,6 +43,7 @@ const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
 const PublicIntel = lazy(() => import("./PublicIntel"));
 const Inbox = lazy(() => import("./Inbox"));
+const Developer = lazy(() => import("./Developer"));
 const Billing = lazy(() => import("./Billing"));
 const Publications = lazy(() => import("./Publications"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
@@ -890,6 +891,9 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
             <a className="plain" href="/account/notifications">
               Notifications &amp; subscriptions · {u.unread ?? 0} unread
             </a>{" "}
+            <a className="plain" href="/account/developer">
+              Developer portal
+            </a>{" "}
             <a className="plain" href="/account/billing">
               Plans &amp; billing
             </a>{" "}
@@ -1137,11 +1141,13 @@ function Portal() {
               : section === "institution"
                 ? "Institution dashboard"
                 : section === "account"
-                  ? slug === "billing"
-                    ? "Plans and billing"
-                    : slug === "notifications"
-                      ? "Notifications"
-                      : "My account"
+                  ? slug === "developer"
+                    ? "Developer portal"
+                    : slug === "billing"
+                      ? "Plans and billing"
+                      : slug === "notifications"
+                        ? "Notifications"
+                        : "My account"
                   : section === "institutions"
                     ? slug
                       ? item?.name
@@ -1340,6 +1346,8 @@ function Portal() {
     );
   else if (me && section === "institution")
     content = <Representation me={me} run={run} list={list} />;
+  else if (me && path === "/account/developer" && site.backend && me.verified)
+    content = <Developer />;
   else if (me && path === "/account/billing" && site.backend && me.verified)
     content = <Billing me={me} />;
   else if (

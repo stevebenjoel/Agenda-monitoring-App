@@ -1,3 +1,4 @@
+import { developer } from "./developer.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
@@ -96,6 +97,7 @@ export function service(
   stripe,
 ) {
   const { bucketId } = c;
+  const dev = developer(db, c, sdk.users);
   const payments = billing(db, c, stripe);
   async function identity(secret) {
     check(secret, 401, "Please sign in.");
@@ -743,6 +745,14 @@ export function service(
   return {
     site,
     webhook: payments.webhook,
+    licensed: dev.data,
+    partner: dev.receive,
+    async developer(secret, admin, x, after) {
+      return guarded(secret, "Developer", async () => {
+        const actor = await identity(secret);
+        return x ? dev.action(actor, x) : dev.view(actor, admin, after);
+      });
+    },
     async billing(secret, section, x) {
       return guarded(secret, "Billing", async () => {
         const actor = await identity(secret);

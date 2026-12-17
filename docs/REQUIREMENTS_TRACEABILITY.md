@@ -41,7 +41,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v10 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -70,6 +70,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |LIB-17|Public report search, citations, annual tables and protected downloads|src/Publications.tsx, backend/server.mjs|tests/deployment.mjs, tests/appwrite.test.mjs|
 |BIL-18|Configurable test subscriptions, portal, signed payment verification and access expiry|backend/billing.mjs, config.mjs, server.mjs, service.mjs|tests/billing.test.mjs, tests/deployment.mjs — simulated provider, staging pending|
 |BIL-19|Premium intelligence, controlled CSV, invoice and revenue monitoring|src/Billing.tsx, backend/billing.mjs, docs/HOSTED_BILLING.md|tests/billing.test.mjs, tests/deployment.mjs|
+|DEV-19|Licensed reads, subscription enforcement, key management and usage|backend/developer.mjs, server.mjs, src/Developer.tsx|tests/developer.test.mjs, tests/deployment.mjs — staging checks pending|
+|INT-19|Seven optional partner mappings, approval, signature checks, replay protection and private intake|backend/partners.mjs, docs/HOSTED_DEVELOPER.md|tests/developer.test.mjs — partner agreements and live integration pending|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -330,7 +332,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S16-L309|POST /ask/sessions and /messages; response streams with final citation structure and permission-checked retrieval; POST /tts requests, DELETE use…|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L310|POST /awards/{roundId}/ballots; GET receipt; public results after approval; admin /ballot-rounds, /fraud-reviews, /jury-scores, /result-snapshots…|Planned|contracts / migrate and check permissions and idempotency|
 |S16-L311|Admin CRUD/approve for sources/connector test and sync, taxonomy/framework import, roles, reviews, budgets, reports, integrations and schedules.|In progress|contracts / migrate and check permissions and idempotency|
-|S16-L312|GET /exports and /developer/data endpoints with rate limits, licensed fields, API keys, entitlements, audit and pagination.|Planned|contracts / migrate and check permissions and idempotency|
+|S16-L312|GET /exports and /developer/data endpoints with rate limits, licensed fields, API keys, entitlements, audit and pagination.|In progress (DEV-19)|contracts / migrate and check permissions and idempotency|
 |S16-L313|Specify exact schemas, allowed transitions, errors (401/403/404/409/422/429/503 etc), request IDs, idempotency keys, cursor pagination, filtering…|In progress|contracts / migrate and check permissions and idempotency|
 
 ## 17. Governance, roles, independence and organizational workflows
@@ -345,8 +347,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S18-L324|Implement independently configurable adapters and signed webhooks, not assumptions about existing endpoints. Partners: Community Peace Monitor (o…|Planned|integrations / reject invalid signatures and isolate sponsorship|
-|S18-L326|Financial sustainability modules: public free essential information and voting; paid institutional advanced analytics, research reports, licensed…|Planned|integrations / reject invalid signatures and isolate sponsorship|
+|S18-L324|Implement independently configurable adapters and signed webhooks, not assumptions about existing endpoints. Partners: Community Peace Monitor (o…|In progress (INT-19, DEV-19, BIL-18)|integrations / reject invalid signatures and isolate sponsorship|
+|S18-L326|Financial sustainability modules: public free essential information and voting; paid institutional advanced analytics, research reports, licensed…|In progress (INT-19, DEV-19, BIL-18)|integrations / reject invalid signatures and isolate sponsorship|
 
 ## 19. Security, privacy, responsible AI and threat controls
 
@@ -380,7 +382,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|In progress|tests/deployment.mjs, tests/browser.mjs. Verify device voices and staging permissions before launch.|
 |S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
 |S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
-|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18)|tests / record fixture results against stated expectations|
+|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18, DEV-19, INT-19)|tests / record fixture results against stated expectations|
 |S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|Planned|tests / record fixture results against stated expectations|
 |S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|Planned|tests / record fixture results against stated expectations|
 

@@ -22,6 +22,6 @@ A verified member can opt into one model request when the [worker](HOSTED_RESEAR
 ## Release checks
 
 - Run `pnpm test`, `pnpm build`, `pnpm test:deployment` and `pnpm test:browser`. These exercise offline and simulated services.
-- Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups and migration. Apply and verify schema v10 in isolated staging before upgrading the gateway and worker together. The new private tables are releases and questions.
+- Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups and migration. Apply and verify schema v11 in isolated staging before upgrading the gateway and worker together. The new private tables are releases and questions.
 - Before launch verify real Appwrite permissions, reviewer separation, public withdrawal, mobile Arabic rendering, source links, worker heartbeat, spending limits and retention settings in staging. Keep paid processing off until explicitly approved.
 - For rollback pause processing, disable paid calls, restrict public traffic and restore the previous gateway and worker together. Preserve release, question and billing records for review. Earlier versions can display demonstration profiles.
