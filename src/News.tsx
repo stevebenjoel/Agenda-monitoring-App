@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { countries } from "./atlasData";
 import { api, Form, type Run } from "./Portal";
+import { Release, ReleaseList, type Publication } from "./Release";
 import { NewsAnalysis, type Analysis } from "./NewsAnalysis";
 
 type Item = {
+  publication?: Publication;
   analysis?: Analysis;
   id: string;
   country: string;
@@ -53,6 +55,7 @@ function Rights() {
   );
 }
 export function News({
+  review,
   run,
   admin,
   enabled,
@@ -60,6 +63,7 @@ export function News({
 }: {
   run: Run;
   admin: boolean;
+  review: boolean;
   enabled: boolean;
   ai: boolean;
 }) {
@@ -108,6 +112,7 @@ export function News({
   return (
     <section className="portalCard library news">
       <h2>News & sources</h2>
+      {review && <ReleaseList run={save} revision={refresh} />}
       <p>
         Private research leads. Reports have not been verified and do not affect
         impact scores. Country labels describe the search scope.
@@ -257,7 +262,7 @@ export function News({
         )}
       </div>
       {error ? (
-        <p role="alert">Unable to load news. Check access and schema v16.</p>
+        <p role="alert">Unable to load news. Check access and schema v17.</p>
       ) : !page ? (
         <p>Loading…</p>
       ) : !page.rows.length ? (
@@ -298,6 +303,16 @@ export function News({
                     <summary>Record fingerprint</summary>
                     {r.digest}
                   </details>
+                  {review && r.publication && (
+                    <Release
+                      publication={r.publication}
+                      id={r.id}
+                      kind="Headline"
+                      eligible={r.state === "Active"}
+                      details={{ digest: r.digest }}
+                      save={save}
+                    />
+                  )}
                   {r.state !== "Active" ? (
                     <p>Analysis withheld while this source is inactive.</p>
                   ) : r.analysis ? (

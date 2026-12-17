@@ -1,3 +1,5 @@
+import { releaseSelection, selectionList } from "./dispatches.mjs";
+import { rows as linkedRows } from "./news-projects.mjs";
 import { briefingView, briefingCommand } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
 import { members } from "../data/members.mjs";
@@ -55,6 +57,7 @@ function approval(x) {
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
 export async function newsCommand(t, actor, x, now) {
+  if (x.action === "newsRelease") return releaseSelection(t, actor, x, now);
   if (["newsDraft", "newsWatch", "newsStop"].includes(x.action))
     return briefingCommand(t, actor, x, now);
   if (x.action === "newsImpact") return verifyImpact(t, actor, x, now);
@@ -180,6 +183,7 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "selections") return selectionList(db, actor);
   if (query.get("view") === "confidence")
     return developmentView(db, query.get("case"), actor);
   if (query.get("view") === "briefing") return briefingView(db, actor, query);
@@ -232,6 +236,13 @@ export async function newsView(db, actor, query, now = Date.now()) {
   const linked = ids.length
     ? await db.list("newsSources", { $id: ids }, ids.length)
     : [];
+  const releases = stories
+    ? await linkedRows(
+        db,
+        "publicSelections",
+        selected.map((r) => r.$id),
+      )
+    : new Map();
   const analyses =
     stories && selected.length
       ? await db.list(
@@ -268,6 +279,10 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ? {
             ...common,
             title: r.title,
+            publication: {
+              version: releases.get(r.$id)?.version ?? 0,
+              state: releases.get(r.$id)?.state ?? "Private",
+            },
             analysis: job
               ? {
                   id: job.$id,

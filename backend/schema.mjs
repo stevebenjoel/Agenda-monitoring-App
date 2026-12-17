@@ -1,9 +1,22 @@
-// v16 is additive. Positive integers specify bounded strings.
+// v17 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  publicSelections: [
+    {
+      actor: id,
+      kind: 12,
+      state: 16,
+      version: num,
+      binding: id,
+      updated: 24,
+      wake: 24,
+      body: 3400,
+    },
+    ["state", "kind,state", "wake"],
+  ],
   intelligenceTasks: [
     {
       actor: id,

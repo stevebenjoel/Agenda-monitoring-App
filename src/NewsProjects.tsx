@@ -360,7 +360,7 @@ export function NewsProjects({
       )}
       {error ? (
         <p role="alert">
-          Could not load project histories. Check your access and schema v16.
+          Could not load project histories. Check your access and schema v17.
         </p>
       ) : !page ? (
         <p>Loading project histories…</p>

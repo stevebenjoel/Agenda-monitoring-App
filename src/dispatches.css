@@ -1,0 +1,162 @@
+.dispatches {
+  margin-bottom: 24px;
+}
+.dispatchHero,
+.dispatches .deskLine,
+.dispatches .delivery,
+.dispatches h2,
+.dispatches .deskLine a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dispatchHero,
+.dispatches .deskLine {
+  justify-content: space-between;
+}
+.dispatchHero {
+  background: #103e35;
+  color: #f6f9ed;
+  border-radius: 20px;
+  padding: clamp(20px, 4vw, 44px);
+  gap: 26px;
+}
+.portal .dispatchHero h2 {
+  font:
+    clamp(30px, 4vw, 50px)/1.1 Georgia,
+    serif;
+  margin: 12px 0;
+  color: white;
+}
+.portal .dispatchHero a,
+.portal .dispatchHero small {
+  color: #f8df93;
+}
+.dispatchHero p {
+  margin: 8px 0 14px;
+}
+.coverageTiles,
+.releaseFilters,
+.publicGrid,
+.bulletinList,
+.league {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+}
+.coverageTiles {
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+}
+.coverageTiles div {
+  border-left: 1px solid #50736b;
+  padding-left: 14px;
+}
+.coverageTiles strong {
+  display: block;
+  font:
+    clamp(22px, 3vw, 38px)/1.4 Georgia,
+    serif;
+}
+.dispatches .deskLine {
+  margin: 20px 0;
+}
+.dispatches .deskLine h2 {
+  margin: 0;
+}
+.releaseFilters,
+.bulletinList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-items: stretch;
+}
+.releaseFilters select {
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #aabdb6;
+  border-radius: 8px;
+}
+.releaseFilters label {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.publicGrid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  margin: 22px 0;
+}
+.dispatches .atlas {
+  margin: 0;
+}
+.dispatches .mapBox {
+  border-radius: 16px;
+}
+.dispatches .stream {
+  background: #fff;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.dispatches .stream h2,
+.dispatches .stream .deskLine {
+  margin-top: 0;
+}
+.dispatches .stream p {
+  line-height: 1.6;
+  color: #405e56;
+}
+.dispatches .stream small {
+  display: block;
+  color: #47655d;
+  margin-bottom: 6px;
+}
+.stream article {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.league {
+  grid-template-columns: 44px 1fr minmax(180px, 35%);
+}
+.dispatches .delivery progress {
+  min-width: 0;
+  flex: 1;
+  accent-color: #126650;
+}
+.dispatches .league small {
+  margin-top: 6px;
+}
+.dispatches #history {
+  margin-top: 36px;
+}
+@media (max-width: 820px) {
+  .publicGrid {
+    grid-template-columns: 1fr;
+  }
+  .league {
+    grid-template-columns: 34px 1fr;
+  }
+  .league .delivery {
+    grid-column: 2;
+  }
+}
+@media (max-width: 530px) {
+  .coverageTiles {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+  .coverageTiles div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    border: 0;
+    padding: 0;
+  }
+}

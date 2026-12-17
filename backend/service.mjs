@@ -9,6 +9,7 @@ import { enqueue, command, monitor, options } from "./director.mjs";
 import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
+import { publicDesk } from "./dispatches.mjs";
 import { publicRecords } from "./public.mjs";
 import { billing } from "./billing.mjs";
 import {
@@ -798,6 +799,7 @@ export function service(
     async dashboard(secret) {
       return guarded(secret, "Dashboard", () => dashboard(secret));
     },
+    dispatches: () => publicDesk(db),
     async news(secret, query) {
       return newsView(db, await identity(secret), query);
     },

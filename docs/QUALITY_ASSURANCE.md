@@ -32,7 +32,7 @@ The combined command stops at the first failed stage. Browser suites require per
 | `pnpm build` and `pnpm preflight` | Type checks, production bundle, asset budgets, selected secret patterns and dependency inventory. |
 | `pnpm test:public` | Runs 15 public states against the built offline gateway. Tests keyboard navigation, touch menu, atlas selection, reduced motion mode and disabled account services. |
 | `pnpm test:gateway` | Exercises the real Node gateway and service with an in-memory Appwrite substitute. Tests registration, verification, cookie flags, preference persistence across reloads, guest isolation, restricted endpoints, redirect validation and sign-out. No intercepted API routes. |
-| `pnpm test:deployment` | Tests actual offline HTTP responses, downloads and compressed assets. Uses browser contract fixtures for 27 states including registration, login, account, library, premium access, developer, alerts, administration, research, source registry, news inbox, multilingual analysis, project histories, evidence review, development progress, live continental intelligence, research briefings, assessments, awards, intelligence and Arabic answers. |
+| `pnpm test:deployment` | Tests actual offline HTTP responses, downloads and compressed assets. Uses browser contract fixtures for 29 states including registration, login, account, library, premium access, developer, alerts, administration, research, source registry, news inbox, multilingual analysis, project histories, evidence review, development progress, live continental intelligence, research briefings, public releases, country profiles, assessments, awards, intelligence and Arabic answers. |
 | `pnpm test:browser` | Exercises local account, review, autonomous research, graph, mapping, reporting, speech, participation and award journeys. |
 
 ## Accessibility and responsive design
@@ -50,7 +50,7 @@ CI collects .local/public-a11y.json, .local/hosted-a11y.json and .local/traceabi
 
 ## Traceability
 
-The [requirements matrix](REQUIREMENTS_TRACEABILITY.md) distinguishes 78 local entries from 215 source requirements. IMP-04 retains the local assessment interface. IMP-07 identifies the hosted assessment workflow previously assigned the same ID.
+The [requirements matrix](REQUIREMENTS_TRACEABILITY.md) distinguishes 79 local entries from 215 source requirements. IMP-04 retains the local assessment interface. IMP-07 identifies the hosted assessment workflow previously assigned the same ID.
 
 The baseline digest covers ordered IDs and excerpts in the 23 numbered sections. For source verification, pass the original Markdown path to `node tests/traceability.mjs` as its first argument. It compares line numbers, normalized excerpts and a full-document SHA-256 digest after newline normalization. Section headings, code examples and the closing marker do not create separate rows. Their original text remains covered by the document digest. The original attachment stays out of Git and CI.
 

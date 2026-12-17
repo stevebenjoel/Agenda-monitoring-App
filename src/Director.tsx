@@ -575,6 +575,7 @@ export default function Director(props: Props) {
       )}
       {mode === "News & sources" && (
         <News
+          review={me.permissions.includes("review")}
           admin={admin}
           ai={
             data.paid &&

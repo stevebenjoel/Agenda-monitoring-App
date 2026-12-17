@@ -186,12 +186,27 @@ export async function developmentView(db, id, actor) {
     "newsChecks",
     measures.map((c) => c.id),
   );
+  const choices = await rows(
+    db,
+    "publicSelections",
+    measures.map((c) => c.id),
+  );
   v.indicators = measures.map((c) => {
     const row = saved.get(c.id);
     const benchmark = row
       ? { ...JSON.parse(row.body), version: row.version }
       : null;
-    return { ...c, benchmark, score: score(c, benchmark) };
+    const choice = choices.get(c.id);
+    return {
+      ...c,
+      benchmark,
+      score: score(c, benchmark),
+      publication: {
+        state: choice?.state ?? "Private",
+        version: choice?.version ?? 0,
+        independent: actor.account !== row?.actor,
+      },
+    };
   });
   return v;
 }
@@ -362,6 +377,28 @@ export async function progressView(
       ? "More than 500 projects. Choose a smaller region."
       : "Select a country to limit the comparison to 100 projects.",
   );
+  const items = await verifiedItems(db, actor, selected, continental === true);
+  if (continental)
+    return {
+      framework: framework.version,
+      year,
+      items,
+      withheld: selected.length - items.length,
+      checked: new Date().toISOString(),
+    };
+  items.sort(
+    (a, b) =>
+      b.period.localeCompare(a.period) || a.title.localeCompare(b.title),
+  );
+  return {
+    framework: framework.version,
+    withheld: selected.length - items.length,
+    ...summarizeProgress(items),
+  };
+}
+
+export async function verifiedItems(db, actor, selected, continental = false) {
+  const ids = unique(selected.map((b) => b.caseId));
   const views = new Map();
   for (let i = 0; i < ids.length; i += 50) {
     for (const v of await portfolioEvidence(db, ids.slice(i, i + 50), actor))
@@ -410,21 +447,5 @@ export async function progressView(
         .map((r) => ({ title: r.title, url: r.url })),
     });
   }
-  if (continental)
-    return {
-      framework: framework.version,
-      year,
-      items,
-      withheld: selected.length - items.length,
-      checked: new Date().toISOString(),
-    };
-  items.sort(
-    (a, b) =>
-      b.period.localeCompare(a.period) || a.title.localeCompare(b.title),
-  );
-  return {
-    framework: framework.version,
-    withheld: selected.length - items.length,
-    ...summarizeProgress(items),
-  };
+  return items;
 }

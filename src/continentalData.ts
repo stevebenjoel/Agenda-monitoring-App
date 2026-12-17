@@ -5,7 +5,7 @@ export type Entry = {
   period: string;
   goal: number;
   score: number;
-  institution: { id: string; name: string; registry: string } | null;
+  institution: { id: string; name: string; registry?: string } | null;
 };
 export type Snapshot = {
   year: string;

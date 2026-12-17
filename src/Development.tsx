@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Release, type Publication } from "./Release";
 import { api } from "./Portal";
 import { countries } from "./atlasData";
 type Goal = { id: number; title: string; aspiration: number };
@@ -14,6 +15,7 @@ type Benchmark = {
   institution?: { name: string; registry: string };
 };
 export type Indicator = {
+  publication: Publication;
   field: string;
   period: string;
   id: string;
@@ -134,6 +136,16 @@ export function Indicators({
                 )}{" "}
                 · {b.note}
               </p>
+            )}
+            {review && (
+              <Release
+                publication={c.publication}
+                id={c.id}
+                kind="Indicator"
+                details={{ benchmark: b?.version, revision: c.revision }}
+                eligible={c.score !== null}
+                save={save}
+              />
             )}
             {review && !c.blocked && c.reading && (
               <details>

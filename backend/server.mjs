@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
 import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
+import { rss } from "./dispatches.mjs";
 import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
 
 const cookieName = "__Host-agenda";
@@ -75,7 +76,7 @@ export function server(
 ) {
   const limit = limiter(),
     serveAsset = assetServer(root);
-  let checking;
+  let checking, dispatches;
   const http = createServer({ maxHeaderSize: 16384 }, async (req, res) => {
     const requestId = randomUUID();
     const respond = (status, data, extra = {}) => {
@@ -189,6 +190,33 @@ export function server(
           await preview(id, format),
           format ? downloadHeaders(id, format) : {},
         );
+      }
+      if (
+        read &&
+        (path === "/api/dispatches" || path === "/api/headlines.xml")
+      ) {
+        limit("dispatches", 180);
+        if (!app)
+          return respond(
+            200,
+            path.endsWith(".xml")
+              ? Buffer.from(rss([], ""))
+              : { offline: true, news: [], items: [] },
+            path.endsWith(".xml")
+              ? { "Content-Type": "application/rss+xml; charset=utf-8" }
+              : {},
+          );
+        dispatches ??= Promise.resolve()
+          .then(() => app.dispatches())
+          .finally(() => {
+            dispatches = undefined;
+          });
+        const data = await dispatches;
+        return path.endsWith(".xml")
+          ? respond(200, Buffer.from(rss(data.news, c.origin)), {
+              "Content-Type": "application/rss+xml; charset=utf-8",
+            })
+          : respond(200, data);
       }
       if (!app) return respond(503, { error: "Account services are offline." });
       const dataset = path.match(/^\/api\/v1\/developer\/data\/([a-z]+)$/);

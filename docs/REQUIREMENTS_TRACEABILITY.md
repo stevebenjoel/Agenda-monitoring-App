@@ -44,6 +44,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|NEWS-31|Public continental releases, headline feed, country profiles, institution rankings and automated bulletins|backend/dispatches.mjs, src/Dispatches.tsx|tests/dispatches.test.mjs and deployment.mjs - consent, withdrawals, RSS, rankings and profiles|
 |NEWS-30|AI reports, country and institution briefings, predictive scenarios and intelligence alerts|backend/outlook.mjs, src/Briefings.tsx|tests/outlook.test.mjs and deployment.mjs - evidence, metering, trend coverage and watch transitions|
 |NEWS-29|Live continental map, country ranking, institution comparison and Agenda 2063 progress|backend/progress.mjs, src/Continental.tsx, src/AfricaMap.tsx|tests/continental.test.mjs and deployment.mjs - coverage, ties, filters and refresh|
 |NEWS-28|Verified indicators, project impact, institution performance and Agenda 2063 tracking|backend/progress.mjs, src/Development.tsx|tests/progress.test.mjs and deployment.mjs - conversion, review, withdrawal and aggregation|
@@ -294,7 +295,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L259|/sectors/[slug], /categories/[slug] — sector/institution category directory, trend/coverage, research, recognition links.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L260|/projects, /projects/[id] — project discovery, verifiable progress and linked outcomes.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L261|/indicators/[id] — definition, observations/revisions, benchmark, sources and chart/table export.|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L262|/intelligence — verified intelligence feed, filters, source/original and development stage.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L262|/intelligence — verified intelligence feed, filters, source/original and development stage.|In progress (NEWS-31)|tests/dispatches.test.mjs and tests/deployment.mjs|
 |S15-L263|/evidence/[id] — claim/evidence detail, status, source links, corrections.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L264|/research, /research/[id] — public approved mission outputs, questions, methodology and evidence; do not reveal private prompts/PII.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L265|/reports, /reports/[slug] — publications, citations, translation, listen/read/export.|In progress|web / exercise listed journeys on mobile and desktop by role|

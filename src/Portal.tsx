@@ -42,6 +42,7 @@ const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
 const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
+const Dispatches = lazy(() => import("./Dispatches"));
 const PublicIntel = lazy(() => import("./PublicIntel"));
 const Inbox = lazy(() => import("./Inbox"));
 const Developer = lazy(() => import("./Developer"));
@@ -1433,12 +1434,15 @@ function Portal() {
   else if (section === "library") content = <Publications slug={slug} />;
   else if (["ask", "intelligence"].includes(section))
     content = (
-      <PublicIntel
-        ask={section === "ask"}
-        records={site.records ?? []}
-        assistance={!!site.assistance}
-        locale={me?.locale}
-      />
+      <>
+        {section === "intelligence" && <Dispatches />}
+        <PublicIntel
+          ask={section === "ask"}
+          records={site.records ?? []}
+          assistance={!!site.assistance}
+          locale={me?.locale}
+        />
+      </>
     );
   else if (!ready && ["institutions", "projects"].includes(section))
     content = <p>Loading directory…</p>;
@@ -1467,13 +1471,16 @@ function Portal() {
       (section === "indicators" && metric < 0) ? (
         <p>Unknown atlas record.</p>
       ) : (
-        <Atlas
-          initial={country?.code}
-          initialMetric={Math.max(metric, 0)}
-          initialTab={
-            section === "compare" ? 2 : section === "opportunities" ? 3 : 0
-          }
-        />
+        <>
+          {country && <Dispatches profile={country.code} />}
+          <Atlas
+            initial={country?.code}
+            initialMetric={Math.max(metric, 0)}
+            initialTab={
+              section === "compare" ? 2 : section === "opportunities" ? 3 : 0
+            }
+          />
+        </>
       );
   else if (section === "framework")
     content = <FrameworkView framework={framework} />;

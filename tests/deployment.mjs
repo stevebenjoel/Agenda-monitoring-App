@@ -51,9 +51,12 @@ import {
   changeAccess,
   adminPage,
 } from "../backend/administration.mjs";
+import { dispatchFixture } from "./dispatch-fixture.mjs";
 import { evidenceLab } from "./project-fixture.mjs";
 const lab = fixture();
 let newsLab = lab;
+const dispatches = await dispatchFixture();
+await dispatches.publish();
 const award = await awardsLab();
 const http = server(null);
 http.listen(0, "127.0.0.1");
@@ -201,7 +204,8 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().includes("/api/news?"))
+    if (req.url().endsWith("/api/dispatches")) json = await dispatches.desk();
+    else if (req.url().includes("/api/news?"))
       json = await newsView(newsLab.db, actor, new URL(req.url()).searchParams);
     else if (req.url().endsWith("/api/admin/developer"))
       json = await dev.view(actor, true);
@@ -590,6 +594,23 @@ try {
     .waitFor();
   await page.getByText("AI analysis · Queued").waitFor();
   await audit.check(page, "news-inbox");
+  await page.getByText("Public portal · Private", { exact: true }).click();
+  await page.getByLabel(/rights to release this headline/).check();
+  await click("Publish headline");
+  await page.getByText("Public portal · Public", { exact: true }).waitFor();
+  const management = page
+    .locator("details")
+    .filter({ has: page.getByText("Manage public releases", { exact: true }) })
+    .first();
+  await page.getByText("Manage public releases", { exact: true }).click();
+  await management.getByText("Public portal · Public", { exact: true }).click();
+  await management.getByLabel(/I confirm withdrawal/).check();
+  await management
+    .getByRole("button", { name: "Withdraw from portal" })
+    .click();
+  await page.getByText("No active releases.").waitFor();
+  await page.getByText("Manage public releases", { exact: true }).click();
+  await page.getByText("Public portal · Withdrawn", { exact: true }).waitFor();
   await lab.act({ action: "ai", value: true });
   await analysisTick(lab.db, sampleAI, async () => sampleResponse(), lab.clock);
   await lab.act({ action: "ai", value: false });
@@ -948,6 +969,25 @@ try {
   await page.getByText("Reporting median").waitFor();
   await audit.check(page, "continental");
   await page.screenshot({ path: ".local/continental.png", fullPage: true });
+  await page.goto(base + "/intelligence");
+  const live = page.locator(".dispatches");
+  await live.locator(".league").getByText("Énergie Ltd").waitFor();
+  await live.getByRole("button", { name: "Ghana 50/100" }).press("Enter");
+  await live.getByText(/Open country profile/).waitFor();
+  assert.equal(await live.locator(".stream article a[target]").count(), 1);
+  await live.screenshot({ path: ".local/public-releases.png" });
+  await audit.check(page, "public-releases");
+  await live.getByText(/Open country profile/).click();
+  await page.waitForURL(/countries\/GHA/);
+  await page.getByRole("heading", { name: "Country progress" }).waitFor();
+  await page.locator(".dispatches .league").getByText("Énergie Ltd").waitFor();
+  await audit.check(page, "country-releases");
+  await dispatches.act(
+    { ...dispatches.release, version: 2, withdraw: true },
+    dispatches.publisher,
+  );
+  await click("Refresh releases");
+  await page.getByText(/No eligible institutions/).waitFor();
   await page.goto(base + "/ask");
   await page
     .getByLabel("Your question")
@@ -983,7 +1023,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(27);
+  audit.finish(29);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

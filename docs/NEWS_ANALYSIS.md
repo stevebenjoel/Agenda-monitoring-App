@@ -4,7 +4,7 @@ Open **Administration → Research Director → News & sources → News inbox**.
 
 ## Deployment sequence
 
-1. Preserve a backup and its matching release. Run the [schema migration](APPWRITE_COOLIFY.md) with a separate provisioning key and check schema v16 before switching the gateway and worker. The private `newsAnalyses` table feeds [project histories](NEWS_PROJECTS.md). Upgrading from v11 also adds the two [news collection](NEWS_COLLECTION.md) tables. Existing archive checks require matching manifests.
+1. Preserve a backup and its matching release. Run the [schema migration](APPWRITE_COOLIFY.md) with a separate provisioning key and check schema v17 before switching the gateway and worker. The private `newsAnalyses` table feeds [project histories](NEWS_PROJECTS.md). Upgrading from v11 also adds the two [news collection](NEWS_COLLECTION.md) tables. Existing archive checks require matching manifests.
 2. Configure RSS or Atom collection and the [shared AI endpoint, model, key, rates and limits](HOSTED_RESEARCH.md). Verify that the model supports JSON responses, multilingual content and prompt and completion token accounting. Set credentials on the worker only.
 3. Confirm consent, privacy, licensing, retention and provider data handling for every approved feed. Only the headline and the stored excerpt are sent as user content. They may contain personal information. The worker does not retrieve the article body. Hosts below refer to the feed provider, including all of its syndicated content. Use dedicated hosts when permissions vary. Do not authorise a mixed provider unless all its feeds are cleared.
 4. Set the following worker variables, replacing the illustrative host. Keep the switch off until ready.

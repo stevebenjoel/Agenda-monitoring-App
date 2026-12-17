@@ -1,3 +1,4 @@
+import { dispatchTick } from "./dispatches.mjs";
 import { briefingTick } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
 import { newsCommand, newsTick } from "./news.mjs";
@@ -549,6 +550,7 @@ export function director(
       if (next) await work(next.$id);
       await surveyTick(db, settings, send, clock);
       await questionTick(db, settings, send, clock);
+      await dispatchTick(db, clock());
       await briefingTick(db, settings, send, clock);
       await notificationTick(db, email, clock);
       if (storage) await publicationTick(db, storage, clock);
