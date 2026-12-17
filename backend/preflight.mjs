@@ -1,0 +1,104 @@
+import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import assert from "node:assert/strict";
+import { tables } from "./schema.mjs";
+
+export function scan(text, label) {
+  assert(
+    !/(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:sk_live_|sk_test_|whsec_|ag19_|ghp_|github_pat_)[\w-]{20,}|\bAKIA[0-9A-Z]{16}\b|(?:APPWRITE_\w+_KEY|BACKUP_ENCRYPTION_KEY|PARTNER_\w+_SECRET)\s*=\s*["']?[a-zA-Z0-9_.-]{20,})/.test(
+      text,
+    ),
+    "Potential secret in " + label,
+  );
+}
+export async function preflight() {
+  assert(
+    Number(process.versions.node.split(".")[0]) >= 24,
+    "Use Node 24 or newer",
+  );
+  const read = (path) => readFile(path, "utf8");
+  const env = await read(".env.example");
+  assert(
+    env
+      .split(/\r?\n/)
+      .every((s) => !s || s.startsWith("#") || /^[A-Z0-9_]+=$/.test(s)),
+    "Environment examples must stay blank",
+  );
+  const pkg = JSON.parse(await read("package.json"));
+  for (const version of Object.values({
+    ...pkg.dependencies,
+    ...pkg.devDependencies,
+  }))
+    assert(/^\d+\.\d+\.\d+$/.test(version), "Pin exact dependency versions");
+  const lock = (await read("pnpm-lock.yaml")).replaceAll("\r", "");
+  const packages = lock
+    .split("\npackages:\n")[1]
+    .split("\nsnapshots:")[0]
+    .split(/\n(?=  \S)/)
+    .filter((s) => s.trim());
+  const components = packages.map((s) => {
+    const [, name, version] = /^  '?(.+)@([^@'\s]+)'?:\n/.exec(s) || [];
+    const integrity = /integrity: sha512-([\w+/=]+)/.exec(s)?.[1];
+    assert(name && version && integrity, "Missing lock integrity");
+    return {
+      type: "library",
+      name,
+      version,
+      hashes: [
+        {
+          alg: "SHA-512",
+          content: Buffer.from(integrity, "base64").toString("hex"),
+        },
+      ],
+    };
+  });
+  assert(components.length > 0);
+  for (const dir of ["src", "backend", "research", "data", "dist"]) {
+    for (const file of await readdir(dir, { recursive: true })) {
+      if (/\.(mjs|js|json|tsx?|html|css)$/.test(file))
+        scan(await read(dir + "/" + file), dir + "/" + file);
+    }
+  }
+  const assets = await readdir("dist/assets");
+  const index = await read("dist/index.html");
+  assert(index.includes('id="root"') && index.includes('src="/assets/'));
+  for (const [, name] of index.matchAll(/(?:src|href)="\/assets\/([^"]+)"/g))
+    assert(assets.includes(name));
+  let total = 0,
+    compressed = 0;
+  for (const name of assets) {
+    assert(/^[\w-]+\.(css|js)$/.test(name), "Unexpected public asset");
+    const bytes = await readFile("dist/assets/" + name);
+    const length = gzipSync(bytes).length;
+    assert(length <= 200000, "Individual compressed bundle exceeds 200 kB");
+    total += bytes.length;
+    compressed += length;
+  }
+  assert(compressed <= 350000 && total <= 1200000, "Asset budget exceeded");
+  const docker = await read("Dockerfile");
+  assert(
+    /\nUSER node\s/.test(docker) &&
+      docker.includes("--frozen-lockfile") &&
+      !/\b(?:ARG|ENV)\b.*(?:KEY|TOKEN|SECRET)/.test(docker),
+  );
+  assert(new Set(tables.map((t) => t.tableId)).size === tables.length);
+  await mkdir(".local", { recursive: true });
+  await writeFile(
+    ".local/sbom.json",
+    JSON.stringify(
+      { bomFormat: "CycloneDX", specVersion: "1.5", version: 1, components },
+      null,
+      2,
+    ),
+  );
+  return {
+    mode: "offline",
+    tables: tables.length,
+    packages: components.length,
+    lockHash: createHash("sha256").update(lock).digest("hex"),
+    assetBytes: total,
+    gzipBytes: compressed,
+  };
+}
+if (import.meta.main) console.log(JSON.stringify(await preflight()));

@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@11.25.0
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 FROM base AS runtime-deps
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
@@ -10,7 +10,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 COPY --from=build /app/dist ./dist
@@ -20,6 +20,12 @@ COPY --from=build /app/research ./research
 COPY --from=build /app/data ./data
 COPY --from=build /app/src/atlas.json /app/src/atlasData.ts ./src/
 USER node
+
+FROM runtime AS backups
+HEALTHCHECK NONE
+CMD ["node","backend/recovery.mjs","schedule"]
+
+FROM runtime AS web
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node","backend/server.mjs"]

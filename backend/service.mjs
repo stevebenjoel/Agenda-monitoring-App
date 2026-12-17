@@ -688,9 +688,17 @@ export function service(
     return {};
   }
   async function ready() {
-    await db.count("profiles");
-    validateBucket(await sdk.storage.getBucket({ bucketId }));
-    await validateStorage(sdk.storage);
+    await Promise.all([
+      ...[
+        "profiles",
+        "apiLicenses",
+        "memberships",
+        "publications",
+        "workers",
+      ].map((table) => db.list(table, {}, 1)),
+      sdk.storage.getBucket({ bucketId }).then((v) => validateBucket(v)),
+      validateStorage(sdk.storage),
+    ]);
   }
   async function impact(secret, id) {
     const actor = await identity(secret);

@@ -1,4 +1,23 @@
+import { createHash } from "node:crypto";
+import { tables, bucket, publicationBucket } from "./schema.mjs";
+import { isIP } from "node:net";
 import { partnerSecrets } from "./partners.mjs";
+export function deploymentId(c) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        c.endpoint,
+        c.project,
+        c.databaseId,
+        c.bucketId,
+        tables,
+        bucket,
+        publicationBucket,
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 24);
+}
 export function validId(value) {
   return (
     typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(value)
@@ -28,6 +47,15 @@ export function config(env, provision = false, worker = false) {
   const mode = get("BACKEND_MODE") || "offline";
   if (!provision && mode === "offline") return null;
   if (!provision) ensure(mode === "appwrite", "BACKEND_MODE");
+  const proxy = get("TRUSTED_PROXY_IP");
+  ensure(!proxy || (!worker && !provision && isIP(proxy)), "TRUSTED_PROXY_IP");
+  for (const name of [
+    "APPWRITE_BACKUP_KEY",
+    "APPWRITE_RESTORE_KEY",
+    "BACKUP_ENCRYPTION_KEY",
+    "DR_APPWRITE_ENDPOINT",
+  ])
+    ensure(!get(name), "operations key separation");
   const keyName = provision
     ? "APPWRITE_SCHEMA_KEY"
     : worker
@@ -60,6 +88,7 @@ export function config(env, provision = false, worker = false) {
   ])
     ensure(validId(get(k)), k);
   return {
+    ...(proxy ? { proxy } : {}),
     partners: partnerSecrets(env, !worker && !provision, [
       key,
       awardKey,

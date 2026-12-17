@@ -1,18 +1,21 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { assetServer } from "./assets.mjs";
+import { isIP } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
-import { config } from "./config.mjs";
+import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
 import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
 
 const cookieName = "__Host-agenda";
 const headers = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; frame-src 'none'; script-src-attr 'none'",
   "Referrer-Policy": "no-referrer",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "X-Permitted-Cross-Domain-Policies": "none",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Cache-Control": "no-store",
 };
@@ -36,6 +39,8 @@ function limiter() {
     }
     const digest = createHash("sha256").update(key).digest("hex");
     const count = (buckets.get(digest) || 0) + 1;
+    if (count === 1 && buckets.size >= 6000)
+      throw new Failure(429, "Please try again later.");
     buckets.set(digest, count);
     if (count > max)
       throw new Failure(429, "Please wait one minute and try again.");
@@ -68,8 +73,10 @@ export function server(
   app = c ? service(c) : null,
   root = new URL("../dist/", import.meta.url),
 ) {
-  const limit = limiter();
-  const http = createServer(async (req, res) => {
+  const limit = limiter(),
+    serveAsset = assetServer(root);
+  let checking;
+  const http = createServer({ maxHeaderSize: 16384 }, async (req, res) => {
     const requestId = randomUUID();
     const respond = (status, data, extra = {}) => {
       if (res.writableEnded) return;
@@ -89,6 +96,28 @@ export function server(
       );
     };
     try {
+      if (req.url.length > 4096)
+        return respond(414, { error: "URL too long." });
+      if (
+        !req.url.startsWith("/") ||
+        req.url.startsWith("//") ||
+        req.url.includes("\\")
+      )
+        return respond(400, { error: "Invalid path." });
+      if (
+        req.headersDistinct &&
+        [
+          "authorization",
+          "host",
+          "cookie",
+          "origin",
+          "x-real-ip",
+          "stripe-signature",
+          "x-agenda-signature",
+          "x-agenda-timestamp",
+        ].some((h) => req.headersDistinct[h]?.length > 1)
+      )
+        return respond(400, { error: "Ambiguous request headers." });
       const path = req.url.split("?")[0];
       const read = ["GET", "HEAD"].includes(req.method);
       if (read && path === "/health")
@@ -99,11 +128,25 @@ export function server(
       if (read && path === "/ready") {
         if (!app) return respond(503, { status: "offline" });
         limit("ready", 30);
-        await app.ready();
-        return respond(200, { status: "ready" });
+        checking ??= Promise.resolve()
+          .then(() => app.ready())
+          .finally(() => {
+            checking = undefined;
+          });
+        await checking;
+        return respond(200, { status: "ready", deployment: deploymentId(c) });
       }
       if (c && req.headers.host !== new URL(c.origin).host)
         return respond(403, { error: "Unexpected host." });
+      const peer = req.socket?.remoteAddress;
+      if (peer) {
+        const trusted = c?.proxy === peer;
+        const ip = trusted ? req.headers["x-real-ip"] : peer;
+        if (typeof ip !== "string" || !isIP(ip))
+          return respond(400, { error: "Invalid proxy client address." });
+        limit("peer:" + ip, 1200);
+        if (path.startsWith("/api/")) limit("api-peer:" + ip, 300);
+      }
       if (!path.startsWith("/api/")) {
         if (!read) return respond(405, { error: "Method not allowed." });
         const asset = /^\/assets\/[a-zA-Z0-9_-]+\.(css|js)$/.exec(path);
@@ -116,19 +159,25 @@ export function server(
               !path.startsWith("/indicators/")))
         )
           return respond(404, { error: "Not found." });
-        const file = await readFile(
-          new URL(asset ? path.slice(1) : "index.html", root),
+        return await serveAsset(
+          asset ? path.slice(1) : "index.html",
+          req.headers,
+          respond,
         );
-        return respond(200, file, {
-          "Content-Type": asset
-            ? (asset[1] === "css" ? "text/css" : "text/javascript") +
-              "; charset=utf-8"
-            : "text/html; charset=utf-8",
-          "Cache-Control": asset
-            ? "public, max-age=31536000, immutable"
-            : "no-cache",
-        });
       }
+      if (
+        req.headers["content-encoding"] &&
+        req.headers["content-encoding"] !== "identity"
+      )
+        return respond(415, { error: "Encoded requests are unsupported." });
+      if (
+        read &&
+        (Number(req.headers["content-length"]) > 0 ||
+          req.headers["transfer-encoding"])
+      )
+        return respond(400, { error: "Unexpected request body." });
+      if (/(?:^|[?&])(?:api_key|access_token|authorization)=/i.test(req.url))
+        return respond(400, { error: "Credentials are prohibited in URLs." });
       const edition = read && path.match(libraryPath);
       if (!app && edition && edition[1] === "library") {
         const [, , id, format] = edition;
@@ -347,7 +396,12 @@ export function server(
       }
       return respond(404, { error: "Unavailable endpoint." });
     } catch (e) {
-      if (e instanceof Failure) return respond(e.status, { error: e.message });
+      if (e instanceof Failure)
+        return respond(
+          e.status,
+          { error: e.message },
+          e.status === 429 ? { "Retry-After": "60" } : {},
+        );
       if (e.code === "ENOENT") return respond(404, { error: "Not found." });
       const status = [400, 401, 403, 409, 429].includes(e.code) ? e.code : 503;
       if (status === 503) console.error("Backend request failed", requestId);
@@ -363,6 +417,8 @@ export function server(
       });
     }
   });
+
+  http.maxRequestsPerSocket = 200;
   http.requestTimeout = 15000;
   http.headersTimeout = 10000;
   http.setTimeout(30000, (s) => s.destroy());
@@ -371,6 +427,11 @@ export function server(
 if (import.meta.main) {
   const configValue = config(process.env);
   const http = server(configValue);
+  for (const signal of ["SIGINT", "SIGTERM"])
+    process.once(signal, () => {
+      http.close();
+      setTimeout(() => http.closeAllConnections(), 30000).unref();
+    });
   http.listen(
     Number(process.env.PORT || 8080),
     process.env.HOST || "127.0.0.1",

@@ -61,6 +61,56 @@ try {
     "/assets/missing.js",
   ])
     assert.equal((await fetch(base + path)).status, 404);
+  const shell = await fetch(base + "/", {
+    headers: { "accept-encoding": "br" },
+  });
+  assert.equal(shell.headers.get("content-encoding"), "br");
+  assert.equal(shell.headers.get("vary"), "Accept-Encoding");
+  const index = await shell.text();
+  const script = index.match(/src="(\/assets\/[^"]+\.js)"/)[1];
+  const asset = await fetch(base + script, {
+    headers: { "accept-encoding": "gzip" },
+  });
+  assert.equal(asset.headers.get("content-encoding"), "gzip");
+  assert.match(asset.headers.get("cache-control"), /immutable/);
+  assert.ok(
+    (await asset.arrayBuffer()).byteLength >
+      Number(asset.headers.get("content-length")),
+  );
+  const repeat = await fetch(base + script, {
+    headers: {
+      "accept-encoding": "gzip",
+      "if-none-match": asset.headers.get("etag"),
+    },
+  });
+  assert.equal(repeat.status, 304);
+  const plain = await fetch(base + script, {
+    headers: { "accept-encoding": "gzip;q=0, br;q=0" },
+  });
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.notEqual(plain.headers.get("etag"), asset.headers.get("etag"));
+  await plain.arrayBuffer();
+  const durations = [];
+  for (let batch = 0; batch < 5; batch++) {
+    await Promise.all(
+      Array.from({ length: 10 }, async () => {
+        const start = performance.now();
+        const r = await fetch(base + script, {
+          headers: { "accept-encoding": "gzip" },
+        });
+        assert.equal(r.status, 200);
+        await r.arrayBuffer();
+        durations.push(performance.now() - start);
+      }),
+    );
+  }
+  const p95 = durations.sort((a, b) => a - b)[47];
+  console.log(
+    "Loopback cached bundle p95 (50 reads, 10 concurrent)",
+    Math.ceil(p95),
+    "ms",
+  );
+  assert.ok(p95 < 1000);
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "msedge",
     headless: true,

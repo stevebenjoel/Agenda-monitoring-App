@@ -71,7 +71,9 @@ Appwrite Auth, TablesDB and Storage are separate services. A transport failure d
 
 Use the repository-root [Dockerfile build](https://coolify.io/docs/applications/builds/dockerfile) with container port **8080**. Terminate TLS at the proxy and preserve the canonical host. Put values in runtime configuration only. Do not use Vite variables, Docker build arguments or repository files for secrets. Use one replica during initial validation. Apply shared rate limits at the edge before scaling because process counters are local to each replica.
 
-The non-root image contains the production bundle, gateway, production dependencies and the two public snapshots required by the API. It requires no persistent volume. Set [health checks](https://coolify.io/docs/applications/configuration/health-checks) to **GET /health**. This tests liveness and reports the mode. **GET /ready** returns 503 offline and checks profile-table access and bucket policy when enabled. It does not validate mail delivery or every key scope.
+The non-root image contains the production bundle, gateway, production dependencies and the two public snapshots required by the API. It requires no persistent volume. Set [health checks](https://coolify.io/docs/applications/configuration/health-checks) to **GET /health**. This tests liveness and reports the mode. **GET /ready** returns 503 offline and checks five core tables and both bucket policies when enabled. It does not validate mail delivery or every key scope.
+
+Follow the [Phase 20 runbook](PRODUCTION_RECOVERY.md) for the optional TRUSTED_PROXY_IP setting, the separate backups Docker target, isolated credentials, recovery drills and the release gate. Do not mount archives or inject recovery variables into the web or worker service.
 
 ### Acceptance and rollback
 

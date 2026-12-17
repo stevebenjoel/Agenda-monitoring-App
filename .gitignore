@@ -5,3 +5,6 @@ dist/
 *.log
 .pnpm-store/
 .local/
+*.agbk
+*.agbk.partial
+*.agbk.*.drill

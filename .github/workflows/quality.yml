@@ -12,10 +12,18 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
       - run: pnpm schema:plan > /dev/null
       - run: node backend/worker.mjs --once
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm preflight
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory
+          path: .local/sbom.json
+          include-hidden-files: true
+          if-no-files-found: error
       - run: pnpm test:browser
         env:
           BROWSER_CHANNEL: chrome
@@ -23,6 +31,11 @@ jobs:
         env:
           BROWSER_CHANNEL: chrome
       - run: docker build -t agenda-web:test .
+      - name: Verify isolated backup image fails closed without credentials
+        run: |
+          docker build --target backups -t agenda-backups:test .
+          docker run --rm --network none --read-only --cap-drop ALL agenda-backups:test node -e "import('./backend/recovery.mjs')"
+          if docker run --rm --network none --read-only --cap-drop ALL agenda-backups:test; then exit 1; fi
       - name: Smoke test offline Coolify image
         run: |
           docker run --rm --read-only --cap-drop ALL agenda-web:test node backend/worker.mjs --once

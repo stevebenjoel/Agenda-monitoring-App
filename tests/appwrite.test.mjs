@@ -735,3 +735,65 @@ test("hosted publication endpoints verify both files before release and enforce 
   await action(editor, { ...decision, action: "withdraw", version: r.version });
   assert.equal((await send(http, url + "/csv")).status, 404);
 });
+test("gateway rejects ambiguous input, bounds IP traffic and coalesces concurrent probes", async () => {
+  let calls = 0;
+  const http = server(c, {
+    ready: async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 10));
+    },
+    site: async () => ({ ok: true }),
+  });
+  const pair = await Promise.all([send(http, "/ready"), send(http, "/ready")]);
+  assert.equal(calls, 1);
+  assert.equal(pair[0].status, 200);
+  assert.equal(JSON.parse(pair[0].data).deployment.length, 24);
+  assert.equal(
+    (await send(http, "/api/site?access_token=private")).status,
+    400,
+  );
+  assert.equal(
+    (await send(http, "/api/site", null, { "content-encoding": "gzip" }))
+      .status,
+    415,
+  );
+  assert.equal(
+    (await send(http, "/api/site", null, { "content-length": "10" })).status,
+    400,
+  );
+  assert.equal((await send(http, "/api/site?" + "x".repeat(4096))).status, 414);
+  const proxy = server(
+    { ...c, proxy: "127.0.0.1" },
+    { site: async () => ({ ok: true }) },
+  );
+  function hit(ip, peer = "127.0.0.1") {
+    return new Promise((resolve) =>
+      proxy.emit(
+        "request",
+        {
+          method: "GET",
+          url: "/api/site",
+          headers: { host: "site.example", "x-real-ip": ip },
+          socket: { remoteAddress: peer },
+        },
+        {
+          writeHead(status, headers) {
+            this.status = status;
+            this.headers = headers;
+          },
+          end() {
+            resolve(this);
+          },
+        },
+      ),
+    );
+  }
+  assert.equal((await hit("not-an-address")).status, 400);
+  for (let i = 0; i < 300; i++)
+    assert.equal((await hit("192.0.2.1")).status, 200);
+  const limit = await hit("192.0.2.1");
+  assert.equal(limit.status, 429);
+  assert.equal(limit.headers["Retry-After"], "60");
+  assert.equal((await hit("192.0.2.2")).status, 200);
+  assert.equal((await hit("192.0.2.1", "192.0.2.3")).status, 200);
+});

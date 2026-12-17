@@ -72,6 +72,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |BIL-19|Premium intelligence, controlled CSV, invoice and revenue monitoring|src/Billing.tsx, backend/billing.mjs, docs/HOSTED_BILLING.md|tests/billing.test.mjs, tests/deployment.mjs|
 |DEV-19|Licensed reads, subscription enforcement, key management and usage|backend/developer.mjs, server.mjs, src/Developer.tsx|tests/developer.test.mjs, tests/deployment.mjs — staging checks pending|
 |INT-19|Seven optional partner mappings, approval, signature checks, replay protection and private intake|backend/partners.mjs, docs/HOSTED_DEVELOPER.md|tests/developer.test.mjs — partner agreements and live integration pending|
+|SEC-20|Gateway hardening, dependency audit, static cache, asset budgets and SBOM|backend/server.mjs, assets.mjs, preflight.mjs, quality.yml|tests/appwrite.test.mjs and tests/deployment.mjs — loopback only, staging load pending|
+|DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -363,7 +365,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress|operations / test deployment, recovery and load thresholds|
-|S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|Planned|operations / test deployment, recovery and load thresholds|
+|S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|In progress (SEC-20, DR-20)|operations / test deployment, recovery and load thresholds|
 |S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|In progress|operations / test deployment, recovery and load thresholds|
 
 ## 21. Acceptance tests and AI evaluation suite
@@ -383,7 +385,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
 |S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
 |S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18, DEV-19, INT-19)|tests / record fixture results against stated expectations|
-|S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|Planned|tests / record fixture results against stated expectations|
+|S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|In progress (SEC-20, DR-20)|tests / record fixture results against stated expectations|
 |S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|Planned|tests / record fixture results against stated expectations|
 
 ## 22. Implementation milestones — deliver complete feature set
