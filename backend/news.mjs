@@ -179,6 +179,15 @@ export async function newsView(db, actor, query, now = Date.now()) {
   );
   if (query.get("view") === "confidence")
     return developmentView(db, query.get("case"), actor);
+  if (query.get("view") === "continental") {
+    const region = query.get("region");
+    const codes = new Set(
+      members.filter((m) => !region || m.region === region).map((m) => m.code),
+    );
+    if (!codes.size || country)
+      throw new Failure(422, "Choose a valid continental region.");
+    return progressView(db, actor, query.get("year"), codes, true);
+  }
   if (query.get("view") === "progress")
     return progressView(db, actor, query.get("year"), country);
   if (query.get("view") === "projects")

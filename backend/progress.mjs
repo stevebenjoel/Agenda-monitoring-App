@@ -331,7 +331,13 @@ export function summarizeProgress(items) {
   }
   return { projects, institutions, goals, aspirations };
 }
-export async function progressView(db, actor, year, country) {
+export async function progressView(
+  db,
+  actor,
+  year,
+  country,
+  continental = false,
+) {
   requireValid(
     typeof year === "string" && /^(19|20)\d{2}$/.test(year),
     "Select a reporting year.",
@@ -343,11 +349,18 @@ export async function progressView(db, actor, year, country) {
   );
   const selected = records
     .map((r) => ({ ...JSON.parse(r.body), id: r.$id, version: r.version }))
-    .filter((b) => !b.withdrawn && (!country || b.country === country));
+    .filter(
+      (b) =>
+        !b.withdrawn &&
+        (!country ||
+          (continental ? country.has(b.country) : b.country === country)),
+    );
   const ids = unique(selected.map((b) => b.caseId));
   requireValid(
-    ids.length <= 100,
-    "Select a country to limit the comparison to 100 projects.",
+    ids.length <= (continental ? 500 : 100),
+    continental
+      ? "More than 500 projects. Choose a smaller region."
+      : "Select a country to limit the comparison to 100 projects.",
   );
   const views = new Map();
   for (let i = 0; i < ids.length; i += 50) {
@@ -374,6 +387,17 @@ export async function progressView(db, actor, year, country) {
       org.country === b.country
         ? b.institution
         : null;
+    if (continental) {
+      items.push({
+        caseId: b.caseId,
+        country: b.country,
+        period: b.period,
+        goal: b.goal,
+        institution,
+        score: points,
+      });
+      continue;
+    }
     items.push({
       ...b,
       institution,
@@ -386,6 +410,14 @@ export async function progressView(db, actor, year, country) {
         .map((r) => ({ title: r.title, url: r.url })),
     });
   }
+  if (continental)
+    return {
+      framework: framework.version,
+      year,
+      items,
+      withheld: selected.length - items.length,
+      checked: new Date().toISOString(),
+    };
   items.sort(
     (a, b) =>
       b.period.localeCompare(a.period) || a.title.localeCompare(b.title),

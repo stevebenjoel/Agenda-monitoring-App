@@ -1,5 +1,6 @@
 import { accessibility } from "./accessibility.mjs";
 import { newsView, newsTick } from "../backend/news.mjs";
+import { key } from "../backend/spending.mjs";
 import { analysisTick } from "../backend/news-analysis.mjs";
 import {
   news as sampleFeed,
@@ -644,7 +645,16 @@ try {
   await click("Back to histories");
   const scenario = await evidenceLab();
   for (const report of (await scenario.read()).reports)
-    await scenario.rate(report, { documented: ["beneficiaries", "stage"] });
+    await scenario.rate(report, {
+      documented: ["beneficiaries", "stage", "implementer"],
+    });
+  await scenario.db.add("institutions", key("institution", "GHA", "EN-01"), {
+    country: "GHA",
+    registry: "EN-01",
+    name: "Énergie Ltd",
+    category: "Energy",
+    state: "Indexed",
+  });
   newsLab = scenario;
   await click("Development progress");
   await page.getByText(/No current verified indicators/).waitFor();
@@ -655,6 +665,7 @@ try {
     .waitFor();
   await click("Investigate evidence");
   await page.getByText("Verify delivery and target").click();
+  await page.getByLabel(/Registry ID for/).fill("EN-01");
   await page.getByLabel("Baseline (families)").fill("10");
   await page.getByLabel("Period target (families)").fill("50");
   await page
@@ -675,8 +686,45 @@ try {
     .getByRole("heading", { name: "Project impact", exact: true })
     .waitFor();
   await page.getByText(/beneficiaries · 30 families/).click();
-  newsLab = lab;
   await audit.check(page, "development-progress");
+  await click("Live intelligence");
+  await page.getByLabel("Intelligence year").fill("2026");
+  const desk = page.locator(".liveDesk");
+  await desk.getByRole("button", { name: "Ghana 50/100" }).waitFor();
+  assert.equal(await desk.locator("path[data-country]").count(), 55);
+  await desk.locator('path[data-country="GHA"]').press("Enter");
+  await desk.getByText("Rank 1 · 50/100").waitFor();
+  await desk.getByRole("checkbox", { name: /Énergie Ltd/ }).check();
+  await click("Zoom in");
+  await click("Reset map");
+  await audit.check(page, "live-intelligence");
+  await desk.screenshot({ path: ".local/live-intelligence.png" });
+  const updated = page.waitForResponse((r) =>
+    r.url().includes("view=continental"),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  assert.equal((await updated).status(), 200);
+  await click("Aspirations");
+  await desk
+    .locator(".goalRows")
+    .getByText(/Inclusive prosperity/)
+    .waitFor();
+  await desk
+    .getByRole("combobox", { name: "Reporting interval" })
+    .selectOption("-Q1");
+  await desk.getByText(/No verified project scores/).waitFor();
+  await desk
+    .getByRole("combobox", { name: "Reporting interval" })
+    .selectOption("");
+  await desk.getByText("Rank 1 · 50/100").waitFor();
+  await scenario.rate((await scenario.read()).reports[0], {
+    kind: "Syndicated",
+  });
+  await click("Refresh intelligence");
+  await desk.getByText(/No verified project scores/).waitFor();
+  newsLab = lab;
   await click("Missions");
   await page
     .getByLabel("Research objective")
@@ -896,7 +944,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(25);
+  audit.finish(26);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

@@ -128,7 +128,7 @@ export type Run = (
   body: Record<string, unknown>,
   url?: string,
 ) => Promise<boolean>;
-export async function api(url: string, body?: object) {
+export async function api(url: string, body?: object, signal?: AbortSignal) {
   const res = await fetch(
     "/api/" + url,
     body
@@ -137,7 +137,7 @@ export async function api(url: string, body?: object) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
         }
-      : { cache: "no-store" },
+      : { cache: "no-store", signal },
   );
   if (!res.headers.get("content-type")?.includes("application/json"))
     throw Error("Account services unavailable.");

@@ -349,6 +349,13 @@ export async function portfolioEvidence(db, ids, actor) {
     true,
     ids,
   );
+  if (page.next && ids.length > 1) {
+    const half = Math.ceil(ids.length / 2);
+    return [
+      ...(await portfolioEvidence(db, ids.slice(0, half), actor)),
+      ...(await portfolioEvidence(db, ids.slice(half), actor)),
+    ];
+  }
   if (page.next)
     throw new Failure(
       422,

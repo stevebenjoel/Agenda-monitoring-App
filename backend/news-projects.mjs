@@ -340,6 +340,9 @@ export async function projectView(
     "reported",
     after || undefined,
   );
+  // Large evidence batches are split by the caller before fetching article bodies.
+  if (caseIds && page.length > limit)
+    return { projects: [], next: page[limit - 1].$id };
   let batch = page.slice(0, limit);
   if (caseIds) {
     // Match the single-case review limit even when old stories are inactive.
