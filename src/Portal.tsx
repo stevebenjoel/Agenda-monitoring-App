@@ -49,6 +49,21 @@ const Billing = lazy(() => import("./Billing"));
 const Publications = lazy(() => import("./Publications"));
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
+const callback = path === "/auth/verify" || path === "/auth/reset";
+function readLink() {
+  if (!callback) return null;
+  const params = new URLSearchParams(location.search);
+  history.replaceState(null, "", path);
+  const userId = params.get("userId"),
+    secret = params.get("secret");
+  return userId &&
+    secret &&
+    params.getAll("userId").length === 1 &&
+    params.getAll("secret").length === 1
+    ? { userId, secret }
+    : null;
+}
+const emailLink = readLink();
 const legacy =
   path === "/" &&
   ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
@@ -789,7 +804,7 @@ function Login({
       {!register && site.backend && (
         <details>
           <summary>Forgot your password?</summary>
-          <Form op="recover" label="Request recovery code" run={run}>
+          <Form op="recover" label="Request reset link" run={run}>
             <label>
               Recovery email
               <input type="email" name="email" required />
@@ -967,7 +982,11 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
           <Form
             run={run}
             op="password"
-            label="Change password and close other sessions"
+            label={
+              site.backend
+                ? "Change password and sign out everywhere"
+                : "Change password and close other sessions"
+            }
           >
             <label>
               Current password
@@ -1111,7 +1130,6 @@ function Portal() {
     [ready, show] = useState(false),
     [offline, down] = useState(false),
     [challenge, setChallenge] = useState(""),
-    [tokenId, setRecovery] = useState(""),
     [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [error, fail] = useState(""),
@@ -1121,6 +1139,7 @@ function Portal() {
   const me = site.me;
   const protectedRoute =
     consoleRoute ||
+    callback ||
     ["account", "admin", "institution", "review"].includes(section);
   const list = site.records ?? directory.entries;
   const item = list.find((x) =>
@@ -1134,8 +1153,11 @@ function Portal() {
     "indicators",
     "opportunities",
   ].includes(section);
-  const title =
-    section === "library"
+  const title = callback
+    ? slug === "verify"
+      ? "Verify your email"
+      : "Reset password"
+    : section === "library"
       ? "Research library"
       : section === "ask"
         ? "Ask Agenda 2063 AI"
@@ -1215,8 +1237,14 @@ function Portal() {
         setChallenge(result.challenge);
         return true;
       }
-      if (result.tokenId) {
-        setRecovery(result.tokenId);
+      if (body.op === "recover") {
+        say(
+          "If the account is eligible, check your email for a password reset link.",
+        );
+        return true;
+      }
+      if (body.op === "verify") {
+        location.replace("/account");
         return true;
       }
       if (body.op === "reset" || result.signedOut) {
@@ -1244,8 +1272,8 @@ function Portal() {
       set(await api("site"));
       bump((v) => v + 1);
       say(
-        body.op === "sendCode"
-          ? "Check your email for a verification code."
+        body.op === "sendVerification"
+          ? "Check your email for a verification link."
           : site.backend
             ? "Changes saved."
             : "Changes saved locally.",
@@ -1280,58 +1308,75 @@ function Portal() {
         <p>Public resources remain available. Sign-in is currently disabled.</p>
       </section>
     );
+  else if (callback)
+    content = (
+      <section className="portalCard compact">
+        {emailLink && site.backend ? (
+          <Form
+            run={run}
+            op={slug}
+            extra={emailLink}
+            label={slug === "verify" ? "Confirm email" : "Reset password"}
+          >
+            {slug === "verify" ? (
+              <p>
+                Confirm the email address associated with this link. You may
+                need to sign in again.
+              </p>
+            ) : (
+              <label>
+                New password
+                <input
+                  type="password"
+                  name="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                />
+              </label>
+            )}
+          </Form>
+        ) : (
+          <p>Open the complete link from your email or request a new link.</p>
+        )}
+        <a href="/login">Return to sign in</a>
+      </section>
+    );
   else if (
     challenge ||
-    tokenId ||
     (me?.verified === false &&
       (protectedRoute || ["login", "register"].includes(section)))
   )
     content = (
       <section className="portalCard compact">
-        <h2>
-          {tokenId
-            ? "Reset password"
-            : challenge
-              ? "Two-step sign-in"
-              : "Verify your email"}
-        </h2>
-        {!challenge && !tokenId ? (
-          <button className="plain" onClick={() => run({ op: "sendCode" })}>
-            Send verification code
-          </button>
-        ) : (
-          <p>If eligible, you will receive a six-digit code by email.</p>
-        )}
-        <Form
-          run={run}
-          op={tokenId ? "reset" : challenge ? "challenge" : "verify"}
-          extra={{ challenge, tokenId }}
-          label={tokenId ? "Reset password" : "Confirm code"}
-        >
-          <label>
-            Email code
-            <input
-              required
-              name="otp"
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-            />
-          </label>
-          {tokenId && (
+        <h2>{challenge ? "Two-step sign-in" : "Verify your email"}</h2>
+        {challenge ? (
+          <Form
+            run={run}
+            op="challenge"
+            extra={{ challenge }}
+            label="Confirm code"
+          >
             <label>
-              New password
+              Email code
               <input
-                type="password"
-                name="password"
                 required
-                minLength={12}
-                maxLength={128}
-                autoComplete="new-password"
+                name="otp"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
               />
             </label>
-          )}
-        </Form>
+          </Form>
+        ) : (
+          <button
+            className="plain"
+            onClick={() => run({ op: "sendVerification" })}
+          >
+            Send verification link
+          </button>
+        )}
         <button className="plain" onClick={() => run({ op: "logout" })}>
           Cancel and sign out
         </button>

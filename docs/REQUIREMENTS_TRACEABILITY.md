@@ -43,8 +43,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
-|APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
-|ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
+|APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs, runtime.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
 |ARD-21|Model gate, reservations, usage and reconciliation|backend/spending.mjs|tests/director.test.mjs — concurrent dispatch, timeout, overrun and UTC rollover|
 |ARD-23|Bounded catalogue discovery and independent source decisions|backend/discovery.mjs, director.mjs|tests/discovery.test.mjs — schedule, deduplication, integrity, scope and ownership|
 |ARD-24|Institutional records and project relationships|backend/discovery.mjs, src/ResearchLibrary.tsx|tests/discovery.test.mjs — syndication, conflict, identity collision and withdrawal|

@@ -162,7 +162,10 @@ export function server(
         return await serveAsset(
           asset ? path.slice(1) : "index.html",
           req.headers,
-          respond,
+          ["/auth/verify", "/auth/reset"].includes(path)
+            ? (status, body, meta) =>
+                respond(status, body, { ...meta, "Cache-Control": "no-store" })
+            : respond,
         );
       }
       if (
@@ -367,7 +370,7 @@ export function server(
             "register",
             "recover",
             "reset",
-            "sendCode",
+            "sendVerification",
             "challenge",
             "verify",
             "password",
@@ -379,8 +382,9 @@ export function server(
               (["register", "login", "recover"].includes(body.op) &&
               typeof body.email === "string"
                 ? body.email.trim().toLowerCase()
-                : body.op === "reset" && typeof body.tokenId === "string"
-                  ? body.tokenId
+                : ["reset", "verify"].includes(body.op) &&
+                    typeof body.userId === "string"
+                  ? body.userId
                   : secret || "anonymous"),
             8,
           );

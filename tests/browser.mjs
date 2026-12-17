@@ -81,7 +81,7 @@ try {
   await page.getByText("Request representation").click();
   await page.getByText("Claim awaiting review.").waitFor();
   await page.goto(base + "/account");
-  await page.getByText("Sign out").click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL(base + "/");
   await register(true);
   await page.getByText("Open dashboard", { exact: false }).click();

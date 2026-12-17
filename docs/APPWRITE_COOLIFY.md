@@ -1,4 +1,4 @@
-# Appwrite and Coolify · Phases 9–10
+# Appwrite and Coolify · Phases 9–10 and 22
 
 ## Current state
 
@@ -10,11 +10,11 @@ All service values in `.env.example` are blank. No provisioning runs on applicat
 | `pnpm build` then `pnpm start` | Node on port 8080. Blank mode serves the public bundle and returns HTTP 503 for API requests. |
 | Coolify with `BACKEND_MODE=appwrite` | Same-origin Node gateway with Appwrite Auth, TablesDB and private Storage. Missing settings stop startup. No SQLite fallback. |
 
-The hosted gateway supports account registration, sign-in, verification and recovery codes, email MFA, session revocation, preferences, bookmarks, deletion requests, institutional claims, corrections, private text attachments, reviewed descriptions, role administration, audit events and research intake. The [public directory](HOSTED_PUBLIC.md) shows independently released evidence. Offline examples remain fictional. The [hosted worker](HOSTED_RESEARCH.md) processes research requests in a separate Coolify service. The SQLite simulation and local awards desks remain separate. [Hosted awards](HOSTED_AWARDS.md) stay disabled while AWARDS_SIGNING_KEY is blank.
+The hosted gateway supports account registration, sign-in, verification and recovery links, email MFA, session revocation, preferences, bookmarks, deletion requests, institutional claims, corrections, private text attachments, reviewed descriptions, role administration, audit events and research intake. The [public directory](HOSTED_PUBLIC.md) shows independently released evidence. Offline examples remain fictional. The [hosted worker](HOSTED_RESEARCH.md) processes research requests in a separate Coolify service. The SQLite simulation and local awards desks remain separate. [Hosted awards](HOSTED_AWARDS.md) stay disabled while AWARDS_SIGNING_KEY is blank.
 
 ## Configuration after the domain is ready
 
-Use separate Appwrite projects for staging and production. Target a release supporting the pinned `node-appwrite` 33.0.0 contracts, including TablesDB transactions and email verification and recovery OTPs. Test the exact release in staging. Register the site hostname, configure password and session policies and test email delivery. See [Appwrite server sessions](https://appwrite.io/docs/products/auth/server-side-rendering), [MFA](https://appwrite.io/docs/products/auth/mfa) and [API key management](https://appwrite.io/docs/advanced/platform/api-keys).
+Use separate Appwrite projects for staging and production. Use the pinned `node-appwrite` 22.1.3 with Appwrite 1.8.1. Follow the [runtime and worker checklist](APPWRITE_RUNTIME.md) before enabling staging. Register the site hostname, configure password and session policies and test email delivery. See [Appwrite server sessions](https://appwrite.io/docs/products/auth/server-side-rendering), [MFA](https://appwrite.io/docs/products/auth/mfa) and [API key management](https://appwrite.io/docs/advanced/platform/api-keys).
 
 | Runtime variable | Purpose |
 | --- | --- |
@@ -30,7 +30,7 @@ Use separate Appwrite projects for staging and production. Target a release supp
 | `PARTNER_*_SECRET` | Optional [signed feeds](HOSTED_DEVELOPER.md). Leave blank until each partner is approved. |
 | `APPWRITE_SCHEMA_KEY` | Temporary provisioning secret. Never add to the website runtime or build. |
 
-Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.read` for licensed API identity checks, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
+Use the [per-service scope lists](APPWRITE_RUNTIME.md) for each runtime key. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
 ## Schema v11
 

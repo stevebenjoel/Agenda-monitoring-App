@@ -361,8 +361,16 @@ async function dispatch(db, id, channel, clock) {
     const p = await allowed(db, task, clock());
     if (p) {
       const u = await channel.users.get({ userId: task.account });
+      const target = u.targets?.find(
+        (t) =>
+          t.providerType === "email" &&
+          t.userId === u.$id &&
+          t.identifier === u.email &&
+          t.expired === false,
+      );
       const fresh = await db.get("notifications", id);
       if (
+        target?.$id &&
         u.$id === task.account &&
         u.status &&
         u.emailVerification &&
@@ -381,7 +389,7 @@ async function dispatch(db, id, channel, clock) {
             : "A new update is available in your private inbox.";
         await channel.messaging.createEmail({
           messageId: id,
-          emails: [u.email],
+          targets: [target.$id],
           subject:
             "Agenda 2063 Monitor · " +
             (task.kind === "Report" ? task.title : "Account update"),

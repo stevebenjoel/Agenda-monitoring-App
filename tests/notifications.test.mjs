@@ -42,6 +42,15 @@ async function setup(f = fixture()) {
     $id: "reader",
     status: true,
     emailVerification: true,
+    targets: [
+      {
+        $id: "mail",
+        providerType: "email",
+        identifier: email,
+        userId: "reader",
+        expired: false,
+      },
+    ],
     email,
     registration: registered,
   };
@@ -127,7 +136,7 @@ test("scheduled reports coalesce missed editions, cite historical data and only 
   assert.match(r.body, /2024/);
   assert.match(r.body, /SHA-256/);
   assert.equal(f.sent[0].messageId, r.id);
-  assert.deepEqual(f.sent[0].emails, [f.user.email]);
+  assert.deepEqual(f.sent[0].targets, ["mail"]);
   assert.equal(f.sent[0].html, false);
   assert.match(
     f.sent[0].content,
@@ -227,6 +236,15 @@ test("worker pause defers scheduled reports and consent is rechecked during disp
     return f.user;
   };
   await job.tick();
+  assert.equal(f.sent.length, 0);
+  assert.equal((await f.view()).items[0].state, "Suppressed");
+});
+test("worker suppresses delivery when the verified address has no matching Appwrite email target", async () => {
+  const f = await setup();
+  await f.save(subscription);
+  f.user.targets[0].identifier = "another@example.test";
+  await f.alert();
+  await f.run();
   assert.equal(f.sent.length, 0);
   assert.equal((await f.view()).items[0].state, "Suppressed");
 });

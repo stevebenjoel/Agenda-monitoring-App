@@ -2,6 +2,8 @@
 
 Local Research Director exercise. Project evidence is synthetic. Framework summaries link to AU references. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
 
+See [Phase 22 Appwrite runtime and worker setup](docs/APPWRITE_RUNTIME.md) for Coolify settings, key scopes and staging checks.
+
 ## Quality assurance
 
 Run `pnpm qa` with the test browser installed. The [Phase 21 guide](docs/QUALITY_ASSURANCE.md) explains the four browser suites, automated accessibility checks, mobile layouts, traceability checks and manual release tests.

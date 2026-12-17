@@ -319,9 +319,12 @@ try {
     .fill("example test passphrase");
   await page.locator("input[name=consent]").check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByText("Send verification code").click();
-  await page.getByLabel("Email code").fill("123456");
-  await page.getByText("Confirm code").click();
+  await page.getByText("Send verification link").click();
+  await page.getByText("Check your email for a verification link.").waitFor();
+  await page.goto(
+    base + "/auth/verify?userId=member&secret=synthetic-link-token",
+  );
+  await page.getByRole("button", { name: "Confirm email" }).click();
   await page.getByText("Enable two-step sign-in").click();
   await page.getByText("Enable email codes and sign out").click();
   await page.waitForURL(base + "/login");

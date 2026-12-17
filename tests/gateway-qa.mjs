@@ -5,7 +5,17 @@ import { server } from "../backend/server.mjs";
 import { fixture } from "./gateway-fixture.mjs";
 // Only the persistence and identity SDK are simulated. No intercepted fetches.
 const c = { databaseId: "test", bucketId: "docs", origin: "http://127.0.0.1" };
-const { app } = fixture(c);
+const { app, mail, revoked } = fixture(c);
+async function openEmail(page, flow) {
+  const { url, userId, secret } = mail[0];
+  assert.equal(url, c.origin + "/auth/" + flow);
+  const response = await page.goto(
+    url + "?" + new URLSearchParams({ userId, secret, expire: "test" }),
+  );
+  assert.equal(response.headers()["cache-control"], "no-store");
+  await page.waitForURL(url);
+  assert.equal(mail.length, 1);
+}
 const http = server(c, app);
 http.listen(0, "127.0.0.1");
 await once(http, "listening");
@@ -39,10 +49,10 @@ try {
       cookie.sameSite === "Strict",
   );
   assert.equal(await p.evaluate(() => document.cookie), "");
-  await click("Send verification code");
-  await p.getByText("Check your email for a verification code.").waitFor();
-  await p.getByLabel("Email code").fill("123456");
-  await click("Confirm code");
+  await click("Send verification link");
+  await p.getByText("Check your email for a verification link.").waitFor();
+  await openEmail(p, "verify");
+  await click("Confirm email");
   await p.getByLabel("Preferred language").selectOption("French");
   await click("Save preferences");
   await p.getByText("Changes saved.").waitFor();
@@ -73,6 +83,16 @@ try {
   await p.waitForURL(c.origin + "/");
   assert.equal((await p.context().cookies()).length, 0);
   assert.equal((await read(p, "/api/site")).json.me, null);
+  await p.goto(c.origin + "/login");
+  await p.getByText("Forgot your password?").click();
+  await p.getByLabel("Recovery email").fill("subscriber@example.test");
+  await click("Request reset link");
+  await p.getByText(/check your email for a password reset link/).waitFor();
+  await openEmail(p, "reset");
+  await p.getByLabel("New password").fill("new-synthetic-passphrase");
+  await click("Reset password");
+  await p.waitForURL(c.origin + "/login");
+  assert.deepEqual(revoked, [mine.json.me.id]);
   assert.deepEqual(errors, []);
   console.log(
     "Gateway session, preference persistence, guest isolation, role restrictions and sign-out passed.",

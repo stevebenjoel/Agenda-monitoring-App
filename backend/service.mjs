@@ -379,22 +379,36 @@ export function service(
     }
     if (op === "recover") {
       const address = email(x.email);
-      const result = await sdk.guest
-        .createRecoveryOTP({ email: address })
-        .catch((e) => {
-          if (e.code === 404) return { $id: randomUUID() };
-          throw e;
+      try {
+        await sdk.guest.createRecovery({
+          email: address,
+          url: c.origin + "/auth/reset",
         });
-      return { tokenId: result.$id };
+      } catch (e) {
+        if (e.code !== 404) throw e;
+      }
+      return {};
     }
-    if (op === "reset") {
-      check(validId(x.tokenId), 422);
-      await sdk.guest.updateRecoveryOTP({
-        tokenId: x.tokenId,
-        secret: otp(x.otp),
+    if (op === "reset" || op === "verify") {
+      const { userId } = x;
+      check(
+        validId(userId) &&
+          typeof x.secret === "string" &&
+          /^[!-~]{16,256}$/.test(x.secret),
+        422,
+        "Open the complete link from your email.",
+      );
+      const token = { userId, secret: x.secret };
+      if (op === "verify") {
+        await sdk.guest.updateEmailVerification(token);
+        return {};
+      }
+      await sdk.guest.updateRecovery({
+        ...token,
         password: password(x.password),
       });
-      return { cookie: "" };
+      await sdk.users.deleteSessions({ userId });
+      return { cookie: "", signedOut: true };
     }
     if (op === "login" || op === "register") {
       const credentials = {
@@ -425,10 +439,7 @@ export function service(
           await event(t, user.$id, "Registered");
         });
       }
-      const session = await sdk.login.createEmailPasswordSession({
-        ...credentials,
-        duration: 28800,
-      });
+      const session = await sdk.login.createEmailPasswordSession(credentials);
       check(session.secret, 503, "Appwrite session configuration unavailable.");
       try {
         const a = await identity(session.secret);
@@ -459,15 +470,8 @@ export function service(
     }
     const actor = await identity(secret);
     const { account, permissions, auth } = actor;
-    if (op === "sendCode") {
-      await auth.createEmailVerificationOTP();
-      return {};
-    }
-    if (op === "verify") {
-      await auth.updateEmailVerificationOTP({
-        userId: account,
-        secret: otp(x.otp),
-      });
+    if (op === "sendVerification") {
+      await auth.createEmailVerification({ url: c.origin + "/auth/verify" });
       return {};
     }
     check(actor.verified, 403, "Verify your email first.");
@@ -506,9 +510,9 @@ export function service(
         oldPassword: password(x.current),
         password: password(x.password),
       });
-      await auth.deleteSessions({ current: false });
+      await auth.deleteSessions();
       await event(db, account, "Password changed");
-      return {};
+      return { cookie: "", signedOut: true };
     }
     if (["claim", "profile", "correction"].includes(op)) {
       await submit(actor, x);

@@ -128,14 +128,17 @@ test("row repository keeps API permissions private, pages queries and aborts fai
 });
 
 test("verified email and staff MFA gate Appwrite access, session revocation follows role changes", async () => {
-  const { app, register, revoked } = fixture();
+  const { app, register, revoked, mail } = fixture();
   const owner = await register("owner@example.test", "Administrator");
   const member = await register("person@example.test");
   await assert.rejects(app.impact(member.email));
   await assert.rejects(
     app.account(owner.email, { op: "save", org, saved: true }),
   );
-  await app.account(owner.email, { op: "verify", otp: "123456" });
+  await app.account(owner.email, { op: "sendVerification" });
+  const link = { op: "verify", ...mail[0] };
+  await app.account(null, link);
+  await assert.rejects(app.account(null, link));
   await assert.rejects(app.dashboard(owner.email));
   assert.deepEqual((await app.impact(owner.email)).eligible, []);
   await assert.rejects(

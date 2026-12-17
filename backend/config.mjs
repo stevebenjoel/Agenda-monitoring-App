@@ -56,6 +56,11 @@ export function config(env, provision = false, worker = false) {
     "DR_APPWRITE_ENDPOINT",
   ])
     ensure(!get(name), "operations key separation");
+  if (!provision)
+    ensure(
+      !get(worker ? "APPWRITE_API_KEY" : "APPWRITE_WORKER_KEY"),
+      "web and worker key separation",
+    );
   const keyName = provision
     ? "APPWRITE_SCHEMA_KEY"
     : worker

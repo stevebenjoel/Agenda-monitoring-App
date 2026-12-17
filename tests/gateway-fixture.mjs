@@ -47,8 +47,39 @@ export function fixture(
   const users = new Map(),
     files = new Map(),
     revoked = [];
+  const mail = [];
+  const lookup = (id) => [...users.values()].find((u) => u.$id === id);
+  const deliver = (userId, url) => {
+    const secret = crypto.randomUUID();
+    mail.push({ userId, secret, url });
+    return { $id: "token", secret };
+  };
+  function consume({ userId, secret }, kind) {
+    const i = mail.findIndex(
+      (m) =>
+        m.secret === secret &&
+        m.userId === userId &&
+        m.url === c.origin + "/auth/" + kind,
+    );
+    if (i < 0) throw Object.assign(Error("Invalid link"), { code: 401 });
+    mail.splice(i, 1);
+    return lookup(userId);
+  }
   const sdk = {
     guest: {
+      createRecovery: async ({ email, url }) => {
+        const u = users.get(email);
+        if (!u) throw Object.assign(Error(), { code: 404 });
+        return deliver(u.$id, url);
+      },
+      updateRecovery: async (args) => {
+        consume(args, "reset");
+        return {};
+      },
+      updateEmailVerification: async (args) => {
+        consume(args, "verify").emailVerification = true;
+        return {};
+      },
       create: async ({ userId, email }) => {
         const user = {
           $id: userId,
@@ -82,9 +113,9 @@ export function fixture(
       getSession: async () => ({
         factors: users.get(s).mfa ? ["password", "email"] : ["password"],
       }),
-      createEmailVerificationOTP: async () => ({}),
-      updateEmailVerificationOTP: async () =>
-        (users.get(s).emailVerification = true),
+      createEmailVerification: async ({ url }) =>
+        deliver(users.get(s).$id, url),
+      deleteSessions: async () => revoked.push(users.get(s).$id),
       deleteSession: async () => {},
     }),
     users: { deleteSessions: async ({ userId }) => revoked.push(userId) },
@@ -113,5 +144,5 @@ export function fixture(
     p.role = role;
     return user;
   }
-  return { app, register, files, revoked, db, sdk };
+  return { app, register, files, revoked, db, sdk, mail };
 }
