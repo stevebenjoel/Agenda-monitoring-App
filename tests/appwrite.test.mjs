@@ -225,7 +225,7 @@ test("private attachments, scoped claims, independent decisions and public respo
     const { $id, $updatedAt, ...data } = row;
     await db.add(table, $id, data);
   }
-  const org = (await app.site()).records[0].id;
+  const { id: org, alias } = (await app.site()).records[0];
   const owner = await register("applicant@example.test"),
     reviewer = await register("review@example.test", "Editor"),
     other = await register("other@example.test");
@@ -236,6 +236,9 @@ test("private attachments, scoped claims, independent decisions and public respo
   reviewer.mfa = true;
   const claim = {
     op: "claim",
+    officialRole: "Director",
+    reference: "https://registry.example/entry",
+    consent: true,
     org,
     body: "My private affiliation",
     attachment: "Private fictional excerpt",
@@ -246,7 +249,8 @@ test("private attachments, scoped claims, independent decisions and public respo
   await assert.rejects(
     app.account(owner.email, { ...claim, attachment: "a".repeat(8193) }),
   );
-  await app.account(owner.email, claim);
+  await app.account(owner.email, { ...claim, org: alias });
+  await assert.rejects(app.account(owner.email, claim), /already have/);
   const id = (await app.site(owner.email)).me.requests[0].id;
   assert.equal(
     (await app.download(owner.email, id)).toString(),
@@ -265,9 +269,14 @@ test("private attachments, scoped claims, independent decisions and public respo
     consent: true,
     id,
     reason: "Checked independently",
+    method: "Official register",
   };
   await assert.rejects(app.account(owner.email, approve));
+  await assert.rejects(app.account(reviewer.email, approve), /integrity/);
+  files.set(id, Buffer.from(claim.attachment));
   await app.account(reviewer.email, approve);
+  assert.equal((await app.site()).records[0].represented, true);
+  assert.equal((await app.site(owner.email)).me.requests[0].org, org);
   const edit = { op: "profile", org, body: "Published sample institution" };
   await assert.rejects(app.account(other.email, edit));
   await app.account(owner.email, edit);

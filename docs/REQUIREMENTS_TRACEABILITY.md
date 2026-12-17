@@ -44,6 +44,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|INST-32|Institutional verification, private evidence, corrections and citizen observations|backend/participation.mjs, src/Participation.tsx|tests/participation.test.mjs and deployment.mjs - access, withdrawal, target and consent|
 |NEWS-31|Public continental releases, headline feed, country profiles, institution rankings and automated bulletins|backend/dispatches.mjs, src/Dispatches.tsx|tests/dispatches.test.mjs and deployment.mjs - consent, withdrawals, RSS, rankings and profiles|
 |NEWS-30|AI reports, country and institution briefings, predictive scenarios and intelligence alerts|backend/outlook.mjs, src/Briefings.tsx|tests/outlook.test.mjs and deployment.mjs - evidence, metering, trend coverage and watch transitions|
 |NEWS-29|Live continental map, country ranking, institution comparison and Agenda 2063 progress|backend/progress.mjs, src/Continental.tsx, src/AfricaMap.tsx|tests/continental.test.mjs and deployment.mjs - coverage, ties, filters and refresh|
@@ -231,7 +232,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S8-L197|Discover institutions from credible public sources without requiring initial registration. Extract public official name, normalized/alternate nam…|In progress|registry / verify ownership and reversible merges|
-|S8-L199|Institution states: discovered/provisional (internal) → identity reviewed → public profile → claimed → verified representative, with rejected/sus…|In progress|registry / verify ownership and reversible merges|
+|S8-L199|Institution states: discovered/provisional (internal) → identity reviewed → public profile → claimed → verified representative, with rejected/sus…|In progress (INST-32)|tests/participation.test.mjs and tests/appwrite.test.mjs|
 |S8-L201|Project/activity register: name, responsible institutions and roles, geos, sector, beneficiaries (aggregated), implementation stages/dates, finan…|In progress|registry / verify ownership and reversible merges|
 
 ## 9. Evidence, claims and verification

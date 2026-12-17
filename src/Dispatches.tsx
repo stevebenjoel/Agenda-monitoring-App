@@ -318,7 +318,9 @@ export default function Dispatches({ profile }: { profile?: string }) {
           <article className="league" key={r.id}>
             <b>#{r.rank}</b>
             <div>
-              <strong>{r.name}</strong>
+              <strong>
+                <a href={"/institutions/" + r.id}>{r.name}</a>
+              </strong>
               <small>
                 <a href={"/countries/" + r.country + "?period=" + period}>
                   {nameOf(r.country)}

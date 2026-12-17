@@ -1,4 +1,4 @@
-// v17 is additive. Positive integers specify bounded strings.
+// v18 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
@@ -431,6 +431,18 @@ const spec = {
     ["role", "email", "disabled", "removal"],
   ],
   bookmarks: [{ account: id, org: id }, ["account", "!account,org"]],
+  participation: [
+    {
+      target: id,
+      targetName: 300,
+      category: 80,
+      reference: 1024,
+      capacity: 16,
+      method: 48,
+      emailHash: hash,
+    },
+    ["target"],
+  ],
   requests: [
     {
       account: id,

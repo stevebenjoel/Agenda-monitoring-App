@@ -69,7 +69,18 @@ const legacy =
   path === "/" &&
   ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
 const consoleRoute = legacy || path === "/admin/research";
+import { Participation, Context } from "./Participation";
 export type PublicItem = (typeof directory.entries)[number] & {
+  alias?: string;
+  represented?: boolean;
+  bulletinOnly?: boolean;
+  bulletins?: {
+    id: string;
+    title: string;
+    period: number;
+    text: string;
+    reference: string;
+  }[];
   metric?: string;
   year?: number;
   evidence?: {
@@ -85,6 +96,13 @@ export type PublicItem = (typeof directory.entries)[number] & {
   }[];
 };
 export type RequestItem = {
+  target?: string;
+  targetName?: string;
+  category?: string;
+  reference?: string;
+  method?: string;
+  capacity?: string;
+  applicantEmail?: string;
   institution?: string;
   id: string;
   org: string;
@@ -395,7 +413,8 @@ function Directory({
   projects?: boolean;
   records?: PublicItem[];
 }) {
-  const list = records ?? directory.entries;
+  const list: PublicItem[] =
+    records?.filter((r) => !projects || !r.bulletinOnly) ?? directory.entries;
   const [q, set] = useState(""),
     [type, filter] = useState(""),
     [region, group] = useState(""),
@@ -465,7 +484,7 @@ function Directory({
         {rows.map((x) => (
           <a
             className="portalCard"
-            key={x.projectId}
+            key={x.projectId ?? x.id}
             href={
               projects ? "/projects/" + x.projectId : "/institutions/" + x.id
             }
@@ -476,6 +495,7 @@ function Directory({
               <ArrowUpRight size={18} />
             </div>
             <h3>{projects ? x.project : x.name}</h3>
+            {x.represented && <small>Verified representative</small>}
             <p>
               {x.type} · {x.topic}
             </p>
@@ -516,17 +536,36 @@ function Profile({
     <div className="columns">
       <section className="portalCard">
         <div className="eyebrow">
-          {x.evidence
+          {x.evidence || x.bulletinOnly
             ? "Published institutional record"
             : "Fictional directory record"}
         </div>
         <h2>{x.name}</h2>
+        {x.represented && (
+          <p>
+            <strong>Verified representative</strong> · Authority checked by an
+            independent reviewer. This does not certify performance.
+          </p>
+        )}
         <p>
           {x.type} · <a href={"/countries/" + x.country}>{nameOf(x.country)}</a>{" "}
           · {x.registry}
         </p>
         {edits.length > 0 && <p>{edits.at(-1)?.body}</p>}
-        {x.evidence ? (
+        {!project &&
+          x.bulletins?.map((b) => (
+            <article key={b.id}>
+              <h3>
+                {b.title} · {b.period}
+              </h3>
+              <p>{b.text}</p>
+              <a href={b.reference} rel="noreferrer" target="_blank">
+                Source ↗
+              </a>{" "}
+              · Bulletin {b.id.slice(0, 6)}
+            </article>
+          ))}
+        {x.bulletinOnly ? null : x.evidence ? (
           <>
             {site.records
               ?.filter(
@@ -651,65 +690,85 @@ function Profile({
               <Bookmark size={16} />
               {saved ? "Remove from saved" : "Save institution"}
             </button>
-            {pending ? (
-              <p>Claim awaiting review.</p>
+            {site.backend === "appwrite" && (x.evidence || x.bulletinOnly) ? (
+              u.verified ? (
+                <Participation
+                  item={x}
+                  records={site.records ?? []}
+                  requests={requests}
+                  run={run}
+                  project={project}
+                />
+              ) : (
+                <p>
+                  <a href="/account">Verify your email to participate →</a>
+                </p>
+              )
             ) : (
-              <Form
-                run={run}
-                op={owner ? "profile" : "claim"}
-                label={owner ? "Submit for review" : "Request representation"}
-                extra={{ org: x.id }}
-              >
-                <label>
-                  {owner
-                    ? "Proposed public description"
-                    : x.evidence
-                      ? "Describe your affiliation"
-                      : "Describe your fictional affiliation"}
-                  <textarea
-                    name="body"
-                    minLength={12}
-                    maxLength={800}
-                    required
-                  />
-                </label>
-                {site.backend === "appwrite" && (
-                  <label>
-                    Private supporting evidence · optional UTF-8 text up to 8
-                    KiB
-                    <input
-                      type="file"
-                      name="attachment"
-                      accept=".txt,text/plain"
-                    />
-                  </label>
+              <>
+                {pending ? (
+                  <p>Claim awaiting review.</p>
+                ) : (
+                  <Form
+                    run={run}
+                    op={owner ? "profile" : "claim"}
+                    label={
+                      owner ? "Submit for review" : "Request representation"
+                    }
+                    extra={{ org: x.id }}
+                  >
+                    <label>
+                      {owner
+                        ? "Proposed public description"
+                        : x.evidence
+                          ? "Describe your affiliation"
+                          : "Describe your fictional affiliation"}
+                      <textarea
+                        name="body"
+                        minLength={12}
+                        maxLength={800}
+                        required
+                      />
+                    </label>
+                    {site.backend === "appwrite" && (
+                      <label>
+                        Private supporting evidence · optional UTF-8 text up to
+                        8 KiB
+                        <input
+                          type="file"
+                          name="attachment"
+                          accept=".txt,text/plain"
+                        />
+                      </label>
+                    )}
+                    <small>
+                      Use test data only. An independent reviewer must approve
+                      changes.
+                    </small>
+                  </Form>
                 )}
-                <small>
-                  Use test data only. An independent reviewer must approve
-                  changes.
-                </small>
-              </Form>
+                <details>
+                  <summary>Request a correction</summary>
+                  <Form
+                    run={run}
+                    op="correction"
+                    extra={{ org: x.id }}
+                    label="Send correction"
+                  >
+                    <label>
+                      Evidence and proposed correction
+                      <textarea
+                        name="body"
+                        required
+                        minLength={12}
+                        maxLength={800}
+                      />
+                    </label>
+                  </Form>
+                </details>
+                <a href="/account">View request history →</a>
+              </>
             )}
-            <details>
-              <summary>Request a correction</summary>
-              <Form
-                run={run}
-                op="correction"
-                extra={{ org: x.id }}
-                label="Send correction"
-              >
-                <label>
-                  Evidence and proposed correction
-                  <textarea
-                    name="body"
-                    required
-                    minLength={12}
-                    maxLength={800}
-                  />
-                </label>
-              </Form>
-            </details>
-            <a href="/account">View request history →</a>
           </>
         )}
       </section>
@@ -855,15 +914,20 @@ function Representation({
                 <p>
                   {org.type} · {nameOf(org.country)}
                 </p>
-                <a href={"/projects/" + org.projectId}>
-                  {org.project} · {org.stage} ↗
-                </a>
+                {!org.bulletinOnly && (
+                  <a href={"/projects/" + org.projectId}>
+                    {org.project} · {org.stage} ↗
+                  </a>
+                )}
                 <p>
                   <a href={"/institutions/" + org.id}>
                     Review or update profile →
                   </a>
                 </p>
-                <small>Approved claim · {t.reason}</small>
+                <small>
+                  {t.method ? "Verified representative" : "Approved claim"} ·{" "}
+                  {t.reason}
+                </small>
               </div>
             );
           })}
@@ -1062,7 +1126,25 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
                 {list.find((x) => x.id === t.org)?.name} · {t.kind} · {t.state}
               </summary>
               <p>{t.body}</p>
+              <Context item={t} />
               <p>{t.reason}</p>
+              {site.backend === "appwrite" &&
+                t.kind === "Claim" &&
+                t.state === "Approved" && (
+                  <button
+                    className="plain"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "End representation and cancel pending official submissions?",
+                        )
+                      )
+                        void run({ op: "withdraw", id: t.id });
+                    }}
+                  >
+                    Release representation
+                  </button>
+                )}
               {t.attached && (
                 <p>
                   <a href={"/api/attachment/" + t.id}>
@@ -1142,9 +1224,11 @@ function Portal() {
     consoleRoute ||
     callback ||
     ["account", "admin", "institution", "review"].includes(section);
-  const list = site.records ?? directory.entries;
+  const list: PublicItem[] = site.records ?? directory.entries;
   const item = list.find((x) =>
-    section === "institutions" ? x.id === slug : x.projectId === slug,
+    section === "institutions"
+      ? x.id === slug || (!!slug && x.alias === slug)
+      : !x.bulletinOnly && x.projectId === slug,
   );
   const metric = metrics.findIndex((m) => m.code === slug),
     country = countries.find((c) => c.code === slug?.toUpperCase());
@@ -1438,7 +1522,7 @@ function Portal() {
         {section === "intelligence" && <Dispatches />}
         <PublicIntel
           ask={section === "ask"}
-          records={site.records ?? []}
+          records={site.records?.filter((r) => !r.bulletinOnly) ?? []}
           assistance={!!site.assistance}
           locale={me?.locale}
         />

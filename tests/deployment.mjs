@@ -194,7 +194,7 @@ try {
     country: "",
     locale: "English",
   };
-  let attachment;
+  let attachment, contribution;
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     let json = {};
@@ -320,6 +320,7 @@ try {
         assert.equal(x.challenge, "fake");
         site.me = { ...member, verified: true, mfa: true };
       }
+      if (x.op === "evidence") contribution = x;
       if (x.op === "claim") attachment = x.attachment;
     }
     await route.fulfill({ json });
@@ -988,6 +989,30 @@ try {
   );
   await click("Refresh releases");
   await page.getByText(/No eligible institutions/).waitFor();
+  site.me = { ...member, verified: true };
+  await page.goto(base + "/institutions/" + site.records[0].id);
+  await page.getByText("Submit evidence", { exact: true }).click();
+  {
+    const form = page
+      .locator("details[open] form")
+      .filter({ hasText: "Describe the source" });
+    await form
+      .getByLabel("Record to review")
+      .selectOption(site.records[0].projectId);
+    await form
+      .getByLabel("Describe the source")
+      .fill("Example delivery receipt");
+    await form
+      .getByLabel("Public source URL")
+      .fill("https://registry.example/project");
+    await form.getByRole("checkbox").check();
+    await audit.check(page, "institutional-participation");
+    await form.getByRole("button", { name: "Send for review" }).click();
+    await page.getByText("Changes saved.").waitFor();
+    assert.equal(contribution.target, site.records[0].projectId);
+    assert.equal(contribution.consent, true);
+  }
+  site.me = null;
   await page.goto(base + "/ask");
   await page
     .getByLabel("Your question")
@@ -1023,7 +1048,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(29);
+  audit.finish(30);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

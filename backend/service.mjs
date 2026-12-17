@@ -10,7 +10,14 @@ import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import { publicDesk } from "./dispatches.mjs";
-import { publicRecords } from "./public.mjs";
+import {
+  directory,
+  details,
+  descriptions,
+  confirmed,
+  targetName,
+  verifiedOrgs,
+} from "./participation.mjs";
 import { billing } from "./billing.mjs";
 import {
   library,
@@ -84,14 +91,21 @@ const request = (r) => ({
   at: Date.parse(r.$createdAt),
   attached: r.attached,
 });
-const activeClaim = async (db, account, org) =>
-  (
-    await db.list(
-      "requests",
-      { account, org, kind: "Claim", state: "Approved" },
-      1,
-    )
-  ).length > 0;
+const activeClaim = async (db, account, org) => {
+  const [claim] = await db.list(
+    "requests",
+    { account, org, kind: "Claim", state: "Approved" },
+    1,
+  );
+  return (
+    !!claim &&
+    confirmed(
+      await db.get("profiles", account),
+      await db.get("participation", claim.$id),
+    ) &&
+    !(await db.get("sessionLocks", account))
+  );
+};
 export function service(
   c,
   sdk = connect(c),
@@ -137,8 +151,15 @@ export function service(
     };
   }
   async function site(secret) {
-    const records = await publicRecords(db);
-    const ids = new Set(records.map((x) => x.id));
+    const records = await directory(db);
+    const represented = await verifiedOrgs(db);
+    for (const r of records) r.represented = represented.has(r.alias);
+    const ids = new Map(
+      records.flatMap((r) => [
+        [r.alias, r.id],
+        [r.id, r.id],
+      ]),
+    );
     const data = {
       records,
       backend: "appwrite",
@@ -150,7 +171,7 @@ export function service(
       )
         .filter((r) => ids.has(r.org))
         .map((r) => ({
-          org: r.org,
+          org: ids.get(r.org),
           body: r.body,
           decided: Date.parse(r.$updatedAt),
         }))
@@ -166,6 +187,8 @@ export function service(
     }
     const { account, profile: p, user, permissions, verified, mfa } = actor;
     data.assistance = verified && (await available(db));
+    const mine = verified ? await db.list("requests", { account }) : [];
+    const describe = await descriptions(db, mine);
     data.me = {
       ...view(p),
       unread: verified
@@ -181,9 +204,11 @@ export function service(
       saved: verified
         ? (await db.list("bookmarks", { account })).map((b) => b.org)
         : [],
-      requests: verified
-        ? (await db.list("requests", { account })).map(request)
-        : [],
+      requests: mine.map((r) => ({
+        ...request(r),
+        ...describe(r),
+        org: ids.get(r.org) ?? r.org,
+      })),
     };
     return data;
   }
@@ -197,7 +222,10 @@ export function service(
     );
     const can = (p) => permissions.includes(p);
     const publicNames = new Map(
-      (await publicRecords(db)).map((r) => [r.id, r.name]),
+      (await directory(db)).flatMap((r) => [
+        [r.id, r.name],
+        [r.alias, r.name],
+      ]),
     );
     const [
       missions,
@@ -225,6 +253,7 @@ export function service(
       profiles.push(
         ...(await db.list("profiles", { $id: ids.slice(i, i + 50) }, 50)),
       );
+    const describe = await descriptions(db, rows);
     const byId = new Map(profiles.map((p) => [p.$id, p]));
     return {
       summary: {
@@ -254,16 +283,14 @@ export function service(
         : undefined,
       users: [],
       queue: rows
-        .filter(
-          (r) =>
-            byId.has(r.account) &&
-            !byId.get(r.account).disabled &&
-            (r.state === "Pending" || r.kind !== "Correction"),
-        )
+        .filter((r) => byId.has(r.account) && !byId.get(r.account).disabled)
         .map((r) => ({
           ...request(r),
+          ...describe(r),
           institution: publicNames.get(r.org) ?? "Unavailable institution",
           name: byId.get(r.account).name,
+          applicantEmail:
+            r.kind === "Claim" ? byId.get(r.account).email : undefined,
         })),
       events: [],
       missions: can("research")
@@ -284,12 +311,24 @@ export function service(
   }
   async function submit(actor, x) {
     const { account } = actor,
-      org = x.org,
-      kind = { claim: "Claim", profile: "Profile", correction: "Correction" }[
-        x.op
-      ],
+      kind = {
+        claim: "Claim",
+        profile: "Profile",
+        correction: "Correction",
+        evidence: "Evidence",
+        observation: "Observation",
+      }[x.op],
       id = randomUUID();
-    check((await publicRecords(db)).some((o) => o.id === org));
+    // The ranked public ID survives changes in catalogue coverage.
+    const records = await directory(db);
+    const org = records.find((r) => r.id === x.org || r.alias === x.org)?.alias;
+    check(org, 422, "Choose a published institution.");
+    const detail = details(
+      records,
+      actor,
+      { ...x, org, target: x.target === x.org ? org : x.target },
+      kind,
+    );
     const body = text(x.body, 12, 800);
     let attachment;
     if (x.attachment !== undefined) {
@@ -303,8 +342,20 @@ export function service(
       );
       attachment = Buffer.from(value, "utf8");
     }
-    const lockKey = key(account, org, kind);
-    if (kind === "Profile") check(await activeClaim(db, account, org));
+    const lockKey =
+      detail.target === org
+        ? key(account, org, kind)
+        : key(account, org, kind, detail.target);
+    async function validate(t) {
+      check(
+        !(await t.list("requests", { lockKey }, 1)).length,
+        409,
+        "You already have an open request for this subject.",
+      );
+      if (detail.capacity === "Institution")
+        check(await activeClaim(t, account, org));
+    }
+    await validate(db);
     if (attachment) {
       await sdk.storage.createFile({
         bucketId,
@@ -315,7 +366,8 @@ export function service(
     }
     try {
       await db.transaction(async (t) => {
-        if (kind === "Profile") check(await activeClaim(t, account, org));
+        await validate(t);
+        await t.add("participation", id, detail);
         await t.add("requests", id, {
           account,
           org,
@@ -354,7 +406,13 @@ export function service(
       r?.attached &&
         (r.account === actor.account || actor.permissions.includes("review")),
     );
-    const meta = await db.get("attachments", id);
+    const file = await checkedFile(db, r);
+    await event(db, actor.account, "Downloaded attachment", id);
+    return file;
+  }
+  async function checkedFile(store, r) {
+    const id = r.$id;
+    const meta = await store.get("attachments", id);
     check(meta?.account === r.account && meta.requestId === id);
     const file = Buffer.from(
       await sdk.storage.getFileDownload({ bucketId, fileId: id }),
@@ -364,7 +422,6 @@ export function service(
       409,
       "File integrity check failed.",
     );
-    await event(db, actor.account, "Downloaded attachment", id);
     return file;
   }
   async function account(secret, x) {
@@ -516,7 +573,9 @@ export function service(
       await event(db, account, "Password changed");
       return { cookie: "", signedOut: true };
     }
-    if (["claim", "profile", "correction"].includes(op)) {
+    if (
+      ["claim", "profile", "correction", "observation", "evidence"].includes(op)
+    ) {
       await submit(actor, x);
       return {};
     }
@@ -592,7 +651,7 @@ export function service(
         check(
           validId(org) &&
             typeof x.saved === "boolean" &&
-            (!x.saved || (await publicRecords(t)).some((o) => o.id === org)),
+            (!x.saved || (await directory(t)).some((o) => o.id === org)),
         );
         const rowId = identifier(account, org),
           exists = await t.get("bookmarks", rowId);
@@ -605,7 +664,9 @@ export function service(
         const r = await t.get("requests", id);
         check(r);
         const withdrawing = op === "withdraw";
-        if (withdrawing) check(r.account === account && r.state === "Pending");
+        const release = r.kind === "Claim" && r.state === "Approved";
+        if (withdrawing)
+          check(r.account === account && (r.state === "Pending" || release));
         else {
           check(
             permissions.includes("review") &&
@@ -619,34 +680,61 @@ export function service(
             r.state === "Pending"
               ? ["Approved", "Rejected"].includes(x.state)
               : r.state === "Approved" &&
-                  r.kind !== "Correction" &&
+                  ["Profile", "Claim"].includes(r.kind) &&
                   x.state === "Revoked",
           );
-          if (r.kind === "Profile" && x.state === "Approved")
-            check(await activeClaim(t, r.account, r.org));
+          if (x.state === "Approved") {
+            const d = await t.get("participation", id);
+            check(!owner.removal && !(await t.get("sessionLocks", r.account)));
+            targetName(await directory(t), r.org, d?.target ?? r.org);
+            if (r.attached) await checkedFile(t, r);
+            if (r.kind === "Claim") {
+              check(
+                d &&
+                  [
+                    "Official register",
+                    "Independent callback",
+                    "Authorization letter",
+                  ].includes(x.method) &&
+                  confirmed(owner, { ...d, method: x.method }),
+                422,
+                "Check the authority independently and record a verification method. Legacy applicants must resubmit.",
+              );
+              await t.patch("participation", id, { method: x.method });
+            }
+            if (r.kind === "Profile" || d?.capacity === "Institution")
+              check(await activeClaim(t, r.account, r.org));
+          }
         }
-        const state = withdrawing ? "Withdrawn" : x.state;
+        const state = withdrawing
+          ? release
+            ? "Revoked"
+            : "Withdrawn"
+          : x.state;
         const lockKey =
           state === "Approved" && r.kind === "Claim" ? r.lockKey : id;
         await t.patch("requests", id, {
           state,
           lockKey,
           reviewer: account,
-          reason: withdrawing ? "Withdrawn" : text(x.reason, 8, 400),
+          reason: withdrawing ? state : text(x.reason, 8, 400),
         });
         if (r.kind === "Claim" && state === "Revoked") {
           for (const p of await t.list("requests", {
             account: r.account,
             org: r.org,
-            kind: "Profile",
             state: "Pending",
           }))
-            await t.patch("requests", p.$id, {
-              state: "Rejected",
-              lockKey: p.$id,
-              reviewer: account,
-              reason: "Representation revoked",
-            });
+            if (
+              p.kind === "Profile" ||
+              (await t.get("participation", p.$id))?.capacity === "Institution"
+            )
+              await t.patch("requests", p.$id, {
+                state: "Rejected",
+                lockKey: p.$id,
+                reviewer: account,
+                reason: "Representation revoked",
+              });
         }
         action = r.kind + " " + state;
         await notify(

@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 32 institutional participation](docs/INSTITUTIONAL_PARTICIPATION.md) covers representative verification, evidence, corrections and citizen observations.
+
 [Phase 31 public intelligence portal](docs/PUBLIC_INTELLIGENCE.md) covers live news, country profiles, institutional rankings and automated bulletins.
 
 [Phase 30 intelligence briefings](docs/INTELLIGENCE_BRIEFINGS.md) covers AI drafts, monitored scopes, predictive analysis and deployment.

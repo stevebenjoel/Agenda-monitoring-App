@@ -12,6 +12,7 @@ import directory from "./portfolio.json";
 import { regions } from "./atlasData";
 import Director, { type Monitor } from "./Director";
 import HostedImpact from "./HostedImpact";
+import { Context } from "./Participation";
 import { Health, Records, Roles, type Operations } from "./Administration";
 import Publications from "./Publications";
 import Billing from "./Billing";
@@ -358,13 +359,29 @@ export default function Dashboard({
                 <p>
                   {r.name} · {new Date(r.at).toLocaleDateString()}
                 </p>
+                {r.applicantEmail && (
+                  <p>Applicant email · {r.applicantEmail}</p>
+                )}
+                <Context item={r} />
                 <p>{r.body}</p>
+                {r.capacity &&
+                  ["Evidence", "Correction", "Observation"].includes(
+                    r.kind,
+                  ) && (
+                    <small>
+                      Approval accepts this for research follow-up only.
+                      Publication and scoring require separate review.
+                    </small>
+                  )}
                 {r.attached && (
                   <a href={"/api/attachment/" + r.id}>
                     Download private attachment
                   </a>
                 )}
-                {r.account === me.id ? (
+                {r.state === "Approved" &&
+                !["Profile", "Claim"].includes(r.kind) ? (
+                  <p>Accepted for follow-up · {r.reason}</p>
+                ) : r.account === me.id ? (
                   <small>Independent review required.</small>
                 ) : (
                   <Form
@@ -383,6 +400,21 @@ export default function Dashboard({
                           <option key={t}>{t}</option>
                         ))}
                       </select>
+                    </label>
+                    <label>
+                      {r.kind === "Claim" &&
+                        r.state === "Pending" &&
+                        r.capacity && (
+                          <>
+                            Independently verified authority via
+                            <select name="method">
+                              <option value="">Unverified · reject only</option>
+                              <option>Official register</option>
+                              <option>Independent callback</option>
+                              <option>Authorization letter</option>
+                            </select>
+                          </>
+                        )}
                     </label>
                     <label>
                       Reason
