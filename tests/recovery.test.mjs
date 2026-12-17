@@ -259,4 +259,7 @@ test("backup fails closed without settings, rejects unknown fields and segregate
     config({ ...env, BACKEND_MODE: "appwrite", APPWRITE_API_KEY: key() }),
   );
   assert.throws(() => scan("ag19_" + "x".repeat(43), "fixture"));
+  assert.throws(() => scan("sk-or-" + "x".repeat(40), "fixture"));
+  assert.throws(() => scan("ARD_AI_KEY=" + "x".repeat(40), "fixture"));
+  scan("APPWRITE_API_KEY=\nAPPWRITE_WORKER_KEY=\n", "blank template");
 });
