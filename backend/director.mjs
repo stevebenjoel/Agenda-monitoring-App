@@ -1,3 +1,4 @@
+import { registryTick } from "./registry.mjs";
 import { dispatchTick } from "./dispatches.mjs";
 import { briefingTick } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
@@ -352,6 +353,7 @@ export function director(
     providers = [],
     catalogue = null,
     news = null,
+    registry: indicatorConfig = null,
     analysis = null,
     send = fetch,
     agent = randomUUID(),
@@ -376,6 +378,7 @@ export function director(
           ...providers,
           ...(catalogue ? ["Catalogue"] : []),
           ...(news ? ["News"] : []),
+          ...(indicatorConfig ? ["Indicator registry"] : []),
           ...(analysis ? ["News AI"] : []),
         ],
       }),
@@ -561,6 +564,7 @@ export function director(
         await newsTick(db, news, clock(), analysis);
       }
       if (analysis) await analysisTick(db, analysis, send, clock);
+      if (indicatorConfig) await registryTick(db, indicatorConfig, send, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;

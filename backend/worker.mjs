@@ -8,6 +8,7 @@ import { catalogueOrigin } from "./discovery.mjs";
 import { emailChannel } from "./notifications.mjs";
 import { newsSettings } from "./feeds.mjs";
 import { analysisSettings } from "./news-analysis.mjs";
+import { registrySettings } from "./registry.mjs";
 import { backfill } from "./news-projects.mjs";
 export function hosted(env, make = connect) {
   const c = config(env, false, true);
@@ -22,6 +23,7 @@ export function hosted(env, make = connect) {
   return director(repository(sdk.db, c.databaseId), {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
+    registry: registrySettings(env),
     news,
     analysis: analysisSettings(env, settings, news),
     settings,

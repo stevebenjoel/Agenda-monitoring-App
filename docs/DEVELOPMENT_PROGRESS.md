@@ -27,4 +27,4 @@ The dashboard recomputes on read. Changes to the underlying evidence, assignment
 
 ## Deployment and tests
 
-Use [Appwrite schema v20](APPWRITE_COOLIFY.md). The Phase 27 private tables store annual benchmark decisions and their audit history. The progress view itself needs no additional variables, AI calls or worker tasks. Calculation takes place in the authenticated staff gateway. Run `pnpm qa` for fixture coverage including browser verification, recalculation and mobile accessibility. Live Appwrite verification remains a deployment step.
+Use [Appwrite schema v21](APPWRITE_COOLIFY.md). The Phase 27 private tables store annual benchmark decisions and their audit history. The progress view itself needs no additional variables, AI calls or worker tasks. Calculation takes place in the authenticated staff gateway. Run `pnpm qa` for fixture coverage including browser verification, recalculation and mobile accessibility. Live Appwrite verification remains a deployment step.

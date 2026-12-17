@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 37 development indicators](docs/INDICATORS.md) covers the searchable registry, annual series, source mappings and worker updates.
+
 [Phase 36 press room and distribution](docs/PRESS_DISTRIBUTION.md) covers multilingual releases, social publishing and the signed media feed.
 
 [Phase 35 public recognition](docs/AWARD_RECOGNITION.md) covers scheduled announcements, public results, verifiable certificates, badges and the Hall of Fame.

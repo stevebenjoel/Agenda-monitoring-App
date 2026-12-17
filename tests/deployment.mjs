@@ -162,6 +162,18 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(base + "/");
+  await page.getByText("Explore all development indicators").click();
+  await page.locator(".registry tbody").waitFor();
+  assert.equal(await page.locator(".registry tbody tr").count(), 55);
+  await audit.check(page, "indicator-registry");
+  await page.getByLabel("Search by name or code").fill("VC_DTH_TOTR");
+  await page.getByLabel("Member state").selectOption("ESH");
+  await page.getByText(/No observations for this selection/).waitFor();
+  await page.getByLabel("Search by name or code").fill("SP.POP.TOTL");
+  await page.getByLabel("Member state").selectOption("NGA");
+  await page.locator(".registry tbody").waitFor();
+  assert.ok((await page.locator(".registry tbody tr").count()) >= 25);
+  await page.goto(base + "/");
   await page.getByText("Explore the atlas").click();
   await page.locator(".atlas .continent").waitFor();
   await page.goto(base + "/admin");
@@ -1158,7 +1170,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(36);
+  audit.finish(37);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

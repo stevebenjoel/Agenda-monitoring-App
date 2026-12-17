@@ -43,6 +43,13 @@ export function middleware(store, port) {
       count = 0;
     }
     if (++count > 180) return reply(429, {});
+    if (req.method === "GET" && req.url.startsWith("/api/registry")) {
+      const { registryPath, registry } =
+        await import("../backend/registry.mjs");
+      const match = req.url.split("?")[0].match(registryPath);
+      const data = match && (await registry(null, match[1]));
+      return data ? reply(200, data) : reply(404, {});
+    }
     if (req.method === "GET" && req.url.startsWith("/api/library")) {
       try {
         const { libraryPath, downloadHeaders, preview } =

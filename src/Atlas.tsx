@@ -373,6 +373,9 @@ export default function Atlas({
   }
   return (
     <div className="atlas">
+      <a href={"/indicators?country=" + code}>
+        Explore all indicators for {selected.name} ↗
+      </a>
       <div className="atlasnav">
         {tabs.map((t, i) => {
           const Icon = [Globe2, Table2, ChartNoAxesCombined, Target][i];

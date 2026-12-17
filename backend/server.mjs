@@ -1,3 +1,4 @@
+import { registry, registryPath } from "./registry.mjs";
 import { createServer } from "node:http";
 import { assetServer } from "./assets.mjs";
 import { isIP } from "node:net";
@@ -184,6 +185,16 @@ export function server(
         return respond(400, { error: "Unexpected request body." });
       if (/(?:^|[?&])(?:api_key|access_token|authorization)=/i.test(req.url))
         return respond(400, { error: "Credentials are prohibited in URLs." });
+      const matchRegistry = read && path.match(registryPath);
+      if (matchRegistry) {
+        limit("registry", 120);
+        const record = app
+          ? await app.registry(matchRegistry[1])
+          : await registry(null, matchRegistry[1]);
+        return record
+          ? respond(200, record)
+          : respond(404, { error: "Unknown indicator." });
+      }
       const edition = read && path.match(libraryPath);
       if (!app && edition && edition[1] === "library") {
         const [, , id, format] = edition;

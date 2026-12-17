@@ -27,6 +27,6 @@ Revoking an award or invalidating shortlisted evidence removes the live result, 
 
 ## Coolify
 
-Use the existing [awards deployment settings](HOSTED_AWARDS.md) and [schema v20](APPWRITE_COOLIFY.md). No new table or variable is required. Keep the signing key in the web runtime only. Confirm the public HTTPS origin before issuing credentials. Preserve the key, compatible build and database backup together.
+Use the existing [awards deployment settings](HOSTED_AWARDS.md) and [schema v21](APPWRITE_COOLIFY.md). No new table or variable is required. Keep the signing key in the web runtime only. Confirm the public HTTPS origin before issuing credentials. Preserve the key, compatible build and database backup together.
 
 Rehearse with a test round and distinct accounts. Verify ceremony timing, representative notifications, public and anonymous access, the RSS entry, both SVG downloads, browser printing, stale evidence and revocation. The pilot archive supports 500 published rounds. Check performance with representative staging data before scaling. Local tests simulate Appwrite, identity and award timing.

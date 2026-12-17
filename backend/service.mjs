@@ -1,3 +1,4 @@
+import { registry } from "./registry.mjs";
 import { adjudicate, benchmarks } from "./adjudication.mjs";
 import { contribution, enqueueFeedback, reviewContext } from "./feedback.mjs";
 import { developer } from "./developer.mjs";
@@ -907,6 +908,7 @@ export function service(
     nominationTick: c.awardKey
       ? () => nominationTick(db, c.awardKey, Date.now, c.press)
       : undefined,
+    registry: (code) => registry(db, code),
     site,
     webhook: payments.webhook,
     licensed: dev.data,

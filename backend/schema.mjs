@@ -1,9 +1,21 @@
-// v20 is additive. Positive integers specify bounded strings.
+// v21 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  indicatorJobs: [
+    {
+      wake: 24,
+      state: 24,
+      lease: id,
+      updated: 24,
+      digest: hash,
+      attempts: num,
+    },
+    ["wake", "state"],
+  ],
+  indicatorChunks: [{ series: 32, part: num, body: 10000 }, ["series"]],
   pressDeliveries: [
     {
       kind: 12,

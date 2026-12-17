@@ -37,6 +37,7 @@ import framework from "./publicFramework.json";
 import { FrameworkView } from "./Framework";
 import "./style.css";
 import "./portal.css";
+const Registry = lazy(() => import("./Registry"));
 const Atlas = lazy(() => import("./Atlas"));
 const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
@@ -342,6 +343,9 @@ function Home({ hosted }: { hosted: boolean }) {
       <div className="sectionline">
         <div>
           <h2>Continental indicators</h2>
+          <a href="/indicators">
+            Explore all development indicators <ArrowRight size={16} />
+          </a>
           <p>Median across reporting members · {year} · World Bank WDI</p>
         </div>
         <div className="buttons">
@@ -1275,51 +1279,53 @@ function Portal() {
     "opportunities",
   ].includes(section);
   const title =
-    section === "press"
-      ? "Press room"
-      : section === "hall-of-fame"
-        ? slug
-          ? "Award verification"
-          : "Agenda 2063 Hall of Fame"
-        : callback
-          ? slug === "verify"
-            ? "Verify your email"
-            : "Reset password"
-          : section === "library"
-            ? "Research library"
-            : section === "ask"
-              ? "Ask Agenda 2063 AI"
-              : section === "intelligence"
-                ? "Continental intelligence"
-                : consoleRoute
-                  ? "Research workspace"
-                  : section === "admin" || section === "review"
-                    ? "Administration"
-                    : section === "institution"
-                      ? "Institution dashboard"
-                      : section === "account"
-                        ? slug === "developer"
-                          ? "Developer portal"
-                          : slug === "billing"
-                            ? "Plans and billing"
-                            : slug === "notifications"
-                              ? "Notifications"
-                              : "My account"
-                        : section === "institutions"
-                          ? slug
-                            ? item?.name
-                            : "Institution directory"
-                          : section === "projects"
+    path === "/indicators"
+      ? "Development indicators"
+      : section === "press"
+        ? "Press room"
+        : section === "hall-of-fame"
+          ? slug
+            ? "Award verification"
+            : "Agenda 2063 Hall of Fame"
+          : callback
+            ? slug === "verify"
+              ? "Verify your email"
+              : "Reset password"
+            : section === "library"
+              ? "Research library"
+              : section === "ask"
+                ? "Ask Agenda 2063 AI"
+                : section === "intelligence"
+                  ? "Continental intelligence"
+                  : consoleRoute
+                    ? "Research workspace"
+                    : section === "admin" || section === "review"
+                      ? "Administration"
+                      : section === "institution"
+                        ? "Institution dashboard"
+                        : section === "account"
+                          ? slug === "developer"
+                            ? "Developer portal"
+                            : slug === "billing"
+                              ? "Plans and billing"
+                              : slug === "notifications"
+                                ? "Notifications"
+                                : "My account"
+                          : section === "institutions"
                             ? slug
-                              ? item?.project
-                              : "Project directory"
-                            : section === "framework"
-                              ? "Agenda 2063 framework"
-                              : isAtlas
-                                ? (country?.name ??
-                                  metrics[metric]?.name ??
-                                  "Africa atlas")
-                                : topics[section]?.[0];
+                              ? item?.name
+                              : "Institution directory"
+                            : section === "projects"
+                              ? slug
+                                ? item?.project
+                                : "Project directory"
+                              : section === "framework"
+                                ? "Agenda 2063 framework"
+                                : isAtlas
+                                  ? (country?.name ??
+                                    metrics[metric]?.name ??
+                                    "Africa atlas")
+                                  : topics[section]?.[0];
   useEffect(() => {
     api("site")
       .then(set)
@@ -1595,6 +1601,7 @@ function Portal() {
     ) : (
       <p>Record unavailable.</p>
     );
+  else if (path === "/indicators") content = <Registry />;
   else if (isAtlas)
     content =
       (section === "countries" && slug && !country) ||
