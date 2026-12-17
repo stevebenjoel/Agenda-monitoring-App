@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 36 press room and distribution](docs/PRESS_DISTRIBUTION.md) covers multilingual releases, social publishing and the signed media feed.
+
 [Phase 35 public recognition](docs/AWARD_RECOGNITION.md) covers scheduled announcements, public results, verifiable certificates, badges and the Hall of Fame.
 
 [Phase 34 automated award nominations](docs/HOSTED_AWARDS.md) covers verified annual scores, independent screening, voting, judging and integrity checks.

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { tables, bucket, publicationBucket } from "./schema.mjs";
 import { isIP } from "node:net";
+import { channels } from "./distribution.mjs";
 import { partnerSecrets } from "./partners.mjs";
 export function deploymentId(c) {
   return createHash("sha256")
@@ -92,13 +93,21 @@ export function config(env, provision = false, worker = false) {
     "APPWRITE_BUCKET_ID",
   ])
     ensure(validId(get(k)), k);
+  const press = channels(env, !worker && !provision, [
+    key,
+    awardKey,
+    stripeKey,
+    signing,
+  ]);
   return {
+    ...(press ? { press } : {}),
     ...(proxy ? { proxy } : {}),
     partners: partnerSecrets(env, !worker && !provision, [
       key,
       awardKey,
       stripeKey,
       signing,
+      ...(press?.out.map((d) => d.secret) ?? []),
     ]),
     ...(stripeKey ? { billing: { stripeKey, signing } } : {}),
     ...(awardKey ? { awardKey } : {}),

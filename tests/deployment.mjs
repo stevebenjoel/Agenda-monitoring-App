@@ -34,6 +34,7 @@ import { fixture, ticks } from "./hosted-fixture.mjs";
 import { feed } from "./catalogue-fixture.mjs";
 import { impactAction, impactView } from "../backend/impact.mjs";
 import { mkdir } from "node:fs/promises";
+import { pressRoom } from "../backend/press.mjs";
 import { ceremony } from "./honours-fixture.mjs";
 import { credential } from "../backend/honours.mjs";
 import { automaticAwards } from "./automatic-awards-fixture.mjs";
@@ -210,7 +211,16 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().includes("/api/honours")) {
+    if (req.url().includes("/api/press/")) {
+      const [, , , lang, id] = new URL(req.url()).pathname.split("/");
+      const c = { origin: base, awardKey: secret };
+      json = {
+        items: [
+          ...(await pressRoom(editions.db, c, lang, id)),
+          ...(await pressRoom(archive.db, c, lang, id)),
+        ],
+      };
+    } else if (req.url().includes("/api/honours")) {
       const [, , , id, asset] = new URL(req.url()).pathname.split("/");
       json = await archive.hall(id);
       if (asset)
@@ -959,6 +969,24 @@ try {
     await page.goto(base + "/awards");
     await page.getByLabel("Award round").selectOption(award.round);
   };
+  await page.goto(base + "/press/en");
+  await page.getByText(/Award recipient 2027/).waitFor();
+  await audit.check(page, "press-room");
+  await page
+    .locator(".pressLink")
+    .filter({ hasText: "Nigeria" })
+    .first()
+    .click();
+  await page.getByRole("link", { name: "العربية" }).click();
+  await page.getByText("تنزيل النص").waitFor();
+  assert.equal(
+    await page
+      .locator("article.pressBody, .pressRoom article")
+      .first()
+      .evaluate((el) => getComputedStyle(el).direction),
+    "rtl",
+  );
+  await audit.check(page, "arabic-press");
   await page.goto(base + "/hall-of-fame");
   await page.getByLabel("Search winners").fill("Énergie");
   await page.getByText("1 matching awards").waitFor();
@@ -1130,7 +1158,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(34);
+  audit.finish(36);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

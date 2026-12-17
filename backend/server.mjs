@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
 import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
+import { pressFeed } from "./press.mjs";
 import { credential, announcements } from "./honours.mjs";
 import { rss } from "./dispatches.mjs";
 import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
@@ -218,6 +219,22 @@ export function server(
               "Content-Type": "application/rss+xml; charset=utf-8",
             })
           : respond(200, data);
+      }
+      const press = path.match(
+        /^\/api\/press\/(en|fr|ar|sw|pt)(?:(\.xml)|\/([a-f0-9]{36}|[a-f0-9]{64}))?$/,
+      );
+      if (press) {
+        if (!read) return respond(405, { error: "Read only." });
+        limit("press", 180);
+        const [, lang, feed, id] = press;
+        const items = app?.pressRoom ? await app.pressRoom(lang, id) : [];
+        if (feed)
+          return respond(
+            200,
+            Buffer.from(pressFeed(items, c?.origin ?? "", lang)),
+            { "Content-Type": "application/rss+xml; charset=utf-8" },
+          );
+        return respond(200, { items });
       }
       const recognition = path.match(
         /^\/api\/honours(?:\/([a-f0-9]{64})(?:\/(certificate|badge)\.svg)?)?$/,
@@ -508,28 +525,31 @@ export function server(
     }
   });
 
-  if (app?.nominationTick) {
+  function scheduled(task, interval, label) {
+    if (!task) return;
     let running = false;
     async function scan() {
       if (running) return;
       running = true;
       try {
-        await app.nominationTick();
+        await task();
       } catch {
         console.error(
-          "Automatic award scan failed. Check the rounds and Appwrite access.",
+          label + " failed. Check configuration and Appwrite access.",
         );
       } finally {
         running = false;
       }
     }
     http.once("listening", () => {
-      const timer = setInterval(scan, 60000);
+      const timer = setInterval(scan, interval);
       timer.unref();
       http.once("close", () => clearInterval(timer));
       void scan();
     });
   }
+  scheduled(app?.nominationTick, 60000, "Automatic award scan");
+  scheduled(app?.distributionTick, 15000, "Press delivery");
   http.maxRequestsPerSocket = 200;
   http.requestTimeout = 15000;
   http.headersTimeout = 10000;

@@ -1,3 +1,4 @@
+import { enqueuePress } from "./distribution.mjs";
 import { randomUUID } from "node:crypto";
 import { Failure, event } from "./administration.mjs";
 import { snapshot, sha, seriesFor, types, exportData } from "./editions.mjs";
@@ -71,7 +72,7 @@ async function queue(t, account, x, now) {
   });
   await event(t, account, "Queued publication", id);
 }
-export async function publicationAction(t, a, x, now = Date.now()) {
+export async function publicationAction(t, a, x, now = Date.now(), press) {
   requireOk(staff(a));
   if (x.action === "draft") return queue(t, a.account, x, now);
   requireOk(validId(x.id));
@@ -142,6 +143,7 @@ export async function publicationAction(t, a, x, now = Date.now()) {
     },
     "Published edition",
   );
+  await enqueuePress(t, press, "Report", r.$id, r.digest, now);
   await notify(
     t,
     r.actor,

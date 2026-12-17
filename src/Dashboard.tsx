@@ -27,6 +27,21 @@ const routes: Record<string, string> = {
   monitor: "monitoring",
 };
 type Data = {
+  distribution?: {
+    channels: string[];
+    languages: string[];
+    jobs: {
+      id: string;
+      kind: string;
+      source: string;
+      channel: string;
+      lang: string;
+      state: string;
+      attempts: number;
+      updated: string;
+      code: number;
+    }[];
+  };
   operations?: Operations;
   access?: Record<string, string[]>;
   director?: Monitor;
@@ -181,7 +196,47 @@ export default function Dashboard({
       </div>
       {page === "publications" && data.hosted ? (
         me.permissions.some((p) => ["research", "review"].includes(p)) ? (
-          <Publications staff={{ me, run, revision: revision + refresh }} />
+          <>
+            {data.distribution && (
+              <details className="portalCard">
+                <summary>Press and social distribution</summary>
+                <p>
+                  {data.distribution.channels.length
+                    ? data.distribution.channels.join(" · ") +
+                      " / " +
+                      data.distribution.languages.join(", ")
+                    : "External publishing is disabled."}
+                </p>
+                <a href="/press">Preview public press releases →</a>
+                <p>
+                  Latest 50 deliveries. Accepted means the destination received
+                  the request. Check unconfirmed deliveries at the destination
+                  before sending anything manually.
+                </p>
+                {data.distribution.jobs.map((j) => (
+                  <article key={j.id}>
+                    <a href={"/press/" + j.lang + "/" + j.source}>
+                      {j.kind} · {j.lang} · {j.source.slice(0, 10)}
+                    </a>
+                    <p>
+                      {j.channel} · {j.state} · {j.attempts} attempts{" "}
+                      {j.code ? " · HTTP " + j.code : ""} ·{" "}
+                      {new Date(j.updated).toLocaleString()}
+                    </p>
+                    {["Queued", "Retry"].includes(j.state) && (
+                      <button
+                        className="plain"
+                        onClick={() => run({ op: "cancelDelivery", id: j.id })}
+                      >
+                        Cancel delivery
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </details>
+            )}
+            <Publications staff={{ me, run, revision: revision + refresh }} />
+          </>
         ) : (
           <p>Publication access restricted.</p>
         )

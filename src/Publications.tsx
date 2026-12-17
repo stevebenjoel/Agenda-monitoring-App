@@ -326,6 +326,9 @@ function Reader({
         <h2>{e.title}</h2>
         <p>{e.finding}</p>
         <div className="buttons">
+          {!staff && !e.preview && (
+            <a href={"/press/en/" + e.id}>Multilingual press release →</a>
+          )}
           {(!staff || e.ready) &&
             ["pdf", "pptx", "csv", "json"].map((f) => (
               <a

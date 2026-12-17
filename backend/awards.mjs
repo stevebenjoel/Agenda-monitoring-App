@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { developmentCards, shortlistPool } from "./award-discovery.mjs";
+import { enqueuePress } from "./distribution.mjs";
 import { confirmed } from "./participation.mjs";
 import { notify } from "./notifications.mjs";
 import { check, digest, text } from "../research/assessment.mjs";
@@ -396,7 +397,7 @@ async function examine(t, r, secret, entries) {
 }
 // The web runtime alone holds the awards signing key. Each round has a single
 // signed intake snapshot, with deterministic IDs and a transaction for replica races.
-export async function nominationTick(db, secret, clock = Date.now) {
+export async function nominationTick(db, secret, clock = Date.now, press) {
   if (!secret) return;
   const scheduled = await db.list("rounds", { state: "Scheduled" }, 101);
   check(scheduled.length <= 100, "Review scheduled round capacity.");
@@ -432,6 +433,7 @@ export async function nominationTick(db, secret, clock = Date.now) {
             secret,
             at,
             "award-announcer",
+            press,
           );
         });
         continue;
@@ -496,7 +498,7 @@ export async function nominationTick(db, secret, clock = Date.now) {
   }
   check(!failures, "Automatic award scan incomplete.");
 }
-export async function awardAction(t, a, x, secret, now = Date.now()) {
+export async function awardAction(t, a, x, secret, now = Date.now(), press) {
   check(
     secret && a.verified,
     "Awards are offline or account verification is required.",
@@ -795,7 +797,7 @@ export async function awardAction(t, a, x, secret, now = Date.now()) {
   check(
     x.action === "publish" && r.approvals.length === 2 && now >= r.ceremony,
   );
-  return publishCertified(t, r, d, entries, secret, now, actor);
+  return publishCertified(t, r, d, entries, secret, now, actor, press);
 }
 function dueAnnouncement(r, now) {
   return (
@@ -806,7 +808,7 @@ function dueAnnouncement(r, now) {
     now >= r.ceremony
   );
 }
-async function publishCertified(t, r, d, entries, secret, now, actor) {
+async function publishCertified(t, r, d, entries, secret, now, actor, press) {
   check(
     !d.issue &&
       r.audit &&
@@ -840,6 +842,7 @@ async function publishCertified(t, r, d, entries, secret, now, actor) {
     status: "Published",
   });
   await save(t, r, secret, actor, "Publish", r.pick, r.citation, now);
+  await enqueuePress(t, press, "Award", r.citation, r.citation, now);
   const winner = entries.find((e) => e.card.id === r.pick);
   const org = r.automatic
     ? winner.card.org

@@ -5,6 +5,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
 import { validId } from "./config.mjs";
 import { impactView, impactAction } from "./impact.mjs";
+import { pressRoom, currentRelease } from "./press.mjs";
+import {
+  cancelDelivery,
+  distributionStatus,
+  distributionTick,
+} from "./distribution.mjs";
 import { honours } from "./honours.mjs";
 import { awardView } from "./award-view.mjs";
 import { awardAction, nominationTick } from "./awards.mjs";
@@ -278,6 +284,9 @@ export function service(
         failures: 0,
       },
       hosted: true,
+      distribution: can("manage")
+        ? await distributionStatus(db, c.press)
+        : undefined,
       director: await monitor(db, actor),
       roles: Object.keys(roles),
       access: can("audit") ? roles : undefined,
@@ -638,10 +647,22 @@ export function service(
           Date.now(),
         );
       }
-      if (op === "publication") return publicationAction(t, actor, x);
+      if (op === "cancelDelivery") {
+        check(validId(id));
+        return cancelDelivery(t, actor, id, Date.now());
+      }
+      if (op === "publication")
+        return publicationAction(t, actor, x, Date.now(), c.press);
       if (op === "awards") {
         try {
-          return await awardAction(t, actor, x, c.awardKey);
+          return await awardAction(
+            t,
+            actor,
+            x,
+            c.awardKey,
+            Date.now(),
+            c.press,
+          );
         } catch (e) {
           if (e.name === "ImpactError") throw new Failure(422, e.message);
           throw e;
@@ -879,8 +900,12 @@ export function service(
   }
   return {
     honours: (citation) => honours(db, c.awardKey, citation),
+    pressRoom: (lang, id) => pressRoom(db, c, lang, id),
+    distributionTick: c.press
+      ? () => distributionTick(db, c.press, (job) => currentRelease(db, c, job))
+      : undefined,
     nominationTick: c.awardKey
-      ? () => nominationTick(db, c.awardKey)
+      ? () => nominationTick(db, c.awardKey, Date.now, c.press)
       : undefined,
     site,
     webhook: payments.webhook,

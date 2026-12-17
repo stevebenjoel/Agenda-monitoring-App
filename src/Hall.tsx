@@ -205,6 +205,9 @@ export default function Hall({ citation }: { citation?: string }) {
     <div className="honours">
       <div className="buttons">
         {citation && <a href="/hall-of-fame">All winners</a>}
+        {data?.winners[0] && (
+          <a href={citation ? "/press/en/" + citation : "/press"}>Press room</a>
+        )}
         <a href="/awards">Awards desk</a>
         <a href="/api/award-announcements.xml">Announcement feed · RSS</a>
       </div>

@@ -48,6 +48,7 @@ const Inbox = lazy(() => import("./Inbox"));
 const Developer = lazy(() => import("./Developer"));
 const Billing = lazy(() => import("./Billing"));
 const Publications = lazy(() => import("./Publications"));
+const Press = lazy(() => import("./Press"));
 const Hall = lazy(() => import("./Hall"));
 const Recognition = lazy(() =>
   import("./Hall").then((m) => ({ default: m.Recognition })),
@@ -1274,49 +1275,51 @@ function Portal() {
     "opportunities",
   ].includes(section);
   const title =
-    section === "hall-of-fame"
-      ? slug
-        ? "Award verification"
-        : "Agenda 2063 Hall of Fame"
-      : callback
-        ? slug === "verify"
-          ? "Verify your email"
-          : "Reset password"
-        : section === "library"
-          ? "Research library"
-          : section === "ask"
-            ? "Ask Agenda 2063 AI"
-            : section === "intelligence"
-              ? "Continental intelligence"
-              : consoleRoute
-                ? "Research workspace"
-                : section === "admin" || section === "review"
-                  ? "Administration"
-                  : section === "institution"
-                    ? "Institution dashboard"
-                    : section === "account"
-                      ? slug === "developer"
-                        ? "Developer portal"
-                        : slug === "billing"
-                          ? "Plans and billing"
-                          : slug === "notifications"
-                            ? "Notifications"
-                            : "My account"
-                      : section === "institutions"
-                        ? slug
-                          ? item?.name
-                          : "Institution directory"
-                        : section === "projects"
+    section === "press"
+      ? "Press room"
+      : section === "hall-of-fame"
+        ? slug
+          ? "Award verification"
+          : "Agenda 2063 Hall of Fame"
+        : callback
+          ? slug === "verify"
+            ? "Verify your email"
+            : "Reset password"
+          : section === "library"
+            ? "Research library"
+            : section === "ask"
+              ? "Ask Agenda 2063 AI"
+              : section === "intelligence"
+                ? "Continental intelligence"
+                : consoleRoute
+                  ? "Research workspace"
+                  : section === "admin" || section === "review"
+                    ? "Administration"
+                    : section === "institution"
+                      ? "Institution dashboard"
+                      : section === "account"
+                        ? slug === "developer"
+                          ? "Developer portal"
+                          : slug === "billing"
+                            ? "Plans and billing"
+                            : slug === "notifications"
+                              ? "Notifications"
+                              : "My account"
+                        : section === "institutions"
                           ? slug
-                            ? item?.project
-                            : "Project directory"
-                          : section === "framework"
-                            ? "Agenda 2063 framework"
-                            : isAtlas
-                              ? (country?.name ??
-                                metrics[metric]?.name ??
-                                "Africa atlas")
-                              : topics[section]?.[0];
+                            ? item?.name
+                            : "Institution directory"
+                          : section === "projects"
+                            ? slug
+                              ? item?.project
+                              : "Project directory"
+                            : section === "framework"
+                              ? "Agenda 2063 framework"
+                              : isAtlas
+                                ? (country?.name ??
+                                  metrics[metric]?.name ??
+                                  "Africa atlas")
+                                : topics[section]?.[0];
   useEffect(() => {
     api("site")
       .then(set)
@@ -1554,6 +1557,8 @@ function Portal() {
         <a href="/account">Return to your account</a>
       </p>
     );
+  else if (section === "press")
+    content = <Press locale={me?.locale ?? "English"} />;
   else if (section === "hall-of-fame") content = <Hall citation={slug} />;
   else if (path === "/") content = <Home hosted={!!site.records} />;
   else if (section === "library") content = <Publications slug={slug} />;
@@ -1765,6 +1770,7 @@ function Portal() {
               {topics[t][0]}
             </a>
           ))}
+          <a href="/press">Press room</a>
           <a href="/hall-of-fame">Hall of Fame</a>
           <a href="/admin">Administration</a>
         </div>

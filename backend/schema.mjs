@@ -1,9 +1,26 @@
-// v19 is additive. Positive integers specify bounded strings.
+// v20 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  pressDeliveries: [
+    {
+      kind: 12,
+      source: hash,
+      binding: hash,
+      channel: 16,
+      destination: id,
+      lang: 4,
+      state: 24,
+      attempts: num,
+      wake: 24,
+      created: 24,
+      updated: 24,
+      code: num,
+    },
+    ["created", "wake", "state"],
+  ],
   feedbackAnalysis: [
     { state: 64, wake: 24, body: 400, model: 180 },
     ["wake", "state"],

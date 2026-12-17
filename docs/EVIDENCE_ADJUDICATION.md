@@ -22,6 +22,6 @@ The score uses the existing bounded progress formula. For example, with baseline
 
 ## Coolify rollout
 
-Preserve a backup with the matching application release. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) and run `pnpm schema:plan`, `pnpm schema:apply` and `pnpm schema:check` in the migration environment. Schema v19 adds private `feedbackAnalysis` and `adjudications` tables. Deploy matching gateway, worker and backup builds. This phase introduces no additional environment variables.
+Preserve a backup with the matching application release. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) and run `pnpm schema:plan`, `pnpm schema:apply` and `pnpm schema:check` in the migration environment. The current schema is v20. Version 19 added private `feedbackAnalysis` and `adjudications` tables. Deploy matching gateway, worker and backup builds. This phase introduces no additional environment variables.
 
 On staging, use separate contributor, proposing reviewer and confirming reviewer accounts. Verify AI opt-in and budget controls, private file access, inbox delivery, bulletin replacement, refreshed rankings and recovery from a new backup. Local QA uses simulated Appwrite and AI services.

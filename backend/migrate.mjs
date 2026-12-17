@@ -129,7 +129,7 @@ if (import.meta.main) {
   if (mode === "plan") {
     console.log(
       JSON.stringify(
-        { version: 19, tables, bucket, publicationBucket },
+        { version: 20, tables, bucket, publicationBucket },
         null,
         2,
       ),
@@ -139,7 +139,7 @@ if (import.meta.main) {
       assert(["check", "apply"].includes(mode), "unknown mode");
       const c = config(process.env, true);
       await migrate(connect(c), c, mode === "apply");
-      console.log("Schema v19 verified.");
+      console.log("Schema v20 verified.");
     } catch (e) {
       console.error(
         e.message?.startsWith("Schema mismatch:") ||

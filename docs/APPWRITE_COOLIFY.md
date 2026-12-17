@@ -25,6 +25,7 @@ Use separate Appwrite projects for staging and production. Use the pinned `node-
 | `APPWRITE_DATABASE_ID` | Dedicated TablesDB database ID, shared with schema commands. |
 | `APPWRITE_BUCKET_ID` | Dedicated private bucket ID, shared with schema commands. |
 | `APPWRITE_API_KEY` | Runtime secret for session creation, user session revocation, row reads and writes, transactions, bucket policy inspection and file operations. |
+| `PRESS_AUTO_PUBLISH`, `PRESS_LANGUAGES`, `PRESS_MASTODON_URL`, `PRESS_MASTODON_SECRET`, `PRESS_MEDIA_URL`, `PRESS_MEDIA_SECRET` | Optional web-only [outbound distribution](PRESS_DISTRIBUTION.md). Keep disabled until external publication is authorized. |
 | `AWARDS_SIGNING_KEY` | Optional web runtime secret for hosted awards. Keep blank until staging. |
 | `STRIPE_TEST_SECRET_KEY`, `STRIPE_TEST_WEBHOOK_SECRET` | Optional [Stripe test billing](HOSTED_BILLING.md) pair for the web gateway only. Leave blank until staging. |
 | `PARTNER_*_SECRET` | Optional [signed feeds](HOSTED_DEVELOPER.md). Leave blank until each partner is approved. |
@@ -32,12 +33,13 @@ Use separate Appwrite projects for staging and production. Use the pinned `node-
 
 Use the [per-service scope lists](APPWRITE_RUNTIME.md) for each runtime key. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v19
+## Schema v20
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
 | Tables | Purpose |
 | --- | --- |
+| pressDeliveries | Private delivery queue, destination fingerprints and outcomes for social and media distribution |
 | feedbackAnalysis, adjudications | [Private evidence analysis, correction proposals and decisions](EVIDENCE_ADJUDICATION.md) |
 | participation | [Private request details and authority checks](INSTITUTIONAL_PARTICIPATION.md), keyed by request ID |
 | profiles, bookmarks, requests, events, attachments | Account metadata, preferences, claims, revisions, moderation, audit and private file digests |
