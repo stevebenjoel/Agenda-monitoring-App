@@ -41,7 +41,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 | profiles, bookmarks, requests, events, attachments | Account metadata, preferences, claims, revisions, moderation, audit and private file digests |
 | newsSources, newsStories | [Private publisher registry, polling state and unverified news](NEWS_COLLECTION.md) |
 | newsAnalyses | [Private translations, source phrases, proposed goals and processing status](NEWS_ANALYSIS.md) |
-| newsChecks, newsCheckLog | [Private source assessments, investigations, confidence policy and version history](CORROBORATION.md) |
+| newsChecks, newsCheckLog | [Private source assessments, investigations, confidence policy and version history](CORROBORATION.md), [verified benchmarks](DEVELOPMENT_PROGRESS.md) |
 | newsFindings, newsSightings, newsReviews | [Project history index, additional feed listings and reviewer decisions](NEWS_PROJECTS.md) |
 | institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
 | methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |

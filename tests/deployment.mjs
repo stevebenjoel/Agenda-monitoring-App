@@ -50,7 +50,9 @@ import {
   changeAccess,
   adminPage,
 } from "../backend/administration.mjs";
+import { evidenceLab } from "./project-fixture.mjs";
 const lab = fixture();
+let newsLab = lab;
 const award = await awardsLab();
 const http = server(null);
 http.listen(0, "127.0.0.1");
@@ -199,7 +201,7 @@ try {
       profile: { role: site.me?.role },
     };
     if (req.url().includes("/api/news?"))
-      json = await newsView(lab.db, actor, new URL(req.url()).searchParams);
+      json = await newsView(newsLab.db, actor, new URL(req.url()).searchParams);
     else if (req.url().endsWith("/api/admin/developer"))
       json = await dev.view(actor, true);
     else if (req.url().endsWith("/api/developer"))
@@ -298,7 +300,8 @@ try {
         });
         await ticks(lab.run(feed()), x.discovery ? 6 : 5);
       }
-      if (x.op === "director") await lab.act(x);
+      if (x.op === "director")
+        await (x.action?.startsWith("news") ? newsLab : lab).act(x);
       if (x.op === "impact")
         await lab.db.transaction((t) => impactAction(t, actor, x, lab.clock()));
       if (x.op === "register") site.me = { ...member };
@@ -639,6 +642,41 @@ try {
   await click("Save source assessment");
   await page.getByText(/Credibility 25\/100/).waitFor();
   await click("Back to histories");
+  const scenario = await evidenceLab();
+  for (const report of (await scenario.read()).reports)
+    await scenario.rate(report, { documented: ["beneficiaries", "stage"] });
+  newsLab = scenario;
+  await click("Development progress");
+  await page.getByText(/No current verified indicators/).waitFor();
+  await click("Project histories");
+  await page
+    .getByText(/Coastal Solar Phase 1/)
+    .first()
+    .waitFor();
+  await click("Investigate evidence");
+  await page.getByText("Verify delivery and target").click();
+  await page.getByLabel("Baseline (families)").fill("10");
+  await page.getByLabel("Period target (families)").fill("50");
+  await page
+    .getByRole("combobox", { name: /Agenda 2063 goal/ })
+    .selectOption("7");
+  await page
+    .getByLabel("Baseline and target source")
+    .fill("https://data.example/plan");
+  await page
+    .getByLabel("Verification note")
+    .fill("Compared against project return");
+  await page.getByLabel(/I checked actual delivery/).check();
+  await click("Verify indicator");
+  await page.locator(".targetScore").getByText("50/100").waitFor();
+  await click("Development progress");
+  await page.getByLabel("Reporting year", { exact: true }).fill("2026");
+  await page
+    .getByRole("heading", { name: "Project impact", exact: true })
+    .waitFor();
+  await page.getByText(/beneficiaries · 30 families/).click();
+  newsLab = lab;
+  await audit.check(page, "development-progress");
   await click("Missions");
   await page
     .getByLabel("Research objective")
@@ -858,7 +896,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(24);
+  audit.finish(25);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 28 development progress](docs/DEVELOPMENT_PROGRESS.md) covers verified indicators, documented targets and performance by project, institution, goal and aspiration.
+
 [Phase 27 evidence review](docs/CORROBORATION.md) covers independent corroboration, source assessments, conflicting claims and confidence rules.
 
 [Phase 26 project histories](docs/NEWS_PROJECTS.md) covers institutional identification, duplicate detection, reviewer decisions and indexing older drafts.

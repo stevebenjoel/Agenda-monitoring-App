@@ -10,7 +10,7 @@ export const storyDigest = (s) =>
     )
     .digest("hex");
 const valid = (id) => typeof id === "string" && /^[a-f0-9]{36}$/.test(id);
-const normal = (s) =>
+export const normal = (s) =>
   s
     .normalize("NFKD")
     .toLowerCase()
@@ -321,11 +321,18 @@ export async function projectView(
   country,
   after,
   forEvidence = false,
+  caseIds,
 ) {
   const caseId = query.get("case");
   check(!caseId || valid(caseId));
-  const filter = caseId ? { caseId } : country ? { country } : {};
-  const limit = caseId ? 100 : 250;
+  const filter = caseIds
+    ? { caseId: caseIds }
+    : caseId
+      ? { caseId }
+      : country
+        ? { country }
+        : {};
+  const limit = caseIds ? 1000 : caseId ? 100 : 250;
   const page = await db.list(
     "newsFindings",
     filter,
@@ -333,7 +340,14 @@ export async function projectView(
     "reported",
     after || undefined,
   );
-  const batch = page.slice(0, limit);
+  let batch = page.slice(0, limit);
+  if (caseIds) {
+    // Match the single-case review limit even when old stories are inactive.
+    const counts = new Map();
+    for (const r of batch)
+      counts.set(r.caseId, (counts.get(r.caseId) || 0) + 1);
+    batch = batch.filter((r) => counts.get(r.caseId) <= 100);
+  }
   const stories = await rows(
     db,
     "newsStories",
@@ -443,7 +457,7 @@ export async function projectView(
     places: normalized(p.locations),
   }));
   for (const [i, p] of projects.entries()) {
-    if (!caseId)
+    if (!caseId && !caseIds)
       p.related = signals
         .filter((q) => q.id !== p.id && related(signals[i], q))
         .slice(0, 5)
@@ -457,7 +471,7 @@ export async function projectView(
   }
   return {
     projects,
-    next: page.length > limit ? batch.at(-1).$id : null,
+    next: page.length > limit ? page[limit - 1].$id : null,
     limitedRegistry: indexed.length > 2000,
     limitedSightings,
   };

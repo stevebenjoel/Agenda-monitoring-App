@@ -3,6 +3,7 @@ import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
 import { News } from "./News";
+import { Development } from "./Development";
 import { NewsProjects } from "./NewsProjects";
 import { Library, type RecordItem } from "./ResearchLibrary";
 type Policy = {
@@ -514,6 +515,7 @@ export default function Director(props: Props) {
           "Missions",
           "News & sources",
           "Project histories",
+          "Development progress",
           ...(me.permissions.includes("review") ? ["Evidence"] : []),
           ...(me.permissions.some((p) => ["research", "review"].includes(p))
             ? ["Institutions", "Reports"]
@@ -548,6 +550,7 @@ export default function Director(props: Props) {
           results.
         </p>
       )}
+      {mode === "Development progress" && <Development />}
       {mode === "Project histories" && (
         <NewsProjects
           admin={admin}

@@ -168,12 +168,10 @@ function claimsFor(reports, caseId) {
       if (!values.length) continue;
       const name = field + " " + period;
       if (!claims.has(name)) claims.set(name, { field, period, accounts: [] });
-      claims
-        .get(name)
-        .accounts.push({
-          report: r,
-          values: unique(values.map(canonical)).sort(),
-        });
+      claims.get(name).accounts.push({
+        report: r,
+        values: unique(values.map(canonical)).sort(),
+      });
     }
   }
   return [...claims.values()].map((c) => {
@@ -266,6 +264,7 @@ function assess(claim, policy, decision) {
     decision,
     selected,
     groups,
+    representatives: votes.map((r) => r.id),
     components,
     score,
     withheld,
@@ -297,7 +296,10 @@ async function load(db, caseId) {
     );
   const p = page.projects[0];
   if (!p) throw new Failure(404, "No active reports for this project.");
-  const ratings = await rows(db, "newsChecks", p.reports.map(assessmentId));
+  return prepare(p, await rows(db, "newsChecks", p.reports.map(assessmentId)));
+}
+function prepare(p, ratings) {
+  const caseId = p.id;
   const reports = lineages(
     p.reports.map((r) => {
       const rating = read(ratings.get(assessmentId(r)));
@@ -314,12 +316,15 @@ async function load(db, caseId) {
         duplicateOf: r.duplicateOf,
         stage: r.stage,
         stageQuote: r.stageQuote,
+        goals: r.goals,
         facts: r.facts,
         rating,
       };
     }),
   );
   return {
+    caseId,
+    country: p.country,
     title: p.title,
     reports,
     ratings,
@@ -327,13 +332,52 @@ async function load(db, caseId) {
   };
 }
 export async function evidenceView(db, caseId, actor) {
-  const { title, reports, ratings, claims } = await load(db, caseId);
+  const data = await load(db, caseId);
+  const { claims } = data;
   const checks = await rows(db, "newsChecks", [
     policyKey,
     ...claims.filter((c) => c.variants.length > 1).map((c) => c.id),
   ]);
+  return assemble(data, checks, actor);
+}
+export async function portfolioEvidence(db, ids, actor) {
+  const page = await projectView(
+    db,
+    new URLSearchParams(),
+    null,
+    null,
+    true,
+    ids,
+  );
+  if (page.next)
+    throw new Failure(
+      422,
+      "More than 1,000 indexed reports in this selection. Narrow the country filter.",
+    );
+  const projects = page.projects;
+  const ratings = await rows(
+    db,
+    "newsChecks",
+    projects.flatMap((p) => p.reports.map(assessmentId)),
+  );
+  const data = projects.map((p) => prepare(p, ratings));
+  const checks = await rows(db, "newsChecks", [
+    policyKey,
+    ...data.flatMap((p) =>
+      p.claims.filter((c) => c.variants.length > 1).map((c) => c.id),
+    ),
+  ]);
+  return data.map((p) => assemble(p, checks, actor));
+}
+function assemble(
+  { caseId, country, title, reports, ratings, claims },
+  checks,
+  actor,
+) {
   const policy = read(checks.get(policyKey)) || { ...defaults, version: 0 };
   return {
+    caseId,
+    country,
     title,
     policy,
     reports,
@@ -348,14 +392,14 @@ export async function evidenceView(db, caseId, actor) {
     })),
   };
 }
-function reference(url) {
+export function reference(url) {
   const href = cleanUrl(url);
   check(href);
   const u = new URL(href);
   u.searchParams.sort();
   return u.href;
 }
-async function store(t, actor, x, id, kind, data, now) {
+export async function store(t, actor, x, id, kind, data, now) {
   const previous = await t.get("newsChecks", id);
   check((previous?.version ?? 0) === x.version);
   const version = x.version + 1;

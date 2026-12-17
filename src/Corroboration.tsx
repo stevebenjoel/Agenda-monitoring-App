@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
+import { Indicators, type Indicator } from "./Development";
 import { api, type Run } from "./Portal";
 type RecordInfo = { version: number; note: string; recorded: string };
 type Rating = RecordInfo & {
@@ -54,6 +55,7 @@ type Policy = RecordInfo & {
   minimum: number;
 };
 type Data = {
+  indicators: Indicator[];
   title: string;
   reports: Source[];
   policy: Policy;
@@ -547,6 +549,7 @@ export function Corroboration({
           {data.reports.map((r, i) => (
             <Appraisal key={r.id} index={i} r={r} save={save} review={review} />
           ))}
+          <Indicators items={data.indicators} review={review} save={save} />
           <h3>Claim comparisons</h3>
           <label>
             <input

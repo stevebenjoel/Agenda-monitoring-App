@@ -123,6 +123,17 @@
 .director .library input {
   max-width: 100%;
 }
+.director .targetScore {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.director .targetScore progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: #18634b;
+}
 .director .evidenceDesk fieldset {
   min-width: 0;
   margin: 12px 0;
