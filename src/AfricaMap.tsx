@@ -36,6 +36,7 @@ export function AfricaMap({
   points = false,
   focused = true,
   projects,
+  measure,
 }: {
   selected: Country;
   choose: (code: string) => void;
@@ -45,9 +46,25 @@ export function AfricaMap({
   points?: boolean;
   focused?: boolean;
   projects: string[];
+  measure?: {
+    scale: (v: number | null) => number | null;
+    labels: string[];
+    format: (v: number | null) => string;
+  };
 }) {
-  const display = (n: number | null) =>
-    points ? (n === null ? "Unranked" : n + "/100") : fmt(n);
+  const display =
+    measure?.format ??
+    ((n: number | null) =>
+      points ? (n === null ? "Unranked" : n + "/100") : fmt(n));
+  const scaled = (n: number | null) => (measure ? measure.scale(n) : n);
+  const labels = measure?.labels ?? [
+    points ? "<20" : "<20%",
+    "20–<40",
+    "40–<60",
+    "60–<80",
+    "80–100",
+    "No data",
+  ];
   const [zoom, scale] = useState(1),
     [hover, point] = useState<Country>();
   const [pan, shift] = useState([0, 0]);
@@ -135,7 +152,7 @@ export function AfricaMap({
               aria-pressed={focused && selected === c}
               d={c.path}
               fillRule="evenodd"
-              fill={on ? paint(v) : "#e5ebe9"}
+              fill={on ? paint(scaled(v)) : "#e5ebe9"}
               stroke={highlight ? "#efae2f" : "#fff"}
               strokeWidth={(highlight ? 3.6 : 1.3) / Math.sqrt(zoom)}
               onClick={() => on && pick(c)}
@@ -162,7 +179,7 @@ export function AfricaMap({
               fontSize={11 / Math.sqrt(zoom)}
               fontWeight="600"
               pointerEvents="none"
-              fill={(read(c.code) ?? 0) >= 60 ? "#fff" : "#153d33"}
+              fill={(scaled(read(c.code)) ?? 0) >= 60 ? "#fff" : "#153d33"}
             >
               {c.code}
             </text>
@@ -187,7 +204,11 @@ export function AfricaMap({
               r={projects.includes(c.code) ? 12 : 6}
               stroke={focused && selected === c ? "#e9a52f" : "white"}
               strokeWidth="2.5"
-              fill={projects.includes(c.code) ? "#183c32" : paint(read(c.code))}
+              fill={
+                projects.includes(c.code)
+                  ? "#183c32"
+                  : paint(scaled(read(c.code)))
+              }
             />
             {projects.includes(c.code) ? (
               <text textAnchor="middle" y="4" fontSize="12" fill="white">
@@ -219,21 +240,15 @@ export function AfricaMap({
         </div>
       )}
       <div className="legend">
-        {[...ramp, "#d9dedd"].map((color, i) => (
-          <span key={color}>
-            <i style={{ background: color }} />
-            {
-              [
-                points ? "<20" : "<20%",
-                "20–<40",
-                "40–<60",
-                "60–<80",
-                "80–100",
-                "No data",
-              ][i]
-            }
-          </span>
-        ))}
+        {[...ramp, "#d9dedd"].map(
+          (color, i) =>
+            labels[i] && (
+              <span key={color}>
+                <i style={{ background: color }} />
+                {labels[i]}
+              </span>
+            ),
+        )}
       </div>
     </section>
   );

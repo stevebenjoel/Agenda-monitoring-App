@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 38 national indicator atlas](docs/INDICATORS.md#phase-38-maps-country-dashboards-and-rankings) connects the full registry to country trends, rankings and benchmark gaps.
+
 [Phase 37 development indicators](docs/INDICATORS.md) covers the searchable registry, annual series, source mappings and worker updates.
 
 [Phase 36 press room and distribution](docs/PRESS_DISTRIBUTION.md) covers multilingual releases, social publishing and the signed media feed.

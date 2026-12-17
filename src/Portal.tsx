@@ -29,15 +29,24 @@ import {
   years,
   nameOf,
   fmt,
-  value,
   summarize,
 } from "./atlasData";
+import { useResource, type Catalog } from "./registryClient";
+import {
+  analyze,
+  describe,
+  display,
+  preferredYear,
+  scaleFor,
+  type Series,
+} from "./indicatorAnalysis";
 import directory from "./portfolio.json";
 import framework from "./publicFramework.json";
 import { FrameworkView } from "./Framework";
 import "./style.css";
 import "./portal.css";
 const Registry = lazy(() => import("./Registry"));
+const IndicatorAtlas = lazy(() => import("./IndicatorAtlas"));
 const Atlas = lazy(() => import("./Atlas"));
 const Workspace = lazy(() => import("./main"));
 const Dashboard = lazy(() => import("./Dashboard"));
@@ -244,6 +253,37 @@ const swatches = ["#305b52", "#3f8171", "#65ab8f", "#9ed3ad", "#f1cc7e"];
 function Home({ hosted }: { hosted: boolean }) {
   const [selected, choose] = useState("NGA");
   const c = countries.find((c) => c.code === selected)!;
+  const catalog = useResource<Catalog>("/api/registry");
+  const [series, setSeries] = useState("EG.ELC.ACCS.ZS");
+  const metric = catalog?.series.find((m) => m.code === series);
+  const data = useResource<Series>("/api/registry/" + series);
+  const mapYear = preferredYear(
+    data?.values ?? {},
+    new Date().getUTCFullYear(),
+  );
+  const base = Math.max(2000, mapYear - 5);
+  const style = describe(metric ?? metrics[0], data?.unit ?? "");
+  const model = analyze(
+    countries,
+    data?.values ?? {},
+    mapYear,
+    base,
+    style.direction,
+    style.relative,
+  );
+  const levels = new Map(model.rows.map((r) => [r.member.code, r.level]));
+  const range = scaleFor(
+    model.ranked.map((r) => r.level!),
+    style.suffix,
+  );
+  const countryHref = (id: string) =>
+    "/countries/" + id + "?series=" + series + "&year=" + mapYear;
+  const read = (id: string) =>
+    data
+      ? display(levels.get(id) ?? null, style.suffix)
+      : data === null
+        ? "Unavailable"
+        : "Loading…";
   return (
     <>
       <div className="land">
@@ -257,30 +297,51 @@ function Home({ hosted }: { hosted: boolean }) {
             Union members and see how they connect to Agenda 2063.
           </p>
           <div className="buttons">
-            <a className="gold" href="/countries">
+            <a
+              className="gold"
+              href={"/countries?series=" + series + "&country=" + selected}
+            >
               Explore the atlas <ArrowRight size={18} />
             </a>
             <a href="/ask">
               Ask Agenda 2063 AI <ArrowUpRight size={16} />
             </a>
           </div>
+          {catalog && (
+            <label className="coverChoice">
+              Map indicator
+              <select
+                value={series}
+                onChange={(e) => setSeries(e.target.value)}
+              >
+                {catalog.series.map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.name} · {m.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <div className="covermap">
           <svg
             viewBox="0 0 770 624"
-            aria-label="Electricity access by country. Use the country selector below for keyboard navigation."
+            aria-label={
+              (metric?.name ?? series) +
+              " by country. Use the country selector below for keyboard navigation."
+            }
           >
             {countries.map((k) => {
-              const v = value(k.code, 0, year);
+              const v = range.scale(levels.get(k.code) ?? null);
               return (
                 <a
                   key={k.code}
                   tabIndex={-1}
-                  href={"/countries/" + k.code}
+                  href={countryHref(k.code)}
                   onMouseEnter={() => choose(k.code)}
                 >
                   <title>
-                    {k.name} · {fmt(v)}
+                    {k.name} · {read(k.code)}
                   </title>
                   <path
                     d={k.path}
@@ -313,13 +374,15 @@ function Home({ hosted }: { hosted: boolean }) {
             />
           </svg>
           <div className="mapkey">
-            <b>Electricity access · {year}</b>
+            <b>
+              {style.relative ? "Change since " + base : series} · {mapYear}
+            </b>
             <div>
               {swatches.map((color) => (
                 <span key={color} style={{ background: color }} />
               ))}
             </div>
-            <small>0% – 100% · Grey means no data</small>
+            <small>Low to high · Grey means no data</small>
           </div>
           <div className="pin">
             <select
@@ -333,8 +396,8 @@ function Home({ hosted }: { hosted: boolean }) {
                 </option>
               ))}
             </select>
-            <a href={"/countries/" + selected}>
-              {fmt(value(selected, 0, year))}
+            <a href={countryHref(selected)}>
+              {read(selected)}
               <ArrowUpRight size={17} />
             </a>
           </div>
@@ -351,6 +414,9 @@ function Home({ hosted }: { hosted: boolean }) {
         <div className="buttons">
           <a href="/intelligence">
             Continental dashboard <ArrowRight size={16} />
+          </a>
+          <a href="/rankings">
+            Country rankings <ArrowRight size={16} />
           </a>
           <a href="/compare">
             Compare countries <ArrowRight size={16} />
@@ -1242,6 +1308,22 @@ const nav = [
   ["/awards", "Awards"],
   ["/ask", "Ask AI"],
 ];
+function AtlasArchive({
+  initial,
+  metric,
+}: {
+  initial?: string;
+  metric: number;
+}) {
+  const [open, set] = useState(false);
+  return open ? (
+    <Atlas initial={initial} initialMetric={metric} />
+  ) : (
+    <button className="plain" onClick={() => set(true)}>
+      Load comparison archive
+    </button>
+  );
+}
 function Portal() {
   const [site, set] = useState<Site>({
       records: [],
@@ -1272,10 +1354,15 @@ function Portal() {
   );
   const metric = metrics.findIndex((m) => m.code === slug),
     country = countries.find((c) => c.code === slug?.toUpperCase());
+  const atlasParams = new URLSearchParams(location.search);
+  const countryParam = countries.find(
+    (c) => c.code === atlasParams.get("country"),
+  )?.code;
   const isAtlas = [
     "countries",
     "compare",
     "indicators",
+    "rankings",
     "opportunities",
   ].includes(section);
   const title =
@@ -1323,8 +1410,11 @@ function Portal() {
                                 ? "Agenda 2063 framework"
                                 : isAtlas
                                   ? (country?.name ??
-                                    metrics[metric]?.name ??
-                                    "Africa atlas")
+                                    (section === "rankings"
+                                      ? "Continental rankings"
+                                      : section === "opportunities"
+                                        ? "Development gaps"
+                                        : "Africa atlas"))
                                   : topics[section]?.[0];
   useEffect(() => {
     api("site")
@@ -1571,7 +1661,12 @@ function Portal() {
   else if (["ask", "intelligence"].includes(section))
     content = (
       <>
-        {section === "intelligence" && <Dispatches />}
+        {section === "intelligence" && (
+          <>
+            <Dispatches />
+            <IndicatorAtlas initial={countryParam} />
+          </>
+        )}
         <PublicIntel
           ask={section === "ask"}
           records={site.records?.filter((r) => !r.bulletinOnly) ?? []}
@@ -1605,18 +1700,41 @@ function Portal() {
   else if (isAtlas)
     content =
       (section === "countries" && slug && !country) ||
-      (section === "indicators" && metric < 0) ? (
+      (section === "indicators" && !/^[A-Z0-9._]{1,32}$/.test(slug ?? "")) ? (
         <p>Unknown atlas record.</p>
       ) : (
         <>
           {country && <Dispatches profile={country.code} />}
-          <Atlas
-            initial={country?.code}
-            initialMetric={Math.max(metric, 0)}
-            initialTab={
-              section === "compare" ? 2 : section === "opportunities" ? 3 : 0
-            }
-          />
+          {section === "compare" ? (
+            <Atlas initialTab={2} />
+          ) : (
+            <>
+              <IndicatorAtlas
+                initial={country?.code ?? countryParam}
+                series={
+                  section === "indicators"
+                    ? slug
+                    : (atlasParams.get("series") ?? undefined)
+                }
+                initialTab={
+                  section === "opportunities"
+                    ? 2
+                    : section === "rankings"
+                      ? 1
+                      : 0
+                }
+              />
+              <details>
+                <summary>
+                  Access indicators · 2015–2024 comparison archive
+                </summary>
+                <AtlasArchive
+                  initial={country?.code}
+                  metric={Math.max(metric, 0)}
+                />
+              </details>
+            </>
+          )}
         </>
       );
   else if (section === "framework")

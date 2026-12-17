@@ -59,7 +59,8 @@ try {
     ["countries", ".continent"],
     ["countries/NGA", ".trend"],
     ["compare", ".atlas"],
-    ["opportunities", ".atlas"],
+    ["opportunities", ".statTable"],
+    ["rankings?series=SH.DYN.MORT&year=2020", ".statTable"],
     ["framework", "main h1"],
     ["institutions", "input[type=search]"],
     ["institutions/riverlight-networks", "text=Evidence timeline"],
@@ -75,6 +76,37 @@ try {
     await page.locator("main h1").first().waitFor();
     assert.equal(await page.locator("main").count(), 1);
     await audit.check(page, route);
+    if (route.startsWith("rankings")) {
+      const atlas = page.locator(".statAtlas");
+      assert.equal(
+        await atlas.getByLabel("Ranking order").inputValue(),
+        "lower",
+      );
+      assert.equal(await atlas.locator("tbody tr").count(), 55);
+      await atlas.getByText("Development gaps", { exact: true }).click();
+      await atlas.getByLabel("Gap benchmark").selectOption("custom");
+      await atlas.getByLabel("Scenario target").fill("0");
+      await atlas.locator("tbody button").first().click();
+      await atlas.locator(".continent").waitFor();
+      await atlas
+        .getByLabel("Indicator", { exact: true })
+        .selectOption("NY.GDP.MKTP.CN");
+      await atlas.getByText(/National currencies differ/).waitFor();
+      await atlas
+        .getByLabel("Indicator", { exact: true })
+        .selectOption("VC_DTH_TOTR");
+      await atlas.getByLabel("Choose country").selectOption("ESH");
+      await atlas.getByText("Unranked", { exact: true }).waitFor();
+      await atlas
+        .getByLabel("Indicator", { exact: true })
+        .selectOption("SP.POP.TOTL");
+      await atlas.getByLabel("Choose country").selectOption("NGA");
+      await atlas.locator(".trend").waitFor();
+      await atlas.getByText("Continental rankings", { exact: true }).click();
+      const download = page.waitForEvent("download");
+      await atlas.getByText("Download CSV").click();
+      assert.match((await download).suggestedFilename(), /SP.POP.TOTL/);
+    }
     if (route === "countries") {
       const nigeria = page.locator('[data-country="NGA"]').first();
       await nigeria.focus();
@@ -83,7 +115,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  audit.finish(15);
+  audit.finish(16);
 } finally {
   await browser?.close();
   http.close();

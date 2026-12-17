@@ -216,6 +216,8 @@ try {
   let attachment, contribution;
   await page.route("**/api/**", async (route) => {
     const req = route.request();
+    if (new URL(req.url()).pathname.startsWith("/api/registry"))
+      return route.continue();
     let json = {};
     const actor = {
       account: site.me?.id,

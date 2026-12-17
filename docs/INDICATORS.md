@@ -8,6 +8,27 @@ The initial catalogue has 819 [World Bank World Development Indicators](https://
 
 Each code has one editorial primary goal in the [Agenda 2063 framework](https://au.int/en/agenda2063/goals). These mappings are for discovery. For example, migration provides context for integration and cannot confirm political unity. Labels preserve the publisher's units and qualifiers. A local-currency value cannot be compared directly across currencies. The original percentage atlas and assessment scores keep their own methodologies. The registry does not convert raw measurements into ratings.
 
+## Phase 38 maps, country dashboards and rankings
+
+The homepage map and the Africa atlas share the registry API. The atlas also appears on the intelligence page and in country profiles. In the research workspace, choose **All indicators** in the atlas or **Explore national indicators and rankings** in the project overview. The older access comparison remains available under `/compare`.
+
+| View | Example |
+| --- | --- |
+| Interactive map | `/indicators/SH.DYN.MORT?year=2020` |
+| Country dashboard | `/countries/KEN?series=AG.YLD.CREL.KG&year=2022` |
+| Continental rankings | `/rankings?series=NY.GDP.PCAP.CD&year=2023` |
+| Development gaps | `/opportunities?series=IT.NET.USER.ZS&year=2022` |
+
+Choose a member on the map or in a results table to inspect its observation, change from the baseline, rank, benchmark gap and annual history. The trend leaves breaks for missing years. The map uses five equal-width intervals across the continental range. Darker shades indicate larger numbers. A constant series uses a single shade. Missing observations remain grey and unranked.
+
+All comparisons use a common year. The suggested year is the latest with at least half of peak annual member coverage for that indicator. An explicit year takes precedence. Country ties share a rank and skip the following position. A region filter narrows the visible rows while preserving continental ranks, color scales and the unweighted continental median.
+
+For indicators in local currency, the dashboard preserves the original national amounts. Maps, ranks and gaps use percentage change from a positive base-year value to avoid comparing different currencies directly. The default baseline is five years earlier where possible. Currency reforms, inflation and differing definitions may still limit interpretation. The remaining indicators use published levels. Rates, counts, indices and totals must be interpreted in the units of the series.
+
+The order control pairs highest-first with a minimum target and lowest-first with a maximum target. Selected adverse measures such as mortality, homicide and unemployment default to lowest-first. Other series default to highest-first. Review the direction for the intended analysis. The default benchmark is the continental median. A custom scenario can use a negative, zero or positive numeric target. Gaps are the amount below a minimum or above a maximum, floored at zero. Percentage differences are in percentage points. CSV exports include the selected inputs, observed values, ranks and gaps.
+
+These numerical rankings are separate from project delivery, awards and official AU targets. No new environment variables or migration are needed beyond Phase 37. The bundled snapshot supports exploration without a hosted connection.
+
 ## Coolify activation
 
 1. Back up the project with its matching build. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) to plan, apply and check schema v21 in a migration environment. Deploy the same version to the gateway, worker and backup process. No new provider keys are required.

@@ -1,3 +1,4 @@
+import IndicatorAtlas from "./IndicatorAtlas";
 import { AfricaMap } from "./AfricaMap";
 import { useState } from "react";
 import {
@@ -166,6 +167,7 @@ export default function Atlas({
     [overlay, setOverlay] = useState(false),
     [stage, status] = useState(""),
     [topic, sector] = useState("");
+  const [full, setFull] = useState(false);
   const selected = countries.find((c) => c.code === code)!;
   const source = metrics[metric];
   const visible = countries.filter((c) => !region || c.region === region);
@@ -371,8 +373,25 @@ export default function Atlas({
       </details>
     );
   }
+  if (full)
+    return (
+      <>
+        <button className="plain" onClick={() => setFull(false)}>
+          Return to access comparison
+        </button>
+        <IndicatorAtlas
+          initial={code}
+          series={source.code}
+          initialTab={tab === 3 ? 2 : 0}
+        />
+      </>
+    );
   return (
     <div className="atlas">
+      <button className="plain" onClick={() => setFull(true)}>
+        All indicators · maps, rankings and gaps
+      </button>
+      {" · "}
       <a href={"/indicators?country=" + code}>
         Explore all indicators for {selected.name} ↗
       </a>

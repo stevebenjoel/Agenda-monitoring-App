@@ -1,55 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { countries } from "./atlasData";
 import "./registry.css";
 
-type Metric = {
-  code: string;
-  name: string;
-  provider: string;
-  goal: number;
-  context: boolean;
-  sample: boolean;
-};
-type Topic = { id: number; title: string };
-type Catalog = {
-  themes: Topic[];
-  goals: (Topic & { aspiration: number })[];
-  series: Metric[];
-  start: number;
-};
-type Series = {
-  code: string;
-  values: Record<string, Record<string, number>>;
-  updated?: string;
-  unit: string;
-  origin: string;
-  state: string;
-};
-const providers: Record<string, string> = {
-  WDI: "World Bank WDI",
-  UN: "United Nations SDG",
-};
+import { useResource, providers, type Catalog } from "./registryClient";
+import type { Series } from "./indicatorAnalysis";
 const params = new URLSearchParams(location.search);
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 8 });
-function useResource<T>(url: string) {
-  const [resource, set] = useState<{ url: string; data?: T }>();
-  useEffect(() => {
-    if (!url) return;
-    const abort = new AbortController();
-    fetch(url, { signal: abort.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
-      .then((data) => set({ url, data }))
-      .catch(() => {
-        if (!abort.signal.aborted) set({ url });
-      });
-    return () => abort.abort();
-  }, [url]);
-  return resource?.url === url ? (resource.data ?? null) : undefined;
-}
-
 export default function Registry() {
   const catalog = useResource<Catalog>("/api/registry");
   const [query, search] = useState(""),
@@ -106,12 +62,12 @@ export default function Registry() {
         ? [year]
         : member
           ? years
-          : [years.find((y) => values[y] != null) ?? ""];
+          : [years.find((y) => values[Number(y)] != null) ?? ""];
       return dates.map((date) => ({
         country: c.name,
         iso: c.code,
         date,
-        value: values[date],
+        value: values[Number(date)],
       }));
     });
   const count = rows.filter((r) => r.value != null).length;
@@ -243,6 +199,46 @@ export default function Registry() {
             Aspiration {g?.aspiration} · Goal {metric.goal} · {g?.title}
           </p>
           <h2>{metric.name}</h2>
+          <p>
+            <a
+              href={
+                "/indicators/" +
+                metric.code +
+                "?country=" +
+                member +
+                "&year=" +
+                year
+              }
+            >
+              Map and country dashboard
+            </a>{" "}
+            ·{" "}
+            <a
+              href={
+                "/rankings?series=" +
+                metric.code +
+                "&country=" +
+                member +
+                "&year=" +
+                year
+              }
+            >
+              Continental rankings
+            </a>{" "}
+            ·{" "}
+            <a
+              href={
+                "/opportunities?series=" +
+                metric.code +
+                "&country=" +
+                member +
+                "&year=" +
+                year
+              }
+            >
+              Development gaps
+            </a>
+          </p>
           <a
             href={
               metric.provider === "UN"

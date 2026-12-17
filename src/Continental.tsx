@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./Portal";
 import { countries, regions, nameOf } from "./atlasData";
 import framework from "./publicFramework.json" with { type: "json" };
+import IndicatorAtlas from "./IndicatorAtlas";
 import { AfricaMap } from "./AfricaMap";
 import { analyze, summary, periods, type Snapshot } from "./continentalData";
 import "./continental.css";
@@ -115,6 +116,7 @@ function Overview({
   goal: number;
   chooseGoal: (id: number) => void;
 }) {
+  const [statistics, setStatistics] = useState(false);
   const [code, select] = useState(""),
     [mode, setMode] = useState("Goals");
   const visible = countries.filter((c) => !region || c.region === region);
@@ -127,86 +129,101 @@ function Overview({
   const series = mode === "Goals" ? model.goals : model.aspirations;
   return (
     <>
-      <div className="liveFigures">
-        <div>
-          <span>Target attainment</span>
-          <strong>{points(model.scope.score)}</strong>
-        </div>
-        <div>
-          <span>Ranked states</span>
-          <strong>
-            {model.countries.length} / {visible.length}
-          </strong>
-        </div>
-        <div>
-          <span>Projects</span>
-          <strong>{model.scope.projects}</strong>
-        </div>
-        <div>
-          <span>Indicators</span>
-          <strong>{model.scope.indicators}</strong>
-        </div>
-      </div>
-      {!model.countries.length && (
-        <p role="status">
-          No verified project scores for this selection. Missing evidence stays
-          unranked.
-        </p>
-      )}
-      <div className="geoGrid">
-        <div className="atlas">
-          <AfricaMap
-            focused={!!code}
-            selected={selected}
-            choose={select}
-            visible={visible}
-            period={period}
-            points
-            read={(key) => lookup.get(key)?.score ?? null}
-            projects={[]}
-          />
-        </div>
-        <section className="countryRanks">
-          <h3>Country rankings</h3>
-          <p>Score · project count</p>
-          <div className="rankList">
-            {model.countries.map((r) => (
-              <button
-                key={r.id}
-                aria-pressed={r.id === code}
-                onClick={() => select(r.id)}
-              >
-                <b>#{r.rank}</b>
-                <span>{nameOf(r.id)}</span>
-                <strong>
-                  {r.score} · {r.projects}
-                </strong>
-              </button>
-            ))}
+      <button
+        className="plain"
+        aria-pressed={statistics}
+        onClick={() => setStatistics(!statistics)}
+      >
+        {statistics
+          ? "Return to project scores"
+          : "Explore national indicators and rankings"}
+      </button>
+      {statistics ? (
+        <IndicatorAtlas initial={selected.code} />
+      ) : (
+        <>
+          <div className="liveFigures">
+            <div>
+              <span>Target attainment</span>
+              <strong>{points(model.scope.score)}</strong>
+            </div>
+            <div>
+              <span>Ranked states</span>
+              <strong>
+                {model.countries.length} / {visible.length}
+              </strong>
+            </div>
+            <div>
+              <span>Projects</span>
+              <strong>{model.scope.projects}</strong>
+            </div>
+            <div>
+              <span>Indicators</span>
+              <strong>{model.scope.indicators}</strong>
+            </div>
           </div>
-          <details>
-            <summary>
-              Unranked ({visible.length - model.countries.length})
-            </summary>
-            {visible
-              .filter((c) => !lookup.has(c.code))
-              .map((c) => (
-                <button
-                  className="plain"
-                  key={c.code}
-                  onClick={() => select(c.code)}
-                >
-                  {c.name}
-                </button>
-              ))}
-          </details>
-        </section>
-      </div>
-      <p className="liveNote">
-        Scores measure delivery against project targets. Each project has equal
-        weight. Ties share rank. Coverage varies, so these rankings cannot
-        establish national development levels.
-      </p>
+          {!model.countries.length && (
+            <p role="status">
+              No verified project scores for this selection. Missing evidence
+              stays unranked.
+            </p>
+          )}
+          <div className="geoGrid">
+            <div className="atlas">
+              <AfricaMap
+                focused={!!code}
+                selected={selected}
+                choose={select}
+                visible={visible}
+                period={period}
+                points
+                read={(key) => lookup.get(key)?.score ?? null}
+                projects={[]}
+              />
+            </div>
+            <section className="countryRanks">
+              <h3>Country rankings</h3>
+              <p>Score · project count</p>
+              <div className="rankList">
+                {model.countries.map((r) => (
+                  <button
+                    key={r.id}
+                    aria-pressed={r.id === code}
+                    onClick={() => select(r.id)}
+                  >
+                    <b>#{r.rank}</b>
+                    <span>{nameOf(r.id)}</span>
+                    <strong>
+                      {r.score} · {r.projects}
+                    </strong>
+                  </button>
+                ))}
+              </div>
+              <details>
+                <summary>
+                  Unranked ({visible.length - model.countries.length})
+                </summary>
+                {visible
+                  .filter((c) => !lookup.has(c.code))
+                  .map((c) => (
+                    <button
+                      className="plain"
+                      key={c.code}
+                      onClick={() => select(c.code)}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+              </details>
+            </section>
+          </div>
+          <p className="liveNote">
+            Scores measure delivery against project targets. Each project has
+            equal weight. Ties share rank. Coverage varies, so these rankings
+            cannot establish national development levels.
+          </p>
+        </>
+      )}
       <div className="drill">
         <label>
           Explore a member state
