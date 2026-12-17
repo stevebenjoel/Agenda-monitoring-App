@@ -1,9 +1,59 @@
-// v9 is additive. Positive integers specify bounded strings.
+// v10 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  plans: [
+    {
+      amount: num,
+      currency: 3,
+      interval: 8,
+      download: flag,
+      enabled: flag,
+      version: num,
+    },
+    [],
+  ],
+  memberships: [
+    {
+      account: id,
+      lockKey: 80,
+      plan: 24,
+      revision: num,
+      amount: num,
+      currency: 3,
+      interval: 8,
+      download: flag,
+      state: 24,
+      created: 24,
+      until: 24,
+      renew: flag,
+      session: 255,
+      customer: 255,
+      subscription: 255,
+      invoice: 255,
+      version: num,
+    },
+    ["!lockKey", "account", "subscription", "state"],
+  ],
+  invoices: [
+    {
+      account: id,
+      member: id,
+      reference: 255,
+      charge: 255,
+      plan: 24,
+      issued: 24,
+      currency: 3,
+      amount: num,
+      paid: num,
+      refunded: num,
+      disputed: flag,
+      state: 24,
+    },
+    ["account", "charge", "issued", "member"],
+  ],
   publications: [
     {
       actor: id,

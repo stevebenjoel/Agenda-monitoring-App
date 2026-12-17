@@ -20,7 +20,7 @@ Open **/library** for search, geography and topic filters, individual report lin
 
 ## Staging after domain setup
 
-Follow the [gateway runbook](APPWRITE_COOLIFY.md) for backups and schema v9. The new publications table records immutable snapshot data, versioned decisions and file references. The separate private **intelligence-exports** bucket accepts PDF and PPTX files up to 5,000,000 bytes. The existing APPWRITE_BUCKET_ID must remain a distinct text evidence bucket. Both policies are checked at readiness. Keep bucket and file permissions empty.
+Follow the [gateway runbook](APPWRITE_COOLIFY.md) for backups and schema v10. The new publications table records immutable snapshot data, versioned decisions and file references. The separate private **intelligence-exports** bucket accepts PDF and PPTX files up to 5,000,000 bytes. The existing APPWRITE_BUCKET_ID must remain a distinct text evidence bucket. Both policies are checked at readiness. Keep bucket and file permissions empty.
 
 Use the same image for the gateway and [worker](HOSTED_RESEARCH.md). Grant worker bucket inspection and file creation and removal capabilities for publication rendering and partial upload cleanup. The gateway needs bucket inspection and file reads for publication review and download. Verify actual key scopes in isolated staging. Never expose server keys in browser configuration.
 

@@ -35,6 +35,17 @@ export function config(env, provision = false, worker = false) {
   const key = get(keyName);
   ensure(key.length >= 32 && !/\s/.test(key), keyName);
   const awardKey = worker || provision ? "" : get("AWARDS_SIGNING_KEY");
+  const stripeKey = get("STRIPE_TEST_SECRET_KEY"),
+    signing = get("STRIPE_TEST_WEBHOOK_SECRET");
+  if (stripeKey || signing)
+    ensure(
+      !worker &&
+        !provision &&
+        /^sk_test_[A-Za-z0-9]{16,}$/.test(stripeKey) &&
+        /^whsec_[A-Za-z0-9]{16,}$/.test(signing) &&
+        key !== stripeKey,
+      "test billing configuration",
+    );
   if (awardKey)
     ensure(
       /^[a-f0-9]{64}$/i.test(awardKey) && awardKey !== key,
@@ -48,6 +59,7 @@ export function config(env, provision = false, worker = false) {
   ])
     ensure(validId(get(k)), k);
   return {
+    ...(stripeKey ? { billing: { stripeKey, signing } } : {}),
     ...(awardKey ? { awardKey } : {}),
     key,
     project: get("APPWRITE_PROJECT_ID"),

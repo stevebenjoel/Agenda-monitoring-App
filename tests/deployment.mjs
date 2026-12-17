@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { payments, setupPlan, buy } from "./billing-fixture.mjs";
+const finance = await payments();
+await finance.api.action(finance.admin, setupPlan);
 import { once } from "node:events";
 import { server } from "../backend/server.mjs";
 import { fixture, ticks } from "./hosted-fixture.mjs";
@@ -120,7 +123,19 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().includes("/api/awards"))
+    if (req.url().endsWith("/api/admin/billing"))
+      json = await finance.api.view(actor, true);
+    else if (req.url().endsWith("/api/billing"))
+      json =
+        req.method() === "GET"
+          ? await finance.api.view(actor)
+          : await finance.api.action(
+              { ...actor, user: site.me },
+              req.postDataJSON(),
+            );
+    else if (req.url().endsWith("/api/premium"))
+      json = await finance.api.premium(actor, false);
+    else if (req.url().includes("/api/awards"))
       json = await awardView(
         award.f.db,
         actor,
@@ -239,6 +254,28 @@ try {
   await page.getByLabel("Email code").fill("123456");
   await page.getByText("Confirm code").click();
   await page.getByText("Two-step sign-in enabled").waitFor();
+  await page.getByRole("link", { name: "Plans & billing" }).click();
+  await page.getByText("Start test checkout").waitFor();
+  await page.screenshot({ path: ".local/plans.png", fullPage: true });
+  await finance.api.action(finance.member, buy);
+  finance.session.status = "complete";
+  await page.getByText("Refresh billing").click();
+  await page.getByText("Verify payment status").click();
+  await page.getByText("Regional benchmarks", { exact: true }).waitFor();
+  await page
+    .getByLabel("Region", { exact: false })
+    .first()
+    .selectOption("West Africa");
+  await page.getByText("Nigeria", { exact: true }).waitFor();
+  await page.screenshot({ path: ".local/benchmarks.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(base + "/account");
   await notices.db.add("profiles", "member", {
     locale: "English",
     disabled: false,
@@ -326,6 +363,18 @@ try {
     .waitFor();
   site.me.id = "admin";
   await page.goto(base + "/admin");
+  await click("Revenue");
+  await page.getByText("Subscription revenue").waitFor();
+  const planForm = page.locator(".billing form").last();
+  await planForm.getByLabel("Recurring price").fill("120");
+  await planForm.getByLabel("Currency").selectOption("USD");
+  await planForm.getByLabel("Billing interval").selectOption("year");
+  await planForm.getByLabel(/Include benchmark/).check();
+  await planForm.getByLabel(/Offer this plan/).check();
+  await planForm.getByLabel(/I approve/).check();
+  await click("Save Institution plan");
+  await page.getByText("Institution · Offered").waitFor();
+  await page.screenshot({ path: ".local/revenue.png", fullPage: true });
   await click("Monitoring");
   await page.getByText("System monitoring").waitFor();
   await page.screenshot({ path: ".local/monitoring.png", fullPage: true });

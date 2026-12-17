@@ -189,6 +189,7 @@ export async function operations(db) {
       action: [
         "Authentication denied",
         "Administration denied",
+        "Billing denied",
         "Dashboard denied",
         "Privileged action denied",
       ],

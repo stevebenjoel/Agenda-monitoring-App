@@ -41,7 +41,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
 |WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
 |WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
-|APP-01|Schema v9 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
+|APP-01|Schema v10 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs|tests/appwrite.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
@@ -68,6 +68,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |PUB-17|Independent review, recurring drafts, replacement and withdrawal|backend/publications.mjs, src/Publications.tsx|tests/publications.test.mjs, tests/appwrite.test.mjs, tests/deployment.mjs|
 |EXP-17|Automated PDF and editable PPTX generation, CSV and JSON exports|backend/editions.mjs, backend/render-publication.mjs|tests/publications.test.mjs, tests/deployment.mjs. Live file service validation pending|
 |LIB-17|Public report search, citations, annual tables and protected downloads|src/Publications.tsx, backend/server.mjs|tests/deployment.mjs, tests/appwrite.test.mjs|
+|BIL-18|Configurable test subscriptions, portal, signed payment verification and access expiry|backend/billing.mjs, config.mjs, server.mjs, service.mjs|tests/billing.test.mjs, tests/deployment.mjs — simulated provider, staging pending|
+|BIL-19|Premium intelligence, controlled CSV, invoice and revenue monitoring|src/Billing.tsx, backend/billing.mjs, docs/HOSTED_BILLING.md|tests/billing.test.mjs, tests/deployment.mjs|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -303,7 +305,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S15-L284|/admin/surveys, /admin/outreach — questionnaires, submissions, approved distribution.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L285|/admin/assessments, /admin/awards, /admin/voting, /admin/jury, /admin/appeals — methodology, eligible candidates, results, fraud and audit.|Planned|web / exercise listed journeys on mobile and desktop by role|
 |S15-L286|/admin/publications, /admin/integrations, /admin/users, /admin/roles, /admin/audit, /admin/settings — editorial approval, adapters, permissions a…|In progress|web / exercise listed journeys on mobile and desktop by role|
-|S15-L287|/admin/billing — budget controls, subscription plans, entitlement checks, optional provider integration and invoice status.|Planned|web / exercise listed journeys on mobile and desktop by role|
+|S15-L287|/admin/billing — budget controls, subscription plans, entitlement checks, optional provider integration and invoice status.|In progress (BIL-18, BIL-19)|web / exercise listed journeys on mobile and desktop by role|
 |S15-L289|Each screen must use real APIs, authorization, filters, pagination, export where appropriate and honest loading/empty/error states. Provide mobil…|In progress|web / exercise listed journeys on mobile and desktop by role|
 
 ## 16. Canonical data model and API contracts
@@ -378,7 +380,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L355|Country/map/chat permissions, citation-backed response, insufficient-evidence handling, multilingual including RTL, TTS play/pause/resume/stop/sp…|In progress|tests/deployment.mjs, tests/browser.mjs. Verify device voices and staging permissions before launch.|
 |S21-L356|Survey generation and approved invite workflow, expiring token, anonymous public report privacy, moderation, file scan.|Planned|tests / record fixture results against stated expectations|
 |S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|Planned|tests / record fixture results against stated expectations|
-|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|Planned|tests / record fixture results against stated expectations|
+|S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18)|tests / record fixture results against stated expectations|
 |S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|Planned|tests / record fixture results against stated expectations|
 |S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|Planned|tests / record fixture results against stated expectations|
 

@@ -26,11 +26,12 @@ Use separate Appwrite projects for staging and production. Target a release supp
 | `APPWRITE_BUCKET_ID` | Dedicated private bucket ID, shared with schema commands. |
 | `APPWRITE_API_KEY` | Runtime secret for session creation, user session revocation, row reads and writes, transactions, bucket policy inspection and file operations. |
 | `AWARDS_SIGNING_KEY` | Optional web runtime secret for hosted awards. Keep blank until staging. |
+| `STRIPE_TEST_SECRET_KEY`, `STRIPE_TEST_WEBHOOK_SECRET` | Optional [Stripe test billing](HOSTED_BILLING.md) pair for the web gateway only. Leave blank until staging. |
 | `APPWRITE_SCHEMA_KEY` | Temporary provisioning secret. Never add to the website runtime or build. |
 
 Grant only the capabilities used by each process. For the runtime, check the selected Appwrite version’s scopes for `sessions.write`, `users.write` for revoking user sessions, row reads and writes, transaction operations, `buckets.read` and file reads and writes. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v9
+## Schema v10
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
@@ -40,6 +41,7 @@ Run `pnpm schema:plan` from the checkout to print the complete manifest without 
 | institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
 | methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |
 | cycles, contributions, surveys, scorecards | [Hosted impact assessments](HOSTED_IMPACT.md), private evidence, gap questionnaires and recorded results |
+| plans, memberships, invoices | [Private test orders, terms and invoice history](HOSTED_BILLING.md) |
 | publications | [Public research library, versioned decisions and downloads](HOSTED_PUBLICATIONS.md) |
 | subscriptions, notifications | [Private inbox, evidence alerts, email and scheduled reports](HOSTED_NOTIFICATIONS.md) |
 | accessChanges, sessionLocks | [Account decisions, audit history and session revocation](HOSTED_ADMIN.md) |

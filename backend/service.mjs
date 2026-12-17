@@ -8,6 +8,7 @@ import { enqueue, command, monitor, options } from "./director.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import { publicRecords } from "./public.mjs";
+import { billing } from "./billing.mjs";
 import {
   library,
   publicationAction,
@@ -92,8 +93,10 @@ export function service(
   c,
   sdk = connect(c),
   db = repository(sdk.db, c.databaseId),
+  stripe,
 ) {
   const { bucketId } = c;
+  const payments = billing(db, c, stripe);
   async function identity(secret) {
     check(secret, 401, "Please sign in.");
     const auth = sdk.session(secret);
@@ -739,6 +742,16 @@ export function service(
   }
   return {
     site,
+    webhook: payments.webhook,
+    async billing(secret, section, x) {
+      return guarded(secret, "Billing", async () => {
+        const actor = await identity(secret);
+        if (x) return payments.action(actor, x);
+        if (section === "premium" || section === "premium.csv")
+          return payments.premium(actor, section === "premium.csv");
+        return payments.view(actor, section === "admin/billing");
+      });
+    },
     async library(secret, internal, id, format, after) {
       return library(
         db,

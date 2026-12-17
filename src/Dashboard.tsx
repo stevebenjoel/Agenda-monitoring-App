@@ -13,7 +13,9 @@ import Director, { type Monitor } from "./Director";
 import HostedImpact from "./HostedImpact";
 import { Health, Records, Roles, type Operations } from "./Administration";
 import Publications from "./Publications";
+import Billing from "./Billing";
 const routes: Record<string, string> = {
+  billing: "billing",
   publications: "publications",
   manage: "users",
   audit: "audit",
@@ -114,6 +116,7 @@ export default function Dashboard({
     audit: data.hosted ? "Security audit" : "Access log",
     roles: "Roles",
     monitor: "Monitoring",
+    billing: "Revenue",
     publications: "Publications",
     research: "Research",
     director: "Research Director",
@@ -142,7 +145,7 @@ export default function Dashboard({
         )}
         {[
           "Overview",
-          ...(data.operations ? ["monitor", "roles"] : []),
+          ...(data.operations ? ["monitor", "roles", "billing"] : []),
           ...(data.director ? ["director"] : []),
           ...(data.hosted &&
           me.permissions.some((p) => ["research", "review"].includes(p))
@@ -188,6 +191,9 @@ export default function Dashboard({
               <Health o={data.operations} d={data.director} />
             )}
             {page === "roles" && <Roles access={data.access} />}
+            {page === "billing" && (
+              <Billing me={me} admin revision={revision + refresh} />
+            )}
             {["manage", "audit"].includes(page) && (
               <Records
                 key={page}

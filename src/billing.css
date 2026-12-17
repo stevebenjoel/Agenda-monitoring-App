@@ -1,0 +1,52 @@
+.portal .billing .buttons {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.portal .billing .portalCard {
+  margin: 12px 0;
+}
+.portal .billing .portalCard strong {
+  font-size: 29px;
+}
+.portal .billing label {
+  display: block;
+  margin: 12px 0;
+}
+.portal .billing [role] {
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: #e2f3ed;
+}
+.portal .billing [role="alert"] {
+  background: #fff0d0;
+}
+.portal .billScroll {
+  overflow: auto;
+  max-height: 540px;
+}
+.portal .billScroll table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.portal .billScroll td,
+.portal .billScroll th {
+  padding: 12px;
+  border-bottom: 1px solid #d5ded7;
+  white-space: nowrap;
+}
+.portal .billScroll thead {
+  position: sticky;
+  top: 0;
+  background: #114e41;
+  color: white;
+}
+.portal .billing .columns {
+  align-items: stretch;
+}
+.portal .billing .cards,
+.portal .billing .columns {
+  margin-block: 0;
+}

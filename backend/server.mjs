@@ -139,6 +139,23 @@ export function server(
         );
       }
       if (!app) return respond(503, { error: "Account services are offline." });
+      if (req.method === "POST" && path === "/api/billing/webhook") {
+        limit("stripe-webhook", 180);
+        const signature = req.headers["stripe-signature"];
+        if (typeof signature !== "string")
+          throw new Failure(400, "Missing signature.");
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 524288) throw new Failure(413, "Webhook too large.");
+          chunks.push(chunk);
+        }
+        return respond(
+          200,
+          await app.webhook(Buffer.concat(chunks), signature),
+        );
+      }
       if (
         req.headers["sec-fetch-site"] === "cross-site" ||
         (!read && req.headers.origin !== c.origin)
@@ -158,6 +175,35 @@ export function server(
       if (secret && /[\x00-\x20\x7f]/.test(secret))
         throw new Failure(400, "Invalid session.");
       if (secret) limit("session" + secret, 120);
+      if (req.method === "POST" && path === "/api/billing") {
+        limit("billing" + (secret || "anonymous"), 12);
+        return respond(
+          200,
+          await app.billing(secret, "billing", await json(req)),
+        );
+      }
+      if (
+        req.method === "GET" &&
+        [
+          "/api/billing",
+          "/api/admin/billing",
+          "/api/premium",
+          "/api/premium.csv",
+        ].includes(path)
+      ) {
+        const result = await app.billing(secret, path.slice(5));
+        return respond(
+          200,
+          result,
+          path.endsWith(".csv")
+            ? {
+                "Content-Type": "text/csv; charset=utf-8",
+                "Content-Disposition":
+                  'attachment; filename="agenda-benchmarks.csv"',
+              }
+            : {},
+        );
+      }
       if (edition) {
         const [, section, id, format] = edition;
         const after = new URLSearchParams(req.url.split("?")[1]).get("after");

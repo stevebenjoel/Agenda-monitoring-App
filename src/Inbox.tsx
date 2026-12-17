@@ -235,7 +235,7 @@ function Message({ item, run }: { item: Item; run: Run }) {
             ),
           )}
           <div className="buttons">
-            {/^\/(account|admin(?:\/publications)?|library\/[a-f0-9]{36}|institutions|awards|participate|intelligence)(\?|$)/.test(
+            {/^\/(account(?:\/billing)?|admin(?:\/publications)?|library\/[a-f0-9]{36}|institutions|awards|participate|intelligence)(\?|$)/.test(
               item.link,
             ) && (
               <a href={item.link}>
