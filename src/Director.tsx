@@ -549,7 +549,11 @@ export default function Director(props: Props) {
         </p>
       )}
       {mode === "Project histories" && (
-        <NewsProjects run={run} review={me.permissions.includes("review")} />
+        <NewsProjects
+          admin={admin}
+          run={run}
+          review={me.permissions.includes("review")}
+        />
       )}
       {mode === "News & sources" && (
         <News

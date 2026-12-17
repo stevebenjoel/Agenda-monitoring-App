@@ -623,6 +623,22 @@ try {
   await page.getByText("Report timeline · newest first").click();
   await page.getByText(/Repeated wording/).waitFor();
   await audit.check(page, "project-histories");
+  await click("Investigate evidence");
+  await page.getByRole("heading", { name: "Source credibility" }).waitFor();
+  const reviewForm = page.locator(".sourceReview").first();
+  await reviewForm.locator("summary").click();
+  await reviewForm.getByLabel("Editorial owner").fill("Fixture press");
+  await reviewForm
+    .getByLabel("Underlying source URL")
+    .fill("https://press.example/original");
+  await reviewForm.getByLabel("Reporting period", { exact: true }).fill("2026");
+  await reviewForm.getByLabel("Origin type").selectOption("Original");
+  await reviewForm.getByLabel("Publisher and owner confirmed").check();
+  await reviewForm.getByLabel("Review note").fill("Checked the test register");
+  await audit.check(page, "evidence-review");
+  await click("Save source assessment");
+  await page.getByText(/Credibility 25\/100/).waitFor();
+  await click("Back to histories");
   await click("Missions");
   await page
     .getByLabel("Research objective")
@@ -842,7 +858,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(23);
+  audit.finish(24);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

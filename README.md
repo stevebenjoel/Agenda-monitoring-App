@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 27 evidence review](docs/CORROBORATION.md) covers independent corroboration, source assessments, conflicting claims and confidence rules.
+
 [Phase 26 project histories](docs/NEWS_PROJECTS.md) covers institutional identification, duplicate detection, reviewer decisions and indexing older drafts.
 
 [Phase 25 multilingual news analysis](docs/NEWS_ANALYSIS.md) covers translation, structured extraction, automatic goal proposals and spending controls.

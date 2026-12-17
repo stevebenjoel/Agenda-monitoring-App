@@ -123,6 +123,38 @@
 .director .library input {
   max-width: 100%;
 }
+.director .evidenceDesk fieldset {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #bdcfc3;
+  border-radius: 10px;
+}
+.director .evidenceDesk :is(input:not([type="checkbox"]), select, textarea) {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.director .evidenceDesk input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+.director .evidenceDesk details {
+  margin: 12px 0;
+  padding: 12px;
+  background: #f5f7f4;
+  border-radius: 10px;
+}
+.director .evidenceDesk summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 6px 0;
+}
+.director .evidenceDesk label {
+  display: block;
+  margin: 8px 0;
+  min-width: 0;
+}
 .director .library .mission {
   margin: 12px 0;
 }

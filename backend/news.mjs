@@ -5,6 +5,7 @@ import { cleanUrl, parseFeed } from "./feeds.mjs";
 import { analysisId, enqueueAnalysis, permits } from "./news-analysis.mjs";
 import { Failure, event } from "./administration.mjs";
 import { projectView, reviewFinding, indexFinding } from "./news-projects.mjs";
+import { evidenceAction, evidenceView } from "./corroboration.mjs";
 
 const never = "9999-12-31T00:00:00.000Z";
 const scopes = new Set(["GLOBAL", ...members.map((m) => m.code)]);
@@ -52,6 +53,8 @@ function approval(x) {
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
 export async function newsCommand(t, actor, x, now) {
+  if (["newsRate", "newsInvestigate", "newsPolicy"].includes(x.action))
+    return evidenceAction(t, actor, x, now);
   if (x.action === "newsIdentity") return reviewFinding(t, actor, x, now);
   if (!actor.permissions.includes("manage"))
     throw new Failure(403, "Administrator access required.");
@@ -172,6 +175,8 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "confidence")
+    return evidenceView(db, query.get("case"), actor);
   if (query.get("view") === "projects")
     return projectView(db, query, country, after);
   const filter = country ? { country } : {};

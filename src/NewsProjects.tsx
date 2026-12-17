@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Run } from "./Portal";
+import { Corroboration } from "./Corroboration";
 import { countries } from "./atlasData";
 
 type Org = {
@@ -190,7 +191,15 @@ function Timeline({
     </ol>
   );
 }
-export function NewsProjects({ run, review }: { run: Run; review: boolean }) {
+export function NewsProjects({
+  run,
+  review,
+  admin,
+}: {
+  run: Run;
+  review: boolean;
+  admin: boolean;
+}) {
   const [page, set] = useState<Page>(),
     [error, fail] = useState(false),
     [country, place] = useState(""),
@@ -246,6 +255,20 @@ export function NewsProjects({ run, review }: { run: Run; review: boolean }) {
       directory.set(o.id, record);
     }
   const [institution, identify] = useState("");
+  const [evidence, inspect] = useState("");
+  if (evidence)
+    return (
+      <Corroboration
+        caseId={evidence}
+        admin={admin}
+        review={review}
+        run={run}
+        close={() => {
+          inspect("");
+          refresh((n) => n + 1);
+        }}
+      />
+    );
   const visible = projects.filter(
     (p) =>
       focus ||
@@ -337,7 +360,7 @@ export function NewsProjects({ run, review }: { run: Run; review: boolean }) {
       )}
       {error ? (
         <p role="alert">
-          Could not load project histories. Check your access and schema v14.
+          Could not load project histories. Check your access and schema v15.
         </p>
       ) : !page ? (
         <p>Loading project histories…</p>
@@ -454,6 +477,9 @@ export function NewsProjects({ run, review }: { run: Run; review: boolean }) {
                   Browse full history
                 </button>
               )}
+              <button className="plain" onClick={() => inspect(p.id)}>
+                Investigate evidence
+              </button>
               <details open={!!focus}>
                 <summary>Report timeline · newest first</summary>
                 <Timeline

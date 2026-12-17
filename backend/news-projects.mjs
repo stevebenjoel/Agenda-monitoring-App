@@ -75,7 +75,7 @@ export async function indexFinding(t, s, d, now) {
   if (previous) await t.patch("newsFindings", s.$id, data);
   else await t.add("newsFindings", s.$id, data);
 }
-async function rows(db, table, ids) {
+export async function rows(db, table, ids) {
   const out = new Map(),
     all = unique(ids);
   for (let i = 0; i < all.length; i += 50) {
@@ -315,7 +315,13 @@ function related(a, b) {
     (sameOrg && samePlace)
   );
 }
-export async function projectView(db, query, country, after) {
+export async function projectView(
+  db,
+  query,
+  country,
+  after,
+  forEvidence = false,
+) {
   const caseId = query.get("case");
   check(!caseId || valid(caseId));
   const filter = caseId ? { caseId } : country ? { country } : {};
@@ -340,7 +346,7 @@ export async function projectView(db, query, country, after) {
   );
   const extra = [];
   let limitedSightings = false;
-  for (let i = 0; i < batch.length; i += 50) {
+  for (let i = 0; !forEvidence && i < batch.length; i += 50) {
     const ids = batch.slice(i, i + 50).map((r) => r.$id);
     const sightings = await db.list("newsSightings", { story: ids }, 251);
     limitedSightings ||= sightings.length > 250;
@@ -412,13 +418,14 @@ export async function projectView(db, query, country, after) {
     groups.get(row.caseId).push(report);
   }
   const registry = new Map();
-  const indexed = groups.size
-    ? await db.list(
-        "institutions",
-        country && country !== "GLOBAL" ? { country } : {},
-        2001,
-      )
-    : [];
+  const indexed =
+    groups.size && !forEvidence
+      ? await db.list(
+          "institutions",
+          country && country !== "GLOBAL" ? { country } : {},
+          2001,
+        )
+      : [];
   for (const org of indexed) {
     if (org.state !== "Indexed") continue;
     const id = key("organization", org.country, normal(org.name));

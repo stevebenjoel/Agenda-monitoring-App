@@ -6,6 +6,192 @@ import { analysisTick } from "../backend/news-analysis.mjs";
 import { backfill } from "../backend/news-projects.mjs";
 import { analysis, answer } from "./news-analysis-fixture.mjs";
 
+async function evidenceLab() {
+  const f = await lab();
+  await f.publish("one.example", {
+    headline: "Coastal power",
+    extra:
+      "Local residents welcomed new panels during the public inauguration on Friday",
+  });
+  await f.publish("two.example", {
+    headline: "Independent analysis",
+    extra:
+      "Engineers measured household consumption before and after construction using detailed logs",
+  });
+  const [{ id: caseId }] = (await f.view()).projects;
+  const read = (actor = f.admin) =>
+    newsView(
+      f.db,
+      actor,
+      new URLSearchParams("view=confidence&case=" + caseId),
+    );
+  const rate = (r, patch = {}, actor) =>
+    f.act(
+      {
+        action: "newsRate",
+        caseId,
+        id: r.id,
+        revision: r.revision,
+        digest: r.digest,
+        version: r.rating?.version || 0,
+        kind: "Original",
+        owner: r.feed,
+        origin: r.url,
+        checks: [
+          "identity",
+          "editorial",
+          "corrections",
+          "trackRecord",
+          "place",
+          "time",
+          "disclosure",
+        ],
+        documented: ["beneficiaries"],
+        document: r.url,
+        period: "2026",
+        note: "Reviewed original publisher",
+        ...patch,
+      },
+      actor,
+    );
+  return { ...f, caseId, read, rate };
+}
+const people = (view) =>
+  view.claims.find((c) => c.field === "beneficiaries" && c.period === "2026");
+test("only independent appraised accounts contribute and policy changes are versioned", async () => {
+  const f = await evidenceLab();
+  const { reports, policy } = await f.read();
+  const [a, b] = reports;
+  await assert.rejects(f.read({ account: "other", permissions: [] }));
+  await assert.rejects(f.rate(a, {}, f.staff));
+  await assert.rejects(f.rate(a, { origin: "https://user:pass@example.org" }));
+  await assert.rejects(f.rate(a, { documented: ["investment"] }));
+  await f.rate(a);
+  await assert.rejects(f.rate(a));
+  await f.rate(b);
+  const view = await f.read();
+  assert.equal(people(view).score, 92);
+  assert.equal(view.claims.find((c) => c.field === "stage").score, 67);
+  const change = {
+    ...policy,
+    action: "newsPolicy",
+    note: "Increase minimum evidence",
+    minimum: 3,
+  };
+  await assert.rejects(f.act(change, f.staff));
+  await assert.rejects(
+    f.act({ ...change, weights: { ...policy.weights, context: 11 } }),
+  );
+  await assert.rejects(f.act({ ...change, thresholds: [20, 20, 50, 70] }));
+  await f.act(change);
+  await assert.rejects(f.act(change));
+  assert.equal(people(await f.read()).score, null);
+  await f.act({
+    ...change,
+    version: 1,
+    minimum: 2,
+    weights: {
+      ...policy.weights,
+      independence: 50,
+      documentation: 1,
+      context: 9,
+    },
+    thresholds: [10, 20, 30, 40],
+  });
+  assert.equal(people(await f.read()).score, 84);
+  assert.equal(people(await f.read()).band, "Very high");
+  assert.equal(await f.db.count("newsCheckLog"), 4);
+  assert.equal(await f.db.count("charges"), 2);
+});
+test("shared ownership, common origin and declared syndication cannot produce independent corroboration", async () => {
+  const f = await evidenceLab();
+  let [a, b] = (await f.read()).reports;
+  await f.rate(a, {
+    owner: "News Network",
+    origin: "https://wire.example/source?b=2&a=1",
+  });
+  for (const patch of [
+    { owner: "NEWS-network" },
+    { origin: "https://wire.example/source?a=1&b=2&utm_medium=partner" },
+    { kind: "Syndicated" },
+    { kind: "Unknown" },
+    { checks: ["time"] },
+  ]) {
+    await f.rate(b, patch);
+    const view = await f.read();
+    b = view.reports.find((r) => r.id === b.id);
+    assert.equal(people(view).groups.length, 1);
+    assert.equal(people(view).score, null);
+  }
+});
+test("periods, disputed figures, independent resolution and changed evidence", async () => {
+  const f = await evidenceLab();
+  for (const r of (await f.read()).reports) await f.rate(r);
+  await f.publish("three.example", {
+    quantity: 40,
+    headline: "Village survey",
+    extra:
+      "Researchers conducted door to door interviews to evaluate how far electricity now reaches",
+  });
+  let view = await f.read();
+  assert.match(people(view).withheld, /periods/);
+  const third = (v) =>
+    v.reports.find((r) => !r.rating || r.feed === "three.example");
+  await f.rate(third(view), { period: "2025" });
+  view = await f.read();
+  assert.equal(people(view).score, 92);
+  await f.rate(third(view));
+  view = await f.read();
+  const c = people(view);
+  assert.equal(c.score, null);
+  assert.equal(c.variants.length, 2);
+  const other = { account: "editor", permissions: ["review"] };
+  const decision = {
+    action: "newsInvestigate",
+    id: c.id,
+    caseId: f.caseId,
+    status: "Resolved",
+    choice: c.variants.findIndex((v) => v.values.includes("30 families")),
+    reference: "https://data.example/report",
+    note: "Verified against original audited register",
+    version: 0,
+  };
+  await assert.rejects(f.act(decision), /Another reviewer/);
+  await assert.rejects(f.act({ ...decision, choice: 4 }, other));
+  await assert.rejects(f.act({ ...decision, reference: "" }, other));
+  await f.act({ ...decision, status: "Disputed" });
+  assert.equal(people(await f.read()).score, null);
+  await f.act({ ...decision, version: 1 }, other);
+  assert.equal(people(await f.read()).score, 87);
+  await f.rate(third(view), { kind: "Primary" });
+  assert.equal(people(await f.read()).decision, null);
+  assert.equal(people(await f.read()).score, null);
+  await assert.rejects(f.act({ ...decision, version: 2 }, other));
+});
+test("similar wording across outlets with changed numbers is flagged without hiding disagreement", async () => {
+  const f = await lab();
+  for (const [host, quantity] of [
+    ["wire.example", 30],
+    ["press.example", 90],
+  ])
+    await f.publish(host, {
+      quantity,
+      extra:
+        "The official statement was released to journalists by representatives following a meeting in the city centre",
+    });
+  const [p] = (await f.view()).projects;
+  const v = await newsView(
+    f.db,
+    f.staff,
+    new URLSearchParams("view=confidence&case=" + p.id),
+  );
+  assert.ok(v.reports.every((r) => r.signals.includes("Repeated text")));
+  assert.ok(
+    v.claims.some(
+      (c) => c.field === "beneficiaries" && c.conflicting && c.score === null,
+    ),
+  );
+});
 async function lab() {
   const f = fixture();
   await f.act({ action: "ai", value: true });
