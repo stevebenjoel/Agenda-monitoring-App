@@ -1,3 +1,4 @@
+import { briefingView, briefingCommand } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
 import { members } from "../data/members.mjs";
 import { key, iso, controls } from "./spending.mjs";
@@ -54,6 +55,8 @@ function approval(x) {
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
 export async function newsCommand(t, actor, x, now) {
+  if (["newsDraft", "newsWatch", "newsStop"].includes(x.action))
+    return briefingCommand(t, actor, x, now);
   if (x.action === "newsImpact") return verifyImpact(t, actor, x, now);
   if (["newsRate", "newsInvestigate", "newsPolicy"].includes(x.action))
     return evidenceAction(t, actor, x, now);
@@ -179,6 +182,7 @@ export async function newsView(db, actor, query, now = Date.now()) {
   );
   if (query.get("view") === "confidence")
     return developmentView(db, query.get("case"), actor);
+  if (query.get("view") === "briefing") return briefingView(db, actor, query);
   if (query.get("view") === "continental") {
     const region = query.get("region");
     const codes = new Set(

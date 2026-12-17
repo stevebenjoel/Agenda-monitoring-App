@@ -3,6 +3,7 @@ import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
 import { News } from "./News";
+import { Briefings } from "./Briefings";
 import { Continental } from "./Continental";
 import { Development } from "./Development";
 import { NewsProjects } from "./NewsProjects";
@@ -518,6 +519,7 @@ export default function Director(props: Props) {
           "Project histories",
           "Development progress",
           "Live intelligence",
+          "Intelligence briefings",
           ...(me.permissions.includes("review") ? ["Evidence"] : []),
           ...(me.permissions.some((p) => ["research", "review"].includes(p))
             ? ["Institutions", "Reports"]
@@ -551,6 +553,16 @@ export default function Director(props: Props) {
           No healthy worker reporting. Check Operations before expecting
           results.
         </p>
+      )}
+      {mode === "Intelligence briefings" && (
+        <Briefings
+          run={run}
+          paused={data.paused}
+          paid={data.paid}
+          write={me.permissions.some((p) =>
+            ["research", "review", "manage"].includes(p),
+          )}
+        />
       )}
       {mode === "Live intelligence" && <Continental />}
       {mode === "Development progress" && <Development />}

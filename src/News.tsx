@@ -257,7 +257,7 @@ export function News({
         )}
       </div>
       {error ? (
-        <p role="alert">Unable to load news. Check access and schema v15.</p>
+        <p role="alert">Unable to load news. Check access and schema v16.</p>
       ) : !page ? (
         <p>Loading…</p>
       ) : !page.rows.length ? (

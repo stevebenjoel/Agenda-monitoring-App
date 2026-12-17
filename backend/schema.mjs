@@ -1,9 +1,25 @@
-// v15 is additive. Positive integers specify bounded strings.
+// v16 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  intelligenceTasks: [
+    {
+      actor: id,
+      kind: 12,
+      scope: 200,
+      binding: id,
+      version: num,
+      state: 18,
+      wake: 24,
+      updated: 24,
+      body: 2400,
+      reason: 120,
+      model: 80,
+    },
+    ["actor", "actor,kind", "wake"],
+  ],
   newsChecks: [
     { kind: 20, version: num, actor: id, recorded: 24, body: 4800 },
     ["kind"],

@@ -387,7 +387,7 @@ export async function progressView(
       org.country === b.country
         ? b.institution
         : null;
-    if (continental) {
+    if (continental === true) {
       items.push({
         caseId: b.caseId,
         country: b.country,

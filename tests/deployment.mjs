@@ -719,6 +719,45 @@ try {
     .getByRole("combobox", { name: "Reporting interval" })
     .selectOption("");
   await desk.getByText("Rank 1 · 50/100").waitFor();
+  await click("Intelligence briefings");
+  await page.getByLabel("Briefing year").fill("2026");
+  await page
+    .getByRole("combobox", { name: "Briefing country" })
+    .selectOption("GHA");
+  await page.getByRole("heading", { name: "Country briefing" }).waitFor();
+  await page
+    .getByRole("combobox", { name: "Implementing institution" })
+    .selectOption(key("institution", "GHA", "EN-01"));
+  await page.getByRole("heading", { name: "Institution briefing" }).waitFor();
+  await page.getByText(/Projection withheld/).waitFor();
+  await page.getByText(/Evidence and sources/).click();
+  const briefDownload = page.waitForEvent("download");
+  await click("Download briefing");
+  assert.match(
+    (await briefDownload).suggestedFilename(),
+    /^agenda-brief-2026-.*\.txt$/,
+  );
+  await click("Monitor this briefing");
+  await page.getByRole("button", { name: "Stop watch" }).waitFor();
+  await audit.check(page, "intelligence-briefings");
+  await click("Stop watch");
+  await page.getByText("No active watches.").waitFor();
+  const [metric] = (await scenario.read()).indicators;
+  await scenario.act({
+    ...metric.benchmark,
+    action: "newsImpact",
+    confirmed: true,
+    registry: "EN-01",
+    id: metric.id,
+    note: "Rechecked primary record",
+  });
+  await click("Download briefing");
+  await page
+    .getByText(/Evidence changed. Review the refreshed briefing/)
+    .waitFor();
+  await click("Live intelligence");
+  await page.getByLabel("Intelligence year").fill("2026");
+  await desk.getByRole("button", { name: "Ghana 50/100" }).waitFor();
   await scenario.rate((await scenario.read()).reports[0], {
     kind: "Syndicated",
   });
@@ -944,7 +983,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(26);
+  audit.finish(27);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",
