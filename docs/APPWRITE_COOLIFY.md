@@ -32,13 +32,14 @@ Use separate Appwrite projects for staging and production. Use the pinned `node-
 
 Use the [per-service scope lists](APPWRITE_RUNTIME.md) for each runtime key. For the migration process grant database, table, column, index and bucket schema access. Verify the actual scope names against the [TablesDB](https://appwrite.io/docs/references/cloud/server-nodejs/tablesDB), [Users](https://appwrite.io/docs/references/cloud/server-nodejs/users) and [Storage](https://appwrite.io/docs/references/cloud/server-nodejs/storage) references for the installed version. Use a dedicated project to limit the impact of server keys. Keep user data and key values out of logs.
 
-## Schema v11
+## Schema v12
 
 Run `pnpm schema:plan` from the checkout to print the complete manifest without a network request. The source of truth is [backend/schema.mjs](../backend/schema.mjs). All identifiers are application-owned except the Appwrite Auth account ID. The gateway enforces ownership and joins in application code.
 
 | Tables | Purpose |
 | --- | --- |
 | profiles, bookmarks, requests, events, attachments | Account metadata, preferences, claims, revisions, moderation, audit and private file digests |
+| newsSources, newsStories | [Private publisher registry, polling state and unverified news](NEWS_COLLECTION.md) |
 | institutions, projects, sources, missions, evidence, observations, edges | Research registry, source versions, measurements and graph links |
 | methods, assessments, questionnaires, reports, usage | Method versions, scored records, forms, publication references and spending counters |
 | cycles, contributions, surveys, scorecards | [Hosted impact assessments](HOSTED_IMPACT.md), private evidence, gap questionnaires and recorded results |

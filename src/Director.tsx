@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
+import { News } from "./News";
 import { Library, type RecordItem } from "./ResearchLibrary";
 type Policy = {
   daily: number;
@@ -510,6 +511,7 @@ export default function Director(props: Props) {
       <div className="buttons">
         {[
           "Missions",
+          "News & sources",
           ...(me.permissions.includes("review") ? ["Evidence"] : []),
           ...(me.permissions.some((p) => ["research", "review"].includes(p))
             ? ["Institutions", "Reports"]
@@ -543,6 +545,18 @@ export default function Director(props: Props) {
           No healthy worker reporting. Check Operations before expecting
           results.
         </p>
+      )}
+      {mode === "News & sources" && (
+        <News
+          admin={admin}
+          run={run}
+          enabled={data.agents.some(
+            (a) =>
+              a.status !== "Stale" &&
+              a.status !== "Stopped" &&
+              a.providers.includes("News"),
+          )}
+        />
       )}
       {["Evidence", "Institutions", "Reports"].includes(mode) && (
         <Library {...props} mode={mode} />

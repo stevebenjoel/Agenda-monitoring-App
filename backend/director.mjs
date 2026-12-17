@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { newsCommand, newsTick } from "./news.mjs";
 import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
@@ -131,6 +132,8 @@ async function scheduleChange(t, row, patch, actor, action) {
   await t.patch("schedules", row.$id, { ...patch, version: row.version + 1 });
 }
 export async function command(t, actor, x, now) {
+  if (typeof x.action === "string" && x.action.startsWith("news"))
+    return newsCommand(t, actor, x, now);
   const { account, permissions } = actor;
   const admin = permissions.includes("manage"),
     manage = (o) =>
@@ -342,11 +345,13 @@ export function director(
     storage = null,
     providers = [],
     catalogue = null,
+    news = null,
     send = fetch,
     agent = randomUUID(),
   } = {},
 ) {
   let failures = 0,
+    nextNews = 0,
     lastBeat = 0;
   const policy = settings?.policy;
   async function heartbeat(status, current = "-", force = false) {
@@ -360,7 +365,11 @@ export function director(
       limits: JSON.stringify({
         policy: policy ?? null,
         email: !!email,
-        providers: catalogue ? [...providers, "Catalogue"] : providers,
+        providers: [
+          ...providers,
+          ...(catalogue ? ["Catalogue"] : []),
+          ...(news ? ["News"] : []),
+        ],
       }),
     };
     if (await db.get("workers", agent)) await db.patch("workers", agent, row);
@@ -536,6 +545,10 @@ export function director(
       await questionTick(db, settings, send, clock);
       await notificationTick(db, email, clock);
       if (storage) await publicationTick(db, storage, clock);
+      if (news && clock() >= nextNews) {
+        nextNews = clock() + 30000;
+        await newsTick(db, news, clock());
+      }
     } catch (e) {
       if (e.code === 409) return;
       failures++;

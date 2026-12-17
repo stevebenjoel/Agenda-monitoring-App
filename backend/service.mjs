@@ -6,6 +6,7 @@ import { impactView, impactAction } from "./impact.mjs";
 import { awardView } from "./award-view.mjs";
 import { awardAction } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
+import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
 import { publicRecords } from "./public.mjs";
@@ -796,6 +797,9 @@ export function service(
     },
     async dashboard(secret) {
       return guarded(secret, "Dashboard", () => dashboard(secret));
+    },
+    async news(secret, query) {
+      return newsView(db, await identity(secret), query);
     },
     async administration(secret, section, query) {
       return guarded(secret, "Administration", async () => {

@@ -44,6 +44,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
+|NEWS-24|Global registry, AU feed templates, RSS and Atom collection, source approval and monitoring|backend/feeds.mjs, news.mjs, src/News.tsx|tests/news.test.mjs and deployment.mjs — 55 members, ingestion, approval, failure and suspension|
 |ARD-20|Hosted missions, leases, scheduling and independent review|backend/director.mjs, intelligence.mjs, worker.mjs|tests/director.test.mjs, runtime.test.mjs and appwrite.test.mjs — recovery, catch-up, access, conflicts and review|
 |ARD-21|Model gate, reservations, usage and reconciliation|backend/spending.mjs|tests/director.test.mjs — concurrent dispatch, timeout, overrun and UTC rollover|
 |ARD-23|Bounded catalogue discovery and independent source decisions|backend/discovery.mjs, director.mjs|tests/discovery.test.mjs — schedule, deduplication, integrity, scope and ownership|
@@ -212,7 +213,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S7-L183|African Union (au.int), AUDA-NEPAD (nepad.org), AfDB (afdb.org), World Bank Open Data (data.worldbank.org), UNECA (uneca.org), APRM (aprm.au.int)…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L184|National statistical offices, ministries, central banks, regulators, official government gazettes, procurement/completion records, development fi…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L185|Public company registries, official financial disclosures and sustainability reports, corporate websites.|Planned|sources / prove permissions, provenance and revocation|
-|S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|In progress (NEWS-24)|tests/news.test.mjs — RSS and Atom only. Broadcast, social and geospatial connectors pending.|
 |S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|Planned|sources / prove permissions, provenance and revocation|
 |S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|In progress|sources / prove permissions, provenance and revocation|
 |S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress|sources / prove permissions, provenance and revocation|

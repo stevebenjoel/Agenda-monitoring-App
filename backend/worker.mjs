@@ -6,6 +6,7 @@ import { limits } from "./spending.mjs";
 import { director } from "./director.mjs";
 import { catalogueOrigin } from "./discovery.mjs";
 import { emailChannel } from "./notifications.mjs";
+import { newsSettings } from "./feeds.mjs";
 export function hosted(env, make = connect) {
   const c = config(env, false, true);
   if (!c) return null;
@@ -18,6 +19,7 @@ export function hosted(env, make = connect) {
   return director(repository(sdk.db, c.databaseId), {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
+    news: newsSettings(env),
     settings,
     catalogue: catalogueOrigin(env),
     providers,

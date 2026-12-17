@@ -1,4 +1,5 @@
 import { accessibility } from "./accessibility.mjs";
+import { newsView, newsTick } from "../backend/news.mjs";
 const audit = accessibility("hosted");
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -191,7 +192,9 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().endsWith("/api/admin/developer"))
+    if (req.url().includes("/api/news?"))
+      json = await newsView(lab.db, actor, new URL(req.url()).searchParams);
+    else if (req.url().endsWith("/api/admin/developer"))
       json = await dev.view(actor, true);
     else if (req.url().endsWith("/api/developer"))
       json =
@@ -551,6 +554,41 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 920 });
   await click("Research Director");
+  await click("News & sources");
+  await page.getByText("Register a source").click();
+  await page.getByLabel("Publisher or provider").fill("Example press");
+  await page.getByLabel("Collection scope").selectOption("NGA");
+  await page
+    .getByLabel("Public HTTPS address")
+    .fill("https://press.example/rss");
+  await click("Add for review");
+  await page.getByRole("heading", { name: "Example press" }).waitFor();
+  await page.getByLabel("Source language(s)").fill("English");
+  await page
+    .getByLabel("Collection rights and terms reference")
+    .fill("Fixture agreement");
+  await page.getByLabel(/I checked the publisher/).check();
+  await click("Approve collection");
+  await page.getByText("Suspend collection").waitFor();
+  await audit.check(page, "news");
+  await click("News inbox");
+  await page.getByText("No matching news items.").waitFor();
+  await newsTick(
+    lab.db,
+    {
+      hosts: new Set(["press.example"]),
+      read: async () => ({
+        body: '<feed><entry><title>Sample mini-grid report</title><link href="/news/solar"/></entry></feed>',
+      }),
+    },
+    lab.clock(),
+  );
+  await click("Refresh list");
+  await page
+    .getByRole("heading", { name: "Sample mini-grid report" })
+    .waitFor();
+  await audit.check(page, "news-inbox");
+  await click("Missions");
   await page
     .getByLabel("Research objective")
     .fill("Electricity access in Nigeria");
@@ -769,7 +807,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(19);
+  audit.finish(21);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 24 news collection](docs/NEWS_COLLECTION.md) covers the staff registry, RSS and Atom intake, country templates, source discovery and Coolify activation.
+
 Local Research Director exercise. Project evidence is synthetic. Framework summaries link to AU references. Use fictional objectives only. Paid inference, external sources, external communications and publication are unavailable.
 
 See [Phase 22 Appwrite runtime and worker setup](docs/APPWRITE_RUNTIME.md) for Coolify settings, key scopes and staging checks.
