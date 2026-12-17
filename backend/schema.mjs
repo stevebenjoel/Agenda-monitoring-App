@@ -1,9 +1,24 @@
-// v12 is additive. Positive integers specify bounded strings.
+// v13 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  newsAnalyses: [
+    {
+      story: id,
+      digest: hash,
+      actor: id,
+      state: 24,
+      reason: 80,
+      wake: 24,
+      lease: id,
+      body: 12000,
+      model: 80,
+      completed: 24,
+    },
+    ["wake", "story", "state"],
+  ],
   newsSources: [
     {
       name: 100,

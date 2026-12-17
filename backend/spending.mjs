@@ -198,7 +198,9 @@ export async function infer(cp, settings, send = fetch) {
 }
 export async function completion(messages, settings, send = fetch) {
   const { policy: p, url, secret } = settings;
-  if (Buffer.byteLength(JSON.stringify(messages)) > 3000)
+  const inputLimit = p.inputLimit ?? 4096;
+  const outputLimit = p.outputLimit ?? 256;
+  if (Buffer.byteLength(JSON.stringify(messages)) > (p.contextBytes ?? 3000))
     throw Error("Context limit");
   const res = await send(url, {
     method: "POST",
@@ -212,7 +214,7 @@ export async function completion(messages, settings, send = fetch) {
       model: p.model,
       messages,
       temperature: 0,
-      max_tokens: 256,
+      max_tokens: outputLimit,
       stream: false,
     }),
   });
@@ -237,7 +239,7 @@ export async function completion(messages, settings, send = fetch) {
     input,
     output,
     cost: Math.ceil(p.input * input + p.output * output),
-    over: input > 4096 || output > 256,
+    over: input > inputLimit || output > outputLimit,
   };
   return { meter, content: data.choices?.[0]?.message?.content };
 }

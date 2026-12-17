@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { members } from "../data/members.mjs";
 import { key, iso, controls } from "./spending.mjs";
 import { cleanUrl, parseFeed } from "./feeds.mjs";
+import { analysisId, enqueueAnalysis, permits } from "./news-analysis.mjs";
 import { Failure, event } from "./administration.mjs";
 
 const never = "9999-12-31T00:00:00.000Z";
@@ -113,6 +114,19 @@ export async function newsCommand(t, actor, x, now) {
     return;
   }
   check(typeof x.id === "string" && /^[a-f0-9]{36}$/.test(x.id));
+  if (x.action === "newsAnalyse") {
+    const story = await t.get("newsStories", x.id);
+    check(
+      x.consent === true &&
+        story &&
+        story.digest === x.digest &&
+        (await t.get("newsSources", story.source))?.state === "Active" &&
+        !(await t.get("newsAnalyses", analysisId(story))),
+    );
+    await enqueueAnalysis(t, story, now);
+    await event(t, actor.account, "Queued news analysis", analysisId(story));
+    return;
+  }
   const row = await t.get("newsSources", x.id);
   check(row && row.state === x.state);
   const next = {
@@ -192,12 +206,29 @@ export async function newsView(db, actor, query, now = Date.now()) {
   const linked = ids.length
     ? await db.list("newsSources", { $id: ids }, ids.length)
     : [];
+  const analyses =
+    stories && selected.length
+      ? await db.list(
+          "newsAnalyses",
+          { $id: selected.map(analysisId) },
+          selected.length,
+        )
+      : [];
   return {
     covered: [...coverage],
     limited: active.length > 2000,
     next: rows.length > 30 ? selected.at(-1).$id : null,
     rows: selected.map((r) => {
       const src = linked.find((s) => s.$id === (stories ? r.source : r.parent));
+      const job =
+        stories && src?.state === "Active"
+          ? analyses.find(
+              (a) =>
+                a.$id === analysisId(r) &&
+                a.digest === r.digest &&
+                a.story === r.$id,
+            )
+          : null;
       const common = {
         id: r.$id,
         country: r.country,
@@ -211,6 +242,16 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ? {
             ...common,
             title: r.title,
+            analysis: job
+              ? {
+                  id: job.$id,
+                  state: job.state,
+                  reason: job.reason,
+                  model: job.model,
+                  completed: job.completed,
+                  draft: job.state === "Draft" ? JSON.parse(job.body) : null,
+                }
+              : null,
             summary: r.summary,
             published: r.published,
             seen: r.seen,
@@ -234,7 +275,7 @@ export async function newsView(db, actor, query, now = Date.now()) {
 }
 const header = (v) =>
   typeof v === "string" && /^[\x20-\x7e]{1,256}$/.test(v) ? v : "-";
-export async function newsTick(db, settings, now) {
+export async function newsTick(db, settings, now, analysis = null) {
   const [due] = await db.due("newsSources", "wake", iso(now), 1);
   if (!due) return;
   const id = due.$id,
@@ -311,6 +352,19 @@ export async function newsTick(db, settings, now) {
             items.length,
           )
         : [];
+      const auto = permits(analysis, current);
+      const queued =
+        auto && items.length
+          ? await t.list(
+              "newsAnalyses",
+              {
+                $id: items.map((i) =>
+                  analysisId({ $id: i.id, digest: i.digest }),
+                ),
+              },
+              items.length,
+            )
+          : [];
       for (const { id: storyId, ...item } of items) {
         const old = existing.find((r) => r.$id === storyId);
         if (!old) {
@@ -323,6 +377,10 @@ export async function newsTick(db, settings, now) {
           added++;
         } else if (old.source === id && old.digest !== item.digest)
           await t.patch("newsStories", storyId, { ...item, seen: iso(now) });
+        else continue;
+        const revision = { $id: storyId, digest: item.digest };
+        if (auto && !queued.some((q) => q.$id === analysisId(revision)))
+          await enqueueAnalysis(t, revision, now);
       }
       for (const candidate of parsed.candidates) {
         const candidateId = idFor(s.country, candidate.url);

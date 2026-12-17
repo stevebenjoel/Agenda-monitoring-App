@@ -14,7 +14,7 @@ Run `pnpm schema:plan`, `node backend/worker.mjs --once`, `pnpm test`, `pnpm bui
 
 ## Staging after domain setup
 
-1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups, identity, web deployment and schema v12. Check the schema before starting either process. Keep the schema key out of runtime services.
+1. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) for backups, identity, web deployment and schema v13. Check the schema before starting either process. Keep the schema key out of runtime services.
 2. Create a private Coolify service from the same image. Override its command with `node backend/worker.mjs`. Use port 8080 internally and no public route. Start with one replica. Give it BACKEND_MODE=appwrite, APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, APPWRITE_DATABASE_ID, APPWRITE_BUCKET_ID and a separate APPWRITE_WORKER_KEY for row reads, writes and transactions. The bucket ID is validated by shared configuration. For [publications](HOSTED_PUBLICATIONS.md) the worker also needs bucket inspection and file creation and removal capabilities. Check the [worker key scopes and connectivity](APPWRITE_RUNTIME.md) before the first tick. Keep schema permissions separate. Optional [email dispatch](HOSTED_NOTIFICATIONS.md) also requires Auth user reads and Messaging submissions when enabled. Keep keys out of builds, logs and the browser.
 3. Check GET /health for process liveness and GET /ready for a successful tick in the past 90 seconds. Alert on sustained readiness failures, stale heartbeats, unexpected pauses, queue growth, expired or failed runs and unresolved reservations. A paused worker can still be ready. The dashboard refreshes every 30 seconds while visible and shows recent jobs, schedules, worker identities, errors and usage. External alert delivery requires operator configuration.
 4. In Administration → Research Director, use a verified researcher with MFA to queue a weekly electricity investigation for Nigeria for 2024. Inspect the plan, references, five-year comparison and coverage. Restart between steps and verify recovery. Confirm that another editor can record a review and that the author cannot. Stop the schedule. Test duplicate claims with two staging workers before scaling. Use identical policies across replicas.
@@ -31,6 +31,8 @@ Live checks require mission consent and ARD_ENABLE_WDI or ARD_ENABLE_WHO set to 
 Each run has an hour and each claim has a 90-second lease. Failed steps back off and stop after three attempts. Inspect the source and worker health before resuming failed or expired work. Resuming grants a fresh hour and preserves checkpoints and earlier AI charges. Versioned events and unique job IDs guard competing writes. Pausing blocks new work. It cannot recall a request already sent.
 
 ## AI spending policy
+
+[News analysis](NEWS_ANALYSIS.md) has a separate opt-in, host list, excerpt policy and larger reservation. The mission limits below describe standard research calls.
 
 Paid assistance defaults off. Enable only with an approved provider, a provider-side spending limit, a tested token budget, an administrator's authorization in Operations and per-mission consent. A recurring mission carries that consent forward. Stop the schedule to prevent future runs.
 

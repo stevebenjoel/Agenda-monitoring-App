@@ -1,5 +1,11 @@
 import { accessibility } from "./accessibility.mjs";
 import { newsView, newsTick } from "../backend/news.mjs";
+import { analysisTick } from "../backend/news-analysis.mjs";
+import {
+  news as sampleFeed,
+  analysis as sampleAI,
+  answer as sampleResponse,
+} from "./news-analysis-fixture.mjs";
 const audit = accessibility("hosted");
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -573,21 +579,21 @@ try {
   await audit.check(page, "news");
   await click("News inbox");
   await page.getByText("No matching news items.").waitFor();
-  await newsTick(
-    lab.db,
-    {
-      hosts: new Set(["press.example"]),
-      read: async () => ({
-        body: '<feed><entry><title>Sample mini-grid report</title><link href="/news/solar"/></entry></feed>',
-      }),
-    },
-    lab.clock(),
-  );
+  await newsTick(lab.db, sampleFeed, lab.clock(), sampleAI);
   await click("Refresh list");
   await page
-    .getByRole("heading", { name: "Sample mini-grid report" })
+    .getByRole("heading", { name: "Projet solaire au Sénégal" })
     .waitFor();
+  await page.getByText("AI analysis · Queued").waitFor();
   await audit.check(page, "news-inbox");
+  await lab.act({ action: "ai", value: true });
+  await analysisTick(lab.db, sampleAI, async () => sampleResponse(), lab.clock);
+  await lab.act({ action: "ai", value: false });
+  await click("Refresh list");
+  await page.getByText("Arabic translation").waitFor();
+  await page.getByText("30 familles", { exact: true }).waitFor();
+  await page.getByText(/Goal 7 · Climate resilience/).waitFor();
+  await audit.check(page, "news-analysis");
   await click("Missions");
   await page
     .getByLabel("Research objective")
@@ -807,7 +813,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(21);
+  audit.finish(22);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

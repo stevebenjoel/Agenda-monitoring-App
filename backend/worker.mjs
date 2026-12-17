@@ -7,10 +7,12 @@ import { director } from "./director.mjs";
 import { catalogueOrigin } from "./discovery.mjs";
 import { emailChannel } from "./notifications.mjs";
 import { newsSettings } from "./feeds.mjs";
+import { analysisSettings } from "./news-analysis.mjs";
 export function hosted(env, make = connect) {
   const c = config(env, false, true);
   if (!c) return null;
   const settings = limits(env);
+  const news = newsSettings(env);
   const providers = [
     ...(env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
     ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
@@ -19,7 +21,8 @@ export function hosted(env, make = connect) {
   return director(repository(sdk.db, c.databaseId), {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
-    news: newsSettings(env),
+    news,
+    analysis: analysisSettings(env, settings, news),
     settings,
     catalogue: catalogueOrigin(env),
     providers,

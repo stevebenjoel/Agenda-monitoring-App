@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { newsCommand, newsTick } from "./news.mjs";
+import { analysisTick } from "./news-analysis.mjs";
 import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
@@ -160,7 +161,8 @@ export async function command(t, actor, x, now) {
       j =
         (await t.get("jobs", x.id)) ??
         (await t.get("surveys", x.id)) ??
-        (await t.get("questions", x.id));
+        (await t.get("questions", x.id)) ??
+        (await t.get("newsAnalyses", x.id));
     validate(
       c?.state === "Reserved" &&
         j &&
@@ -346,6 +348,7 @@ export function director(
     providers = [],
     catalogue = null,
     news = null,
+    analysis = null,
     send = fetch,
     agent = randomUUID(),
   } = {},
@@ -369,6 +372,7 @@ export function director(
           ...providers,
           ...(catalogue ? ["Catalogue"] : []),
           ...(news ? ["News"] : []),
+          ...(analysis ? ["News AI"] : []),
         ],
       }),
     };
@@ -547,8 +551,9 @@ export function director(
       if (storage) await publicationTick(db, storage, clock);
       if (news && clock() >= nextNews) {
         nextNews = clock() + 30000;
-        await newsTick(db, news, clock());
+        await newsTick(db, news, clock(), analysis);
       }
+      if (analysis) await analysisTick(db, analysis, send, clock);
     } catch (e) {
       if (e.code === 409) return;
       failures++;

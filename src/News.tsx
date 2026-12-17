@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { countries } from "./atlasData";
 import { api, Form, type Run } from "./Portal";
+import { NewsAnalysis, type Analysis } from "./NewsAnalysis";
 
 type Item = {
+  analysis?: Analysis;
   id: string;
   country: string;
   url: string;
@@ -54,10 +56,12 @@ export function News({
   run,
   admin,
   enabled,
+  ai,
 }: {
   run: Run;
   admin: boolean;
   enabled: boolean;
+  ai: boolean;
 }) {
   const [country, place] = useState(""),
     [state, status] = useState(""),
@@ -253,7 +257,7 @@ export function News({
         )}
       </div>
       {error ? (
-        <p role="alert">Unable to load news. Check access and schema v12.</p>
+        <p role="alert">Unable to load news. Check access and schema v13.</p>
       ) : !page ? (
         <p>Loading…</p>
       ) : !page.rows.length ? (
@@ -266,12 +270,12 @@ export function News({
               <small>
                 {r.country} · {stories ? r.name : r.kind} · {r.state}
               </small>
-              <h3>{r.title || r.name}</h3>
+              <h3 dir="auto">{r.title || r.name}</h3>
               <small>
                 {r.language !== "-" && r.language}{" "}
                 {r.rights && r.rights !== "-" && " · " + r.rights}
               </small>
-              {stories && r.summary !== "-" && <p>{r.summary}</p>}
+              {stories && r.summary !== "-" && <p dir="auto">{r.summary}</p>}
               <a href={r.url} target="_blank" rel="noreferrer nofollow">
                 {r.url}
               </a>
@@ -294,6 +298,34 @@ export function News({
                     <summary>Record fingerprint</summary>
                     {r.digest}
                   </details>
+                  {r.state !== "Active" ? (
+                    <p>Analysis withheld while this source is inactive.</p>
+                  ) : r.analysis ? (
+                    <NewsAnalysis job={r.analysis} />
+                  ) : admin && ai ? (
+                    <Form
+                      op="director"
+                      run={save}
+                      extra={{
+                        action: "newsAnalyse",
+                        id: r.id,
+                        digest: r.digest,
+                      }}
+                      label="Queue AI analysis"
+                    >
+                      <label>
+                        <input required type="checkbox" name="consent" /> I
+                        confirmed that the provider may process this headline
+                        and excerpt. AI charges may apply.
+                      </label>
+                    </Form>
+                  ) : (
+                    <small>
+                      {ai
+                        ? "No analysis queued."
+                        : "News AI is inactive or paused."}
+                    </small>
+                  )}
                 </>
               ) : (
                 <>

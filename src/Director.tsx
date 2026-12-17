@@ -549,6 +549,15 @@ export default function Director(props: Props) {
       {mode === "News & sources" && (
         <News
           admin={admin}
+          ai={
+            data.paid &&
+            !data.paused &&
+            data.agents.some(
+              (a) =>
+                ["Idle", "Processing"].includes(a.status) &&
+                a.providers.includes("News AI"),
+            )
+          }
           run={run}
           enabled={data.agents.some(
             (a) =>
