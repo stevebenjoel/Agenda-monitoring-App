@@ -21,6 +21,7 @@ type Bulletin = Entry & {
   title: string;
   text: string;
   reference: string;
+  correction?: string[];
 };
 type Feed = {
   offline?: boolean;
@@ -350,7 +351,16 @@ export default function Dispatches({ profile }: { profile?: string }) {
             <h3>{r.title}</h3>
             {r.institution && <b>{r.institution.name}</b>}
             <p>{r.text}</p>
-            <small>Generated from a reviewed measurement</small>
+            <small>
+              {r.correction
+                ? "Corrected after independent review"
+                : "Generated from a reviewed measurement"}
+            </small>
+            {r.correction?.map((href, i) => (
+              <a key={href} target="_blank" rel="noreferrer" href={href}>
+                Correction source {i + 1} ↗
+              </a>
+            ))}
             <a target="_blank" rel="noreferrer" href={r.reference}>
               View target record ↗
             </a>

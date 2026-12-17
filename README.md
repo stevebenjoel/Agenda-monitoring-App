@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 33 evidence review](docs/EVIDENCE_ADJUDICATION.md) covers AI assistance, feedback analysis and reviewed corrections to development scores.
+
 [Phase 32 institutional participation](docs/INSTITUTIONAL_PARTICIPATION.md) covers representative verification, evidence, corrections and citizen observations.
 
 [Phase 31 public intelligence portal](docs/PUBLIC_INTELLIGENCE.md) covers live news, country profiles, institutional rankings and automated bulletins.

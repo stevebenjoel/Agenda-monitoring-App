@@ -5,6 +5,8 @@ import { countries } from "./atlasData";
 type Goal = { id: number; title: string; aspiration: number };
 type Reading = { actual: number; unit: string };
 type Benchmark = {
+  correction?: { original: number; primary: string; secondary: string };
+  reading?: Reading;
   version: number;
   baseline: number;
   target: number;
@@ -106,7 +108,16 @@ export function Indicators({
             </h4>
             {c.reading && (
               <strong>
-                {c.reading.actual} {c.reading.unit}
+                {b?.correction && c.score !== null ? (
+                  <>
+                    {b.reading?.actual} {c.reading.unit} · corrected from{" "}
+                    {c.reading.actual}
+                  </>
+                ) : (
+                  <>
+                    {c.reading.actual} {c.reading.unit}
+                  </>
+                )}
               </strong>
             )}{" "}
             {c.stage} · Confidence {c.confidence ?? "withheld"}

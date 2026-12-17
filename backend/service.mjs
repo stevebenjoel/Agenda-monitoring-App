@@ -1,3 +1,5 @@
+import { adjudicate, benchmarks } from "./adjudication.mjs";
+import { contribution, enqueueFeedback, reviewContext } from "./feedback.mjs";
 import { developer } from "./developer.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { connect, repository } from "./sdk.mjs";
@@ -189,6 +191,7 @@ export function service(
     data.assistance = verified && (await available(db));
     const mine = verified ? await db.list("requests", { account }) : [];
     const describe = await descriptions(db, mine);
+    const history = await reviewContext(db, mine);
     data.me = {
       ...view(p),
       unread: verified
@@ -207,6 +210,7 @@ export function service(
       requests: mine.map((r) => ({
         ...request(r),
         ...describe(r),
+        resolution: history(r.$id).decision?.stage,
         org: ids.get(r.org) ?? r.org,
       })),
     };
@@ -254,6 +258,10 @@ export function service(
         ...(await db.list("profiles", { $id: ids.slice(i, i + 50) }, 50)),
       );
     const describe = await descriptions(db, rows);
+    const review = await reviewContext(db, rows);
+    const indicators = rows.some((r) => contribution(r.kind))
+      ? await benchmarks(db)
+      : new Map();
     const byId = new Map(profiles.map((p) => [p.$id, p]));
     return {
       summary: {
@@ -287,6 +295,8 @@ export function service(
         .map((r) => ({
           ...request(r),
           ...describe(r),
+          ...review(r.$id),
+          indicator: indicators.get(describe(r).target)?.summary,
           institution: publicNames.get(r.org) ?? "Unavailable institution",
           name: byId.get(r.account).name,
           applicantEmail:
@@ -368,6 +378,7 @@ export function service(
       await db.transaction(async (t) => {
         await validate(t);
         await t.add("participation", id, detail);
+        if (contribution(kind)) await enqueueFeedback(t, id, x);
         await t.add("requests", id, {
           account,
           org,
@@ -605,6 +616,27 @@ export function service(
       );
       let subject = account,
         action = op;
+      if (op === "adjudicate") {
+        check(permissions.includes("review") && validId(id));
+        const r = await t.get("requests", id);
+        check(
+          r && r.account !== account && !(await activeClaim(t, account, r.org)),
+        );
+        if (
+          r.attached &&
+          ["Confirmed", "Proposed", "Applied"].includes(x.stage)
+        )
+          await checkedFile(t, r);
+        return adjudicate(
+          t,
+          actor,
+          r,
+          await t.get("participation", id),
+          x,
+          activeClaim,
+          Date.now(),
+        );
+      }
       if (op === "publication") return publicationAction(t, actor, x);
       if (op === "awards") {
         try {

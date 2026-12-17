@@ -273,7 +273,37 @@ try {
           sourceCount: 0,
           profiles: 0,
         },
-        queue: [],
+        queue: [
+          {
+            id: "case-1",
+            kind: "Correction",
+            state: "Approved",
+            org: "test",
+            institution: "Sample institution",
+            name: "Sample contributor",
+            capacity: "Citizen",
+            body: "Please check the number of households.",
+            at: Date.now(),
+            targetName: "Energy access",
+            category: "Delivery",
+            analysis: {
+              state: "Analyzed",
+              alignment: "Contradiction",
+              theme: "Access",
+              sentiment: "Neutral",
+              check: "Quantity",
+              model: "fixture",
+            },
+            indicator: {
+              period: "2025",
+              field: "beneficiaries",
+              unit: "families",
+              actual: 30,
+              baseline: 10,
+              target: 50,
+            },
+          },
+        ],
         users: [],
         events: [],
         missions: [],
@@ -511,6 +541,10 @@ try {
     .waitFor();
   site.me.id = "admin";
   await page.goto(base + "/admin");
+  await click("Profile reviews");
+  await page.getByText("Propose a numerical correction").click();
+  await page.getByLabel("Revised beneficiaries in families").fill("42");
+  await audit.check(page, "correction-adjudication");
   await click("Data API");
   await page.getByText("Community Peace Monitor", { exact: true }).waitFor();
   await audit.check(page, "integrations");
@@ -1005,7 +1039,7 @@ try {
     await form
       .getByLabel("Public source URL")
       .fill("https://registry.example/project");
-    await form.getByRole("checkbox").check();
+    await form.locator("[name=consent]").check();
     await audit.check(page, "institutional-participation");
     await form.getByRole("button", { name: "Send for review" }).click();
     await page.getByText("Changes saved.").waitFor();
@@ -1048,7 +1082,7 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(30);
+  audit.finish(31);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

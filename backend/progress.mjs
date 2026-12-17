@@ -161,7 +161,7 @@ function score(c, b) {
   if (
     c.blocked ||
     !b ||
-    b.reading?.actual !== c.reading.actual ||
+    (b.correction?.original ?? b.reading?.actual) !== c.reading.actual ||
     b.reading?.unit !== c.reading.unit ||
     b.withdrawn ||
     b.revision !== c.revision ||
@@ -173,7 +173,7 @@ function score(c, b) {
       0,
       Math.min(
         100,
-        (100 * (c.reading.actual - b.baseline)) / (b.target - b.baseline),
+        (100 * (b.reading.actual - b.baseline)) / (b.target - b.baseline),
       ),
     ),
   );
@@ -210,7 +210,7 @@ export async function developmentView(db, id, actor) {
   });
   return v;
 }
-export async function verifyImpact(db, actor, x, now) {
+export async function verifyImpact(db, actor, x, now, correction = null) {
   if (!actor.permissions.includes("review"))
     throw new Failure(403, "Reviewer access required.");
   requireValid(
@@ -274,7 +274,17 @@ export async function verifyImpact(db, actor, x, now) {
       goal: x.goal,
       reference: reference(x.reference),
       institution,
-      reading: c.reading,
+      reading: correction?.reading ?? c.reading,
+      ...(correction
+        ? {
+            correction: {
+              original: c.reading.actual,
+              primary: correction.primary,
+              secondary: correction.secondary,
+              request: correction.request,
+            },
+          }
+        : {}),
       claim: c.claim,
       framework: framework.version,
       policy: v.policy.version,

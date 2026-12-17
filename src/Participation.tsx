@@ -188,6 +188,14 @@ export function Participation({
                   </label>
                 </>
               )}
+              {contribution && (
+                <label>
+                  <input type="checkbox" name="aiConsent" />
+                  Allow the configured AI provider to analyze my submission text
+                  against public evidence. Optional. Attachments and account
+                  details are excluded.
+                </label>
+              )}
               <label>
                 <input required type="checkbox" name="consent" />I have
                 authority to share this information for review and have excluded

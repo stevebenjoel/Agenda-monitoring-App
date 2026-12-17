@@ -17,7 +17,7 @@ The verified representative label means at least one approved account has a reco
 
 Use an MFA-protected reviewer account and open Profile reviews. Check the verified applicant address, role and mandate against an official register, independently sourced callback or authenticated authorization letter. Treat uploaded text and external links as untrusted. Never rely on a contact supplied solely by the applicant. Reject unverifiable cases and leave conflicted cases to another reviewer. Record a method for approval and a reason suitable for the applicant. A verified email alone cannot establish authority.
 
-Only approved profile descriptions become public. Accepted citizen contributions and institutional evidence stay in the private review list for editorial follow-up. Verify sources separately and use the existing release controls for corrections. Withdraw outdated releases when warranted. No submission directly changes published indicators, awards, rankings or scores. Private text downloads require owner or reviewer access. Approval rechecks attachment integrity and target availability.
+Only approved profile descriptions become public. Accepted citizen contributions and institutional evidence stay in the private review list for [adjudication and optional AI comparison](EVIDENCE_ADJUDICATION.md). Verify sources separately and use the existing release controls for corrections. Withdraw outdated releases when warranted. No submission directly changes published indicators, awards, rankings or scores. Private text downloads require owner or reviewer access. Approval rechecks attachment integrity and target availability.
 
 ## Deployment
 

@@ -23,4 +23,4 @@ The visible dashboard requests an update 60 seconds after the previous request f
 
 The gateway reads up to 2,000 benchmark records for a year, with up to 500 projects in the selected scope. Narrow by region if the project limit is reached. Evidence batches split when they exceed 1,000 indexed reports. Projects above the 100-report review limit cannot score. Requests that cannot complete do not return partial rankings. Load-test representative volumes on the intended Appwrite instance before broad rollout.
 
-Use [schema v18](APPWRITE_COOLIFY.md) and a matching gateway and web build. No additional environment variables, map tokens, worker processes or AI calls are needed. Run `pnpm qa` to check the local fixtures, accessibility, mobile layout and hosted browser workflow.
+Use [schema v19](APPWRITE_COOLIFY.md) and a matching gateway and web build. No additional environment variables, map tokens, worker processes or AI calls are needed. Run `pnpm qa` to check the local fixtures, accessibility, mobile layout and hosted browser workflow.

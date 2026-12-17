@@ -7,6 +7,7 @@ import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
 import { questionTick } from "./questions.mjs";
+import { feedbackTick } from "./feedback.mjs";
 import { surveyTick } from "./survey-worker.mjs";
 import atlas from "../src/atlas.json" with { type: "json" };
 import {
@@ -549,6 +550,7 @@ export function director(
       await heartbeat(next ? "Processing" : "Idle", next?.$id);
       if (next) await work(next.$id);
       await surveyTick(db, settings, send, clock);
+      await feedbackTick(db, settings, send, clock);
       await questionTick(db, settings, send, clock);
       await dispatchTick(db, clock());
       await briefingTick(db, settings, send, clock);

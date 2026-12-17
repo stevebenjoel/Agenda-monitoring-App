@@ -1,3 +1,4 @@
+import { Adjudication, Assessment, FeedbackSummary } from "./Adjudication";
 import Developer from "./Developer";
 import { useState, useEffect } from "react";
 import {
@@ -345,6 +346,7 @@ export default function Dashboard({
             descriptions appear in the directory. Decline requests involving a
             conflict of interest.
           </p>
+          <FeedbackSummary queue={queue} />
           {!queue.length && <p>No requests to review.</p>}
           <div className="cards">
             {queue.map((r) => (
@@ -363,6 +365,7 @@ export default function Dashboard({
                   <p>Applicant email · {r.applicantEmail}</p>
                 )}
                 <Context item={r} />
+                <Assessment item={r} />
                 <p>{r.body}</p>
                 {r.capacity &&
                   ["Evidence", "Correction", "Observation"].includes(
@@ -380,7 +383,7 @@ export default function Dashboard({
                 )}
                 {r.state === "Approved" &&
                 !["Profile", "Claim"].includes(r.kind) ? (
-                  <p>Accepted for follow-up · {r.reason}</p>
+                  <Adjudication item={r} account={me.id} run={run} />
                 ) : r.account === me.id ? (
                   <small>Independent review required.</small>
                 ) : (

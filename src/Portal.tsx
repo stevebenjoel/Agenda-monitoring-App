@@ -96,6 +96,35 @@ export type PublicItem = (typeof directory.entries)[number] & {
   }[];
 };
 export type RequestItem = {
+  resolution?: string;
+  analysis?: {
+    state: string;
+    model: string;
+    alignment?: string;
+    theme?: string;
+    sentiment?: string;
+    check?: string;
+  };
+  indicator?: {
+    actual: number;
+    unit: string;
+    period: string;
+    field: string;
+    baseline: number;
+    target: number;
+  };
+  decision?: {
+    stage: string;
+    note: string;
+    proposer: string;
+    proposal?: {
+      primary: string;
+      secondary: string;
+      reason: string;
+      previous: number;
+      reading: { actual: number; unit: string };
+    };
+  };
   target?: string;
   targetName?: string;
   category?: string;
@@ -1127,6 +1156,7 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
               </summary>
               <p>{t.body}</p>
               <Context item={t} />
+              {t.resolution && <p>Review outcome · {t.resolution}</p>}
               <p>{t.reason}</p>
               {site.backend === "appwrite" &&
                 t.kind === "Claim" &&

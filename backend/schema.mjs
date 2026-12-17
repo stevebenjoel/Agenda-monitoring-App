@@ -1,9 +1,24 @@
-// v18 is additive. Positive integers specify bounded strings.
+// v19 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  feedbackAnalysis: [
+    { state: 64, wake: 24, body: 400, model: 180 },
+    ["wake", "state"],
+  ],
+  adjudications: [
+    {
+      stage: 20,
+      body: 3200,
+      proposer: id,
+      reviewer: id,
+      note: 400,
+      recorded: 24,
+    },
+    ["stage", "proposer"],
+  ],
   publicSelections: [
     {
       actor: id,

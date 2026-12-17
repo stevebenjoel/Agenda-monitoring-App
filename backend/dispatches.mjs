@@ -81,6 +81,9 @@ async function measures(db, selections) {
         b.score +
         " out of 100 points toward the project target.",
       reference: b.reference,
+      ...(b.correction
+        ? { correction: [b.correction.primary, b.correction.secondary] }
+        : {}),
     };
     result.set(b.id, {
       data,
