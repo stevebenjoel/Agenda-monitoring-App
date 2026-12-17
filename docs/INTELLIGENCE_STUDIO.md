@@ -4,6 +4,8 @@ Use Node 24 and pnpm 11.25.0. Start the local console with pnpm dev, or pnpm bui
 
 ## Reports
 
+Expand [Indicator research and predictive analysis](INDICATOR_RESEARCH.md) in the report or Ask workspace to study any registry series. The original access comparison workflow is described below.
+
 Open [Intelligence reports](http://127.0.0.1:5173/#reports). Select the continent, an AU region or a member, choose one or all three indicators and a period from 2015 through 2024. Generate a draft, inspect the source links and download the observations as CSV. Print / PDF uses the browser print dialog. Choose a response language to render the same stored observations again. The archive lists the latest 200 versions. Review and withdrawal require notes. To correct a draft, withdraw it with a reason and generate a replacement. There is no public publication action.
 
 A single continental draft is created for each UTC month when a worker runs. Multiple workers share a unique edition key. It uses the historical 2019–2024 window, even if generated later. It never claims an updated observation just because a new month began. Missing months are not backfilled. The full immutable dataset selection, observation values, version and archive hashes are stored with each report. The displayed narrative is regenerated from those values. Editorial status and notes are stored separately within the record.

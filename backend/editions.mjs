@@ -1,3 +1,5 @@
+import { indicators, observe, studyLines } from "./studies.mjs";
+import { scopes } from "../research/briefing.mjs";
 import { createHash } from "node:crypto";
 import {
   countries,
@@ -109,6 +111,50 @@ export function snapshot(x, edition, now) {
     indicators,
   };
 }
+export async function buildEdition(db, x, edition, now) {
+  const { place, metric, base, year } = x;
+  if (metric === "all") return snapshot(x, edition, now);
+  if (
+    !indicators.has(metric) ||
+    !scopes.includes(place) ||
+    !Number.isInteger(base) ||
+    !Number.isInteger(year) ||
+    base < 2000 ||
+    year > new Date(now).getUTCFullYear() ||
+    base >= year
+  )
+    return null;
+  const r = await observe(db, metric, place, base, year);
+  if (r.level === null) return null;
+  const geography = place === "AFR" ? "Africa" : nameOf(place);
+  const definition =
+    "Goal " +
+    r.goal +
+    " · " +
+    (r.context ? "Contextual series" : "Editorial mapping") +
+    " · " +
+    r.code;
+  return {
+    registry: true,
+    place,
+    geography,
+    single: countries.some((c) => c.code === place),
+    metric,
+    topic: r.name,
+    base,
+    year,
+    edition,
+    created: iso(now),
+    snapshot: r.updated,
+    title: geography + " · " + r.name,
+    finding: studyLines(r).join(". "),
+    method:
+      "Geographic summaries use unweighted member medians and paired differences. A one-year linear projection requires four to six consecutive years with identical reporting members. Test error is the absolute error predicting the last year from earlier observations.",
+    limitations:
+      "Missing observations are omitted. Projections are exploratory, cannot establish causality and do not count toward performance scores.",
+    indicators: [{ ...r, definition, gap: null }],
+  };
+}
 export const types = {
   pdf: "application/pdf",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -138,18 +184,21 @@ export function exportData(d, format) {
       "indicator",
       "code",
       "year",
-      "level_pct",
+      d.registry ? "level" : "level_pct",
       "reporting",
       "eligible",
       "base_year",
-      "change_pp",
+      d.registry ? "change" : "change_pp",
       "paired",
-      "gap_pp",
+      d.registry ? "unit" : "gap_pp",
       "aggregation",
       "publisher",
       "updated",
       "url",
       "sha256",
+      ...(d.registry
+        ? ["forecast_year", "projection", "holdout_error", "change_unit"]
+        : []),
     ],
   ];
   for (const r of d.indicators)
@@ -168,12 +217,20 @@ export function exportData(d, format) {
         d.base,
         p.year === d.year ? r.change : null,
         p.year === d.year ? r.paired : null,
-        p.year === d.year ? r.gap : null,
+        d.registry ? r.unit : p.year === d.year ? r.gap : null,
         d.single ? "national" : "median",
         r.publisher,
         r.updated,
         r.url,
         r.hash,
+        ...(d.registry
+          ? [
+              p.year === d.year ? (r.forecast?.year ?? null) : null,
+              p.year === d.year ? (r.forecast?.estimate ?? null) : null,
+              p.year === d.year ? (r.forecast?.error ?? null) : null,
+              r.changeUnit || r.unit,
+            ]
+          : []),
       ]);
   return Buffer.from(
     "\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n",

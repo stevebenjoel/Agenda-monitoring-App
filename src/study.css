@@ -1,0 +1,49 @@
+.studyPanel,
+.studyResult {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studyPanel summary,
+.studyResult summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.studyControls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.studyControls label,
+.questionBox .studyPicker {
+  min-width: 0;
+  display: block;
+}
+.studyControls select,
+.questionBox .studyPicker select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  margin: 6px 0 14px;
+  background: white;
+  color: #163e32;
+}
+.studyResult table {
+  width: 100%;
+  table-layout: fixed;
+  white-space: normal;
+  text-align: start;
+}
+.studyResult td,
+.studyResult th {
+  padding: 6px;
+  border-bottom: 1px solid #d7e4da;
+}
+.studyResult a {
+  text-decoration: underline;
+}
+.studyResult strong {
+  color: #075442;
+}

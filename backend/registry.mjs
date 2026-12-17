@@ -30,6 +30,7 @@ export async function registry(db, code) {
     return {
       ...JSON.parse(body),
       code,
+      revision: job.digest,
       updated: job.updated,
       state: job.state,
       origin: "Worker",
@@ -42,6 +43,7 @@ export async function registry(db, code) {
     ...(seed[code]
       ? JSON.parse(gunzipSync(Buffer.from(seed[code], "base64")))
       : {}),
+    revision: hash(seed[code] ?? code),
     origin: seed[code] ? "Snapshot" : "No snapshot",
     state: job?.state ?? "Unscheduled",
   };

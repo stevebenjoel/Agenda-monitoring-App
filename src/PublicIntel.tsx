@@ -1,3 +1,13 @@
+import {
+  matchSeries,
+  study,
+  type Study,
+  type StudySpec,
+  type StudyData,
+} from "./study";
+import { StudyResult, studyCodes } from "./StudyPanel";
+import { type Catalog, useResource } from "./registryClient";
+import { questionScope } from "../research/briefing.mjs";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { ArrowRight, BookOpen, Globe2, Sparkles } from "lucide-react";
 import { api, type PublicItem } from "./Portal";
@@ -105,7 +115,7 @@ const langs: Record<string, string> = {
 };
 const strings: Record<string, string[]> = {
   en: [
-    "Ask about electricity, internet use or drinking water in Africa, 2015–2024.",
+    "Ask about a development indicator, place and year.",
     "Ask",
     "Electricity in Nigeria and Ghana 2019–2024",
     "Internet in Africa 2024",
@@ -118,7 +128,7 @@ const strings: Record<string, string[]> = {
     "Highlights selected by AI",
   ],
   fr: [
-    "Posez une question sur l’électricité, Internet ou l’eau potable en Afrique de 2015 à 2024.",
+    "Choisissez un indicateur, un lieu et une année.",
     "Demander",
     "Électricité au Nigéria et au Ghana 2019–2024",
     "Internet en Afrique 2024",
@@ -131,7 +141,7 @@ const strings: Record<string, string[]> = {
     "Sélection par IA",
   ],
   pt: [
-    "Pergunte sobre eletricidade, internet ou água potável em África, 2015–2024.",
+    "Escolha um indicador, um lugar e um ano.",
     "Perguntar",
     "Eletricidade na Nigéria e em Gana 2019–2024",
     "Internet em África 2024",
@@ -144,7 +154,7 @@ const strings: Record<string, string[]> = {
     "Destaques selecionados pela IA",
   ],
   sw: [
-    "Uliza kuhusu umeme, intaneti au maji ya kunywa barani Afrika, 2015–2024.",
+    "Chagua kiashiria, eneo na mwaka.",
     "Uliza",
     "Umeme Nigeria na Ghana 2019–2024",
     "Intaneti Afrika 2024",
@@ -157,7 +167,7 @@ const strings: Record<string, string[]> = {
     "Hoja zilizochaguliwa na AI",
   ],
   ar: [
-    "اسأل عن الكهرباء أو الإنترنت أو مياه الشرب في أفريقيا بين عامي 2015 و2024.",
+    "اختر مؤشرًا ومكانًا وسنة.",
     "اسأل",
     "الكهرباء في نيجيريا وغانا 2019–2024",
     "الإنترنت في أفريقيا 2024",
@@ -179,6 +189,9 @@ type Props = {
 type Turn = {
   question: string;
   spec: Scope | null;
+  studySpec?: StudySpec;
+  rows?: Study[];
+  issue?: string;
   claims?: string[];
   status?: string;
   related?: PublicItem[];
@@ -205,7 +218,27 @@ function Answer({ turn, lang }: { turn: Turn; lang: string }) {
   return (
     <article className="portalCard response">
       <small dir="auto">{turn.question}</small>
-      {lookupFramework(turn.question) ? (
+      {turn.issue ? (
+        <p role="status">{turn.issue}</p>
+      ) : turn.rows ? (
+        <>
+          {turn.status && (
+            <small role="status">
+              {turn.claims
+                ? t[10]
+                : help[lang][turn.status === "pending" ? 1 : 2]}
+            </small>
+          )}
+          {turn.rows.map((row) => (
+            <StudyResult
+              key={row.id}
+              row={row}
+              lang={lang}
+              claims={turn.claims}
+            />
+          ))}
+        </>
+      ) : lookupFramework(turn.question) ? (
         <AgendaAnswer question={turn.question} lang={lang} label={t[5]} />
       ) : b ? (
         <>
@@ -272,6 +305,8 @@ function Ask({ locale, records, assistance }: Props) {
     [turns, history] = useState<Turn[]>([]),
     [ai, useAI] = useState(false),
     [busy, wait] = useState(false);
+  const catalog = useResource<Catalog>("/api/registry");
+  const [chosen, choose] = useState("");
   const seq = useRef(0);
   useEffect(
     () => () => {
@@ -298,10 +333,92 @@ function Ask({ locale, records, assistance }: Props) {
         ),
       )
       .slice(0, 6);
-    const turn = { question, spec, related };
+    const turn: Turn = { question, spec, related };
+    const previous = turns[0]?.studySpec;
+    const scope = questionScope(
+      question.replace(/\b[A-Z]{2,}(?:\.[A-Z0-9]+)+\b/gi, " "),
+    );
+    if (
+      scope.dates.length === 1 &&
+      /\b(forecast|projected|predict|projection|prévision|previsão|makadirio)\b/i.test(
+        question,
+      )
+    )
+      scope.dates[0]--;
+    const follow =
+      previous &&
+      /^(and |what about |in |et |en |e |na |في |و|\d{4})/i.test(question) &&
+      !spec &&
+      (scope.places.length || scope.dates.length);
+
+    const code =
+      chosen ||
+      (catalog && matchSeries(question, catalog.series)) ||
+      (spec?.metrics.length === 1 ? metrics[spec.metrics[0]].code : null) ||
+      (follow ? previous?.code : null);
+    const metric = catalog?.series.find((m) => m.code === code);
+    if (metric && !lookupFramework(question)) {
+      turn.spec = null;
+      const places = scope.places.length
+        ? scope.places
+        : (previous?.places ?? []);
+      if (
+        !places.length ||
+        places.length > 5 ||
+        scope.dates.length > 2 ||
+        scope.dates.some((y) => y < 2000 || y > new Date().getUTCFullYear()) ||
+        /\b(why|caused|ignore|prompt)\b/i.test(question)
+      ) {
+        turn.issue =
+          "Name Africa, an AU region or up to five member states. Use observation years from 2000 through the current year.";
+      } else {
+        wait(true);
+        try {
+          const data: StudyData = await api("registry/" + metric.code);
+          if (token !== seq.current) return;
+          const years = places.flatMap((p) =>
+            studyCodes(p).flatMap((id) =>
+              Object.keys(data.values[id] ?? {}).map(Number),
+            ),
+          );
+          const year =
+            scope.dates.at(-1) ??
+            (follow ? previous?.year : undefined) ??
+            (years.length ? Math.max(...years) : new Date().getUTCFullYear());
+          const base =
+            scope.dates.length === 2
+              ? scope.dates[0]
+              : Math.max(2000, year - 5);
+          turn.studySpec = {
+            places,
+            year,
+            base,
+            lang,
+            code: metric.code,
+            revision: data.revision,
+          };
+          turn.rows = places.map((p) =>
+            study(metric, data, p, studyCodes(p), base, year),
+          );
+        } catch {
+          turn.issue =
+            "Indicator unavailable. Retry when the registry is reachable.";
+        } finally {
+          if (token === seq.current) wait(false);
+        }
+      }
+    }
+    if (token !== seq.current) return;
     history((old) => [turn, ...old].slice(0, 6));
     set("");
-    if (!ai || !assistance || !spec) return;
+    const request = turn.studySpec ?? turn.spec;
+    if (
+      !ai ||
+      !assistance ||
+      !request ||
+      turn.rows?.every((r) => r.level === null)
+    )
+      return;
     wait(true);
     const update = (status: string, claims?: string[]) => {
       if (token === seq.current)
@@ -310,13 +427,17 @@ function Ask({ locale, records, assistance }: Props) {
     useAI(false);
     update("pending");
     try {
-      const { id } = await api("account", { op: "ask", spec, consent: true });
+      const { id } = await api("account", {
+        op: "ask",
+        spec: request,
+        consent: true,
+      });
       for (let i = 0; i < 40 && seq.current === token; i++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         if (seq.current !== token) return;
         const result = await api("ask/" + id);
         if (result.state === "Ready") {
-          const rows = briefData(spec).rows;
+          const rows = turn.rows ?? briefData(turn.spec!).rows;
           const valid = rows.flatMap((r) => [
             r.id + ":level",
             ...(r.change === null ? [] : [r.id + ":change"]),
@@ -349,7 +470,7 @@ function Ask({ locale, records, assistance }: Props) {
       <section className="questionBox">
         <div className="researchBar">
           <span>
-            <Sparkles size={18} /> Agenda 2063 · WDI
+            <Sparkles size={18} /> Agenda 2063 · WDI / UN SDG
           </span>
           <select
             aria-label={t[9]}
@@ -365,6 +486,23 @@ function Ask({ locale, records, assistance }: Props) {
         </div>
         <h2>{t[0]}</h2>
         <form onSubmit={submit}>
+          <label className="studyPicker">
+            Indicator · {catalog?.series.length ?? "…"}
+            <select
+              aria-label="Research indicator"
+              value={chosen}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">
+                Detect from question or enter a series code
+              </option>
+              {catalog?.series.map((m) => (
+                <option key={m.code} value={m.code}>
+                  {m.name} · {m.code}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="askLine">
             <textarea
               maxLength={500}
@@ -393,7 +531,14 @@ function Ask({ locale, records, assistance }: Props) {
         </form>
         <div className="examples">
           {[...t.slice(2, 5), goalPrompt(lang)].map((s) => (
-            <button type="button" key={s} onClick={() => set(s)}>
+            <button
+              type="button"
+              key={s}
+              onClick={() => {
+                choose("");
+                set(s);
+              }}
+            >
               {s}
             </button>
           ))}
@@ -401,7 +546,8 @@ function Ask({ locale, records, assistance }: Props) {
       </section>
       <div className="researchBar">
         <p>
-          {help[lang][3]} · World Bank WDI · {help[lang][assistance ? 11 : 10]}
+          {help[lang][3]} · World Bank WDI / UN SDG ·{" "}
+          {help[lang][assistance ? 11 : 10]}
         </p>
         {!!turns.length && (
           <button
@@ -409,6 +555,7 @@ function Ask({ locale, records, assistance }: Props) {
             onClick={() => {
               seq.current++;
               history([]);
+              choose("");
               wait(false);
               set("");
               useAI(false);

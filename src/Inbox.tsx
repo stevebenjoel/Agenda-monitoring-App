@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Bell, CalendarDays, Mail, FileText } from "lucide-react";
 import { api, type Run, type Me } from "./Portal";
+import { useResource, type Catalog } from "./registryClient";
 import { countries, regions, metrics } from "./atlasData";
 import "./inbox.css";
 type Subscription = {
@@ -46,6 +47,7 @@ function Preferences({ data, run, me }: { data: Result; run: Run; me: Me }) {
     [alerts, sendAlerts] = useState(s.mailAlerts),
     [reports, sendReports] = useState(s.mailReports),
     [busy, wait] = useState(false);
+  const catalog = useResource<Catalog>("/api/registry");
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -94,11 +96,16 @@ function Preferences({ data, run, me }: { data: Result; run: Run; me: Me }) {
           </label>
           <label>
             Topic
-            <select name="metric" defaultValue={s.metric}>
-              <option value="all">All indicators</option>
-              {metrics.map((m) => (
+            <select
+              key={catalog ? "ready" : "loading"}
+              name="metric"
+              defaultValue={s.metric}
+              disabled={!catalog && s.metric !== "all"}
+            >
+              <option value="all">Access digest · three indicators</option>
+              {(catalog?.series ?? metrics).map((m) => (
                 <option key={m.code} value={m.code}>
-                  {m.name}
+                  {m.name} · {m.code}
                 </option>
               ))}
             </select>
@@ -120,7 +127,7 @@ function Preferences({ data, run, me }: { data: Result; run: Run; me: Me }) {
           {cadence !== "Off" && (
             <small>
               {days[cadence]} at 08:00 UTC · Statistical summary in {me.locale}.
-              Historical data cover 2015–2024.
+              Single-series reports use the latest available year.
             </small>
           )}
           <label>

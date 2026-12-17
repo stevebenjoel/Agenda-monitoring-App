@@ -11,7 +11,7 @@ The web service serves /institutions, /projects, /intelligence and /ask. No new 
 
 ## Explore and ask
 
-The dashboard uses the bundled World Bank WDI snapshot for 2015–2024. Compare electricity access, internet use and basic drinking water across Africa, regions and 55 member countries. Check the reporting denominator. Medians describe reporting countries. Missing data remain missing. National trends cannot establish institutional impact.
+The national atlas and [Ask](INDICATOR_RESEARCH.md) use the full indicator registry. The access comparison archive uses the bundled World Bank WDI snapshot for 2015–2024. Compare electricity access, internet use and basic drinking water across Africa, regions and 55 member countries. Check the reporting denominator. Medians describe reporting countries. Missing data remain missing. National trends cannot establish institutional impact.
 
 Ask supports English, French, Portuguese, Swahili and Arabic. Try “Electricity in Nigeria and Ghana 2019 to 2024”, “Goal 10”, “Aspiration 2” or an exact published project name. Short translated framework labels aid navigation. Consult the linked AU source for authoritative wording. Speech depends on available local voices. The surrounding site is in English.
 

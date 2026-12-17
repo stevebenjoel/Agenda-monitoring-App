@@ -356,6 +356,26 @@ const names = languages
     ["AFR", "continental"],
   ])
   .sort((a, b) => b[1].length - a[1].length);
+export function placeLabel(id, lang) {
+  return placeNames[lang]?.[id] ?? id;
+}
+export function questionScope(question) {
+  let text = " " + norm(question) + " ";
+  const places = (question.match(/\b[A-Z]{3}\b/g) ?? []).filter((id) =>
+    scopes.includes(id),
+  );
+  for (const [id, term] of names) {
+    const segment = " " + term + " ";
+    if (text.includes(segment)) {
+      places.push(id);
+      text = text.replaceAll(segment, " ");
+    }
+  }
+  const dates = [
+    ...new Set((text.match(/\b\d{4}\b/g) ?? []).map(Number)),
+  ].sort();
+  return { places: [...new Set(places)], dates };
+}
 const lexicons = [
   "electricity electric power electrification electricite electricidade eletricidade umeme الكهرباء كهرباء",
   "internet connectivity online intaneti mtandao الانترنت انترنت",

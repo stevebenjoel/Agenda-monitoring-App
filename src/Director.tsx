@@ -202,7 +202,7 @@ function Launch({ data, run }: Props) {
             <option value="">Infer from objective</option>
             {data.metrics.map((m) => (
               <option key={m.code} value={m.code}>
-                {m.title}
+                {m.title} · {m.code}
               </option>
             ))}
           </select>
@@ -219,7 +219,7 @@ function Launch({ data, run }: Props) {
           />
         </label>
         <small>
-          Snapshot coverage · {years[0]}–{years.at(-1)}
+          Registry coverage from 2000 · availability varies by series
         </small>
         <label>
           Repeat after the initial run

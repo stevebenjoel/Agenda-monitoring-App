@@ -24,7 +24,7 @@ Run `pnpm schema:plan`, `node backend/worker.mjs --once`, `pnpm test`, `pnpm bui
 
 A run starts immediately and can repeat every 1, 7 or 30 days for the same observation year. Missed intervals produce one catch-up run. Stopping a schedule leaves existing runs intact. Existing Phase 9 requests enter as one-off offline investigations. Disabled or demoted owners lose execution privileges on subsequent claims.
 
-The worker maps an objective to Agenda goals, checks the bundled 2015–2024 World Bank series for electricity, internet use or basic drinking water, and compares applicable approved Appwrite observations. Regional summaries use unweighted medians and matched five-year changes. Missing values remain missing. Conflicts require review. All outputs remain internal.
+The worker maps an objective to Agenda goals, reads the selected [registry series](INDICATOR_RESEARCH.md) and compares applicable approved Appwrite access observations. Regional summaries use unweighted medians and matched five-year changes. Missing values remain missing. Conflicts require review. All outputs remain internal.
 
 Live checks require mission consent and ARD_ENABLE_WDI or ARD_ENABLE_WHO set to true on the worker. The existing pilot covers Nigeria, Ghana, Kenya, Egypt, Cameroon and South Africa for supported electricity, internet or health topics. Registry URLs are never fetched by the worker.
 

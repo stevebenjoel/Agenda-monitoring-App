@@ -121,6 +121,17 @@ test("UTC report calendar handles month boundaries, leap years and Monday cutoff
   assert.equal(next("Quarterly", "2027-02-01T07:59Z"), "2027-04-01T08:00");
   assert.equal(next("Annual", "2027-01-01T08:00Z"), "2028-01-01T08:00");
 });
+test("scheduled indicator summaries carry current editions, source links and projections", async () => {
+  const f = await setup();
+  await f.save({ ...subscription, metric: "SP.POP.TOTL" });
+  f.advance(2 * 86400000);
+  await f.run();
+  const [r] = (await f.view()).items;
+  assert.match(r.body, /Projection linéaire/);
+  assert.match(r.body, /SP.POP.TOTL/);
+  assert.match(r.link, /series=SP.POP.TOTL/);
+  assert.doesNotMatch(r.body, /%/);
+});
 test("scheduled reports coalesce missed editions, cite historical data and only target the verified mailbox", async () => {
   const f = await setup();
   await f.save(subscription);

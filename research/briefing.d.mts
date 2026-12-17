@@ -1,3 +1,8 @@
+export function placeLabel(id: string, lang: string): string;
+export function questionScope(question: string): {
+  places: string[];
+  dates: number[];
+};
 export type Scope = {
   places: string[];
   metrics: number[];

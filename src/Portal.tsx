@@ -1664,7 +1664,10 @@ function Portal() {
         {section === "intelligence" && (
           <>
             <Dispatches />
-            <IndicatorAtlas initial={countryParam} />
+            <IndicatorAtlas
+              initial={countryParam}
+              series={atlasParams.get("series") ?? undefined}
+            />
           </>
         )}
         <PublicIntel

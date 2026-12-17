@@ -1,7 +1,14 @@
 import { enqueuePress } from "./distribution.mjs";
 import { randomUUID } from "node:crypto";
 import { Failure, event } from "./administration.mjs";
-import { snapshot, sha, seriesFor, types, exportData } from "./editions.mjs";
+import {
+  buildEdition,
+  snapshot,
+  sha,
+  seriesFor,
+  types,
+  exportData,
+} from "./editions.mjs";
 import { iso, key } from "./spending.mjs";
 import { notify, nextEdition } from "./notifications.mjs";
 import { publicationBucket } from "./schema.mjs";
@@ -41,7 +48,7 @@ async function queue(t, account, x, now) {
     "An edition for this selection is already in progress.",
   );
   const edition = (prior?.edition ?? 0) + 1;
-  const d = snapshot(x, edition, now);
+  const d = await buildEdition(t, x, edition, now);
   requireOk(
     d &&
       ["Off", "Daily", "Weekly", "Monthly", "Quarterly", "Annual"].includes(

@@ -1,7 +1,8 @@
+import { indicators, observe, studyLines } from "./studies.mjs";
 import { key, iso, controls } from "./spending.mjs";
 import { validId } from "./config.mjs";
 import { publicRecords } from "./public.mjs";
-import { briefData, renderBrief } from "../research/briefing.mjs";
+import { placeLabel, briefData, renderBrief } from "../research/briefing.mjs";
 import { countries, regions, metrics, years } from "../src/atlasData.ts";
 
 const never = "9999-12-31T23:59:59.999Z";
@@ -71,7 +72,7 @@ export async function preference(t, actor, x, now = Date.now()) {
       (place === "AFR" ||
         regions.includes(place) ||
         countries.some((c) => c.code === place)) &&
-      (metric === "all" || metrics.some((m) => m.code === metric)) &&
+      (metric === "all" || indicators.has(metric)) &&
       (!mailReports || cadence !== "Off") &&
       (!(mailAlerts || mailReports) || x.consent === true) &&
       (!actor.profile.removal || stop),
@@ -264,7 +265,24 @@ async function scheduled(db, s, now, records) {
     if (!p || p.disabled || p.removal || (await t.get("sessionLocks", s.$id)))
       return;
     if (due) {
-      const edition = report(s, p.locale, now, projects);
+      let edition;
+      if (s.metric === "all") edition = report(s, p.locale, now, projects);
+      else {
+        const r = await observe(t, s.metric, s.place);
+        edition = {
+          title: s.cadence + " intelligence report · " + iso(now).slice(0, 10),
+          body: [
+            placeLabel(s.place, labels[p.locale] ?? "en") + " · " + r.name,
+            "Agenda 2063 · Goal " + r.goal,
+            ...studyLines(r, labels[p.locale] ?? "en"),
+            "Public projects matching this geography and topic · " +
+              projects.length,
+            r.publisher + " · " + r.code + " · " + r.updated,
+            r.url,
+            "SHA-256 " + r.hash,
+          ].join("\n"),
+        };
+      }
       await notify(
         t,
         s.$id,
@@ -274,8 +292,7 @@ async function scheduled(db, s, now, records) {
         edition.body,
         "/intelligence?country=" +
           encodeURIComponent(s.place) +
-          "&metric=" +
-          encodeURIComponent(s.metric),
+          (s.metric === "all" ? "" : "&series=" + encodeURIComponent(s.metric)),
         now,
         s,
       );

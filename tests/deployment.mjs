@@ -1172,7 +1172,24 @@ try {
     ),
   );
   await audit.check(page, "arabic");
-  audit.finish(37);
+  await page.goto(base + "/ask");
+  await page.getByLabel("Research indicator").selectOption("SP.POP.TOTL");
+  await page.getByLabel("Your question").fill("Nigeria 2019 to 2024");
+  await click("Ask");
+  await page
+    .locator(".studyResult")
+    .getByText(/Exploratory linear projection/)
+    .waitFor();
+  await audit.check(page, "indicator-research");
+  await page.getByLabel("Research indicator").selectOption("");
+  await page.getByLabel("Your question").fill("GDP per capita in Kenya 2022");
+  await click("Ask");
+  await page
+    .locator(".response")
+    .first()
+    .getByText(/NY.GDP.PCAP.CD/)
+    .waitFor();
+  audit.finish(38);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

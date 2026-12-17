@@ -96,6 +96,40 @@ test("model opt-in, strict scope, request isolation, metering and localized high
   assert.match(renderBrief(data, "ar").intro, /نيجيريا/);
   assert.equal((await f.db.get("charges", id)).cost, 140);
 });
+test("registry highlights are metered, revision-bound and limited to grounded references", async () => {
+  const f = fixture();
+  await enable(f);
+  const { registry } = await import("../backend/registry.mjs");
+  const { revision } = await registry(f.db, "SP.POP.TOTL");
+  const spec = {
+    code: "SP.POP.TOTL",
+    places: ["NGA"],
+    base: 2019,
+    year: 2024,
+    lang: "sw",
+    revision,
+  };
+  await assert.rejects(
+    request(f, { spec: { ...spec, revision: "0".repeat(64) } }),
+  );
+  const { id } = await request(f, { spec, question: "private input" });
+  let body;
+  await questionTick(
+    f.db,
+    settings,
+    async (_, opts) => {
+      body = opts.body;
+      return output([{ row: 0, kind: "change" }]);
+    },
+    f.clock,
+  );
+  assert.match(body, /SP.POP.TOTL/);
+  assert.doesNotMatch(body, /private input/);
+  assert.deepEqual((await answer(f.db, actor, id)).claims, [
+    "NGA-SP.POP.TOTL:change",
+  ]);
+  assert.equal((await f.db.get("charges", id)).cost, 140);
+});
 test("invalid model highlights and uncertain delivery retain grounded answers", async () => {
   const f = fixture();
   await enable(f);

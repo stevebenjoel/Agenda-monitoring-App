@@ -1,3 +1,4 @@
+import StudyPanel from "./StudyPanel";
 import { useState, useEffect, useRef } from "react";
 import {
   BookOpen,
@@ -756,6 +757,7 @@ export default function Studio({
           </small>
         )}
       </div>
+      <StudyPanel lang={lang} />
       {page === 12 ? <ReportDesk {...props} /> : <Ask {...props} />}
     </div>
   );

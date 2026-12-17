@@ -1,3 +1,4 @@
+import { studyLines } from "../src/study.ts";
 import { languages, renderBrief } from "../research/briefing.mjs";
 import { metrics } from "../src/atlasData.ts";
 import { sha } from "./editions.mjs";
@@ -95,6 +96,21 @@ function report(c, lang, r) {
     return;
   const d = JSON.parse(r.body),
     t = phrases[lang];
+  if (d.registry)
+    return release(
+      c,
+      lang,
+      "Report",
+      r.$id,
+      r.published,
+      d.title,
+      [
+        t[1] + " " + t[7] + " " + d.edition + ".",
+        ...studyLines(d.indicators[0], lang),
+        d.indicators[0].publisher + " · " + d.metric + " · " + d.snapshot,
+      ],
+      "/library/" + r.$id,
+    );
   // Translate only the released snapshot, never recompute from a newer series.
   const rows = d.indicators.map((i) => ({
     ...i,

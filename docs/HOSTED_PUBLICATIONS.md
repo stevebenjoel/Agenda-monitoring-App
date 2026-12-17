@@ -4,7 +4,7 @@ Open **/library** for search, geography and topic filters, individual report lin
 
 ## Prepare and release
 
-1. In **Administration → Publications** (/admin/publications) a verified researcher, editor or administrator with MFA selects a geography, indicator or all three, and two different years in the 2015–2024 snapshot. A valid report needs at least one endpoint observation in the end year. The server generates the text, numbers, provenance and version. Private mission narratives, inbox contents and institutional submissions are excluded.
+1. In **Administration → Publications** (/admin/publications) a verified researcher, editor or administrator with MFA selects a geography, [registry indicator](INDICATOR_RESEARCH.md) and two different observation years from 2000 onward. The three-series access digest uses the 2015–2024 archive. A valid report needs at least one endpoint observation in the end year. The server generates the text, numbers, provenance and version. Private mission narratives, inbox contents and institutional submissions are excluded.
 2. Select **Generate draft**. The worker processes queued editions, generates the PDF and PPTX, and saves them privately. Refresh editions or check the inbox for review readiness. A failed rendering is retried up to three total attempts. After checking storage and worker logs, retry a failed edition or cancel it as the author.
 3. A different editor or administrator opens the edition, compares the figures with the cited sources and checks the downloads. Record a reason, confirm the checks and publish or reject. The gateway verifies the stored file hashes before publication. Reasons and account IDs stay private.
 4. Reusing the same geography, topic and period creates a new edition. Releasing it replaces the previous public version in one transaction. A reviewer can withdraw a public report immediately. Direct links and new download requests for replaced and withdrawn editions become unavailable. Previously downloaded copies cannot be recalled.
@@ -12,6 +12,8 @@ Open **/library** for search, geography and topic filters, individual report lin
 
 ## Formats and interpretation
 
+- Single-series editions contain annual observations and coverage, source information and an eligible projection with its test error. The presentation uses editable annual values. The CSV includes projection fields on the endpoint row.
+- The following chart and coverage-gap descriptions apply to the access digest.
 - HTML includes annual charts, accessible observation tables, coverage, methods, citations and a SHA-256 fingerprint of the JSON download.
 - PDFKit generates a two-page A4 summary with annual levels and source links. PptxGenJS writes a widescreen presentation with editable charts and embedded workbooks. Incomplete series use editable tables so missing observations cannot be mistaken for zero.
 - CSV contains annual rows with source metadata. Endpoint rows also give the change, reporting pairs and gap. Empty numeric fields indicate missing or inapplicable values. JSON preserves the snapshot, definitions and source hashes at full precision.

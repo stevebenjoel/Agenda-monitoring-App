@@ -1,3 +1,4 @@
+import StudyPanel from "./StudyPanel";
 import { useEffect, useState } from "react";
 import { api, type Run } from "./Portal";
 import { countries } from "./atlasData";
@@ -230,6 +231,7 @@ export function Briefings({
   return (
     <section className="portalCard library news projects evidenceDesk briefingDesk">
       <h2>Intelligence briefings</h2>
+      <StudyPanel />
       <p>
         Internal research drafts based on verified project targets. Check the
         underlying records before drawing conclusions about development

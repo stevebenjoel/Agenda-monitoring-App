@@ -162,7 +162,13 @@ export async function settle(db, id, meter, actor = "worker") {
 export async function infer(cp, settings, send = fetch) {
   const refs = cp.refs
     .filter((r) => r.value !== null)
-    .map(({ id, code, value, period }) => ({ id, code, value, period }));
+    .map(({ id, code, value, period, unit }) => ({
+      id,
+      code,
+      value,
+      period,
+      unit,
+    }));
   const messages = [
     {
       role: "system",

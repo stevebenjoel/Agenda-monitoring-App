@@ -12,7 +12,7 @@ One subscription per account selects Africa, a region or a country and one indic
 
 The [hosted worker](HOSTED_RESEARCH.md) checks due subscriptions in batches of ten. Editions are due at 08:00 UTC daily, on Mondays, on the first day of a month or calendar quarter, or on 1 January. The inbox shows the next run in the browser’s local time. Worker load can delay execution. After downtime, missed runs produce a single current edition. The global processing pause also pauses scheduling and dispatch.
 
-Statistics use the bundled historical WDI snapshot and compare 2019 with 2024. Reports show coverage, changes, gaps, citation links and source hashes. The statistical narrative uses the profile language. Interface text, notifications and project counts are in English. Public project counts reflect current independently released evidence when the worker runs. New evidence counts cover the interval since the previous edition or preference change. No additional paid model calls are made.
+[Single-series statistics](INDICATOR_RESEARCH.md) use the latest available registry year. The access digest uses the bundled historical WDI snapshot and compares 2019 with 2024. Reports show coverage, changes, gaps, citation links and source hashes. The statistical narrative uses the profile language. Interface text, notifications and project counts are in English. Public project counts reflect current independently released evidence when the worker runs. New evidence counts cover the interval since the previous edition or preference change. No additional paid model calls are made.
 
 ## Deployment after domain setup
 

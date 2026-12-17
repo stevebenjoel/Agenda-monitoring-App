@@ -6,21 +6,31 @@ import {
   readContext,
   series as connectors,
 } from "../research/connectors.mjs";
+import { indicators, observe, studyLines } from "./studies.mjs";
+import { matchSeries } from "../src/study.ts";
 const names = ["Electricity access", "Internet use", "Basic drinking water"];
 const patterns = [
   /\b(electricity|electrification|solar|power|energy)\b/i,
   /\b(internet|broadband|connectivity|telecom|online|digital)\b/i,
   /\b(water|drinking)\b/i,
 ];
-export const metrics = atlas.sources.map((s, i) => ({
+const legacy = atlas.sources.map((s, i) => ({
   code: s.code,
   title: names[i],
 }));
+export const metrics = [
+  ...legacy,
+  ...Array.from(indicators.values())
+    .filter((m) => !legacy.some((v) => v.code === m.code))
+    .map((m) => ({ code: m.code, title: m.name })),
+];
 export function design(m, options) {
   const mapping = mapObjective(m.objective, m.period);
-  const matches = metrics.filter((v, i) =>
-    options.metric ? v.code === options.metric : patterns[i].test(m.objective),
-  );
+  const selected =
+    options.metric || matchSeries(m.objective, Array.from(indicators.values()));
+  const matches = selected
+    ? metrics.filter((m) => m.code === selected)
+    : legacy.filter((v, i) => patterns[i].test(m.objective));
   const topic =
     matches.length === 1
       ? connectors.find((c) => c.code === matches[0].code)?.topic
@@ -41,8 +51,10 @@ export function design(m, options) {
     series?.title ?? (compatible ? remote.title : "Unresolved indicator");
   return {
     version: mapping.version,
-    goals: mapping.links.map((l) => l.goal),
-    mapping: mapping.status,
+    goals: series
+      ? [indicators.get(series.code).goal]
+      : mapping.links.map((l) => l.goal),
+    mapping: series ? "Registry mapping" : mapping.status,
     scope,
     series,
     remote: compatible ? remote.provider : null,
@@ -62,50 +74,51 @@ export function design(m, options) {
     ai: "Not requested",
   };
 }
-function median(a) {
-  const v = [...a].sort((x, y) => x - y),
-    k = Math.floor(v.length / 2);
-  return !v.length
-    ? null
-    : +((v[k] + v[Math.floor((v.length - 1) / 2)]) / 2).toFixed(3);
-}
-export function lookup(cp) {
-  const { country, year, region } = cp.scope;
-  const source = atlas.sources.find((x) => x.code === cp.series?.code);
-  if (!source) return [];
-  const members = atlas.countries.filter(
-    (c) => c.region === region && (!country || c.code === country),
+export async function lookup(cp, db) {
+  if (!cp.series) return [];
+  const { country, region, year } = cp.scope;
+  const row = await observe(
+    db,
+    cp.series.code,
+    country || region,
+    year - 5,
+    year,
   );
-  if (!members.length) throw Error("Invalid geography");
-  const at = (iso, y) => {
-    const v = source.values[iso]?.[atlas.years.indexOf(y)] ?? null;
-    if (v !== null && (!Number.isFinite(v) || v < 0 || v > 100))
-      throw Error("Invalid observation");
-    return v;
-  };
-  const readings = members.map((c) => ({
-    code: c.code,
-    value: at(c.code, year),
-    base: at(c.code, year - 5),
-  }));
-  const values = readings.flatMap((r) => (r.value === null ? [] : [r.value]));
-  const paired = readings.filter((v) => v.value !== null && v.base !== null);
+  const {
+    publisher,
+    code,
+    url,
+    hash,
+    updated,
+    level,
+    count,
+    total,
+    paired,
+    change,
+    suffix,
+    forecast,
+    origin,
+    state,
+  } = row;
   return [
     {
       id: "snapshot",
-      provider: "World Bank WDI",
-      code: source.code,
+      provider: publisher,
+      code,
       period: year,
-      unit: "%",
-      url: "https://data.worldbank.org/indicator/" + source.code,
-      hash: source.sha256,
-      updated: source.updated,
-      value: median(values),
-      reported: values.length,
-      eligible: members.length,
-      paired: paired.length,
-      change: median(paired.map((r) => r.value - r.base)),
-      readings,
+      unit: suffix || " " + row.unit,
+      url,
+      hash,
+      updated,
+      value: level,
+      reported: count,
+      eligible: total,
+      paired,
+      change,
+      forecast,
+      origin,
+      state,
+      lines: studyLines(row),
     },
   ];
 }
@@ -126,7 +139,8 @@ export async function online(cp, send) {
 }
 // Only country-level readings are directly comparable. No registry URL is fetched.
 export async function registry(db, cp) {
-  if (!cp.scope.country || !cp.series) return [];
+  if (!cp.scope.country || !legacy.some((m) => m.code === cp.series?.code))
+    return [];
   const rows = await db.list(
     "observations",
     {
@@ -187,23 +201,15 @@ export function verify(cp) {
         : "Single series";
   const findings = usable.map((r) =>
     r.id === "snapshot"
-      ? (cp.scope.country ? "Reported level" : "Regional median") +
-        " " +
+      ? (cp.scope.country ? "Reported level " : "Regional median ") +
         r.value +
-        "%" +
-        (cp.scope.country
-          ? ". "
-          : " · " + r.reported + " of " + r.eligible + " reporting. ") +
-        (r.paired
-          ? (cp.scope.country
-              ? "Five-year change "
-              : "Median five-year change ") +
-            r.change +
-            " percentage points" +
-            (cp.scope.country
-              ? "."
-              : " across " + r.paired + " matched members.")
-          : "No matched five-year comparison.") +
+        (r.unit === " source units" ? "" : r.unit) +
+        " · " +
+        r.period +
+        " · " +
+        cp.name +
+        ". " +
+        (r.lines?.slice(1).join(". ") ?? "Historical snapshot") +
         " [snapshot]"
       : "Reported level " + r.value + r.unit + " [" + r.id + "]",
   );

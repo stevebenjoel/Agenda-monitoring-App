@@ -402,7 +402,7 @@ export function director(
         cp = design(m, opt);
         stage = "Snapshot";
       } else if (stage === "Snapshot") {
-        cp.refs = lookup(cp);
+        cp.refs = await lookup(cp, db);
         stage = "Registry";
       } else if (stage === "Registry") {
         cp.refs.push(...(await registry(db, cp)));

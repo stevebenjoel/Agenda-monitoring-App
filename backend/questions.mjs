@@ -1,3 +1,4 @@
+import { studies, validateStudy } from "./studies.mjs";
 import { randomUUID } from "node:crypto";
 import { briefData, checkSpec } from "../research/briefing.mjs";
 import {
@@ -25,12 +26,14 @@ export async function enqueueQuestion(t, actor, x, now = Date.now()) {
   check(actor.verified && x.consent === true);
   let spec;
   try {
-    spec = checkSpec(x.spec);
+    spec = x.spec?.code ? validateStudy(x.spec) : checkSpec(x.spec);
   } catch {
     check(false, "Invalid indicator request.");
   }
   check(
-    briefData(spec).rows.some((r) => r.level !== null),
+    (spec.code ? await studies(t, spec) : briefData(spec).rows).some(
+      (r) => r.level !== null,
+    ),
     "No observations.",
   );
   check(await available(t, now), "Model assistance unavailable.");
@@ -119,9 +122,16 @@ export async function questionTick(db, settings, send, clock) {
     ) {
       meter = { input: 0, output: 0, cost: 0 };
     } else {
-      const rows = briefData(JSON.parse(task.spec)).rows.filter(
-        (r) => r.level !== null,
-      );
+      const spec = JSON.parse(task.spec);
+      let resolved;
+      try {
+        resolved = spec.code ? await studies(db, spec) : briefData(spec).rows;
+      } catch {
+        meter = { input: 0, output: 0, cost: 0 };
+        throw Error("Unavailable evidence");
+      }
+      const rows = resolved.filter((r) => r.level !== null);
+      if (!rows.length) throw Error("No evidence");
       const result = await completion(
         [
           {
@@ -132,14 +142,17 @@ export async function questionTick(db, settings, send, clock) {
           {
             role: "user",
             content: JSON.stringify(
-              rows.map(({ place, code, level, change, count, total }) => [
-                place,
-                code,
-                level,
-                change,
-                count,
-                total,
-              ]),
+              rows.map(
+                ({ place, code, level, change, count, total, unit, name }) => [
+                  place,
+                  code,
+                  level,
+                  change,
+                  count,
+                  total,
+                  ...(spec.code ? [name, unit, spec.base, spec.year] : []),
+                ],
+              ),
             ),
           },
         ],

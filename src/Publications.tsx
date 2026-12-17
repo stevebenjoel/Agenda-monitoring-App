@@ -1,3 +1,6 @@
+import { useResource, type Catalog } from "./registryClient";
+import { StudyResult } from "./StudyPanel";
+import type { Study } from "./study";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Download, LibraryBig, FileText } from "lucide-react";
 import { api, Form, type Me, type Run } from "./Portal";
@@ -44,6 +47,7 @@ type Edition = {
   next?: string | null;
   ready?: boolean;
   report?: {
+    registry?: boolean;
     snapshot: string;
     indicators: Indicator[];
     method: string;
@@ -70,6 +74,15 @@ function Scope() {
   );
 }
 function Draft({ run }: { run: Run }) {
+  const catalog = useResource<Catalog>("/api/registry");
+  const [topic, setTopic] = useState("all");
+  const periods =
+    topic === "all"
+      ? years
+      : Array.from(
+          { length: new Date().getUTCFullYear() - 1999 },
+          (_, i) => 2000 + i,
+        );
   const [busy, wait] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -90,8 +103,8 @@ function Draft({ run }: { run: Run }) {
     <section className="portalCard">
       <h2>Prepare an edition</h2>
       <p>
-        The worker builds a PDF and an editable presentation from World Bank
-        indicators. An independent editor must review every edition before
+        The worker builds a PDF and an editable presentation from World Bank or
+        UN indicators. An independent editor must review every edition before
         release.
       </p>
       <form onSubmit={submit}>
@@ -104,11 +117,15 @@ function Draft({ run }: { run: Run }) {
           </label>
           <label>
             Indicator
-            <select name="metric">
-              <option value="all">All indicators</option>
-              {metrics.map((m) => (
+            <select
+              name="metric"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            >
+              <option value="all">Access digest · three indicators</option>
+              {(catalog?.series ?? metrics).map((m) => (
                 <option key={m.code} value={m.code}>
-                  {m.name}
+                  {m.name} · {m.code}
                 </option>
               ))}
             </select>
@@ -117,7 +134,7 @@ function Draft({ run }: { run: Run }) {
             <label key={k}>
               {i ? "End year" : "Start year"}
               <select name={k} defaultValue={i ? years.at(-1) : years[0]}>
-                {years.map((y) => (
+                {periods.map((y) => (
                   <option key={y}>{y}</option>
                 ))}
               </select>
@@ -352,9 +369,15 @@ function Reader({
       </div>
       <div className="readerGrid">
         <div className="stack">
-          {report.indicators.map((r) => (
-            <Series key={r.code} r={r} />
-          ))}
+          {report.indicators.map((r) =>
+            report.registry ? (
+              <section className="portalCard" key={r.code}>
+                <StudyResult row={r as unknown as Study} lang="en" />
+              </section>
+            ) : (
+              <Series key={r.code} r={r} />
+            ),
+          )}
         </div>
         <div className="stack">
           {staff && <Decision staff={staff} e={e} />}
@@ -362,7 +385,7 @@ function Reader({
             <h3>Methods and sources</h3>
             <p>{report.method}</p>
             <p>{report.limitations}</p>
-            <p>World Development Indicators · {report.snapshot}</p>
+            <p>Data edition · {report.snapshot}</p>
             {e.published !== "-" && <p>Published {e.published.slice(0, 10)}</p>}
             <details>
               <summary>Edition fingerprint</summary>
@@ -386,6 +409,7 @@ export default function Publications({
   slug?: string;
   staff?: Staff;
 }) {
+  const catalog = useResource<Catalog>("/api/registry");
   const [selected, select] = useState(slug),
     [items, set] = useState<Edition[]>([]),
     [detail, show] = useState<Edition>(),
@@ -509,7 +533,7 @@ export default function Publications({
             <select value={topic} onChange={(e) => pick(e.target.value)}>
               <option value="">Any topic</option>
               <option value="all">Multi-indicator</option>
-              {metrics.map((m) => (
+              {(catalog?.series ?? metrics).map((m) => (
                 <option key={m.code} value={m.code}>
                   {m.name}
                 </option>
