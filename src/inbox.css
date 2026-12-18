@@ -83,3 +83,20 @@
     padding: 17px;
   }
 }
+.portal .inboxGrid .watchRule {
+  background: #f4f8f6;
+  padding: 1px 14px 14px;
+  margin: 14px 0;
+  border-radius: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal .inboxGrid .watchRule select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.portal .inboxGrid .portalCard {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,4 @@
-// v21 is additive. Positive integers specify bounded strings.
+// v22 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
@@ -298,6 +298,10 @@ const spec = {
       files: 900,
     },
     ["!series,edition", "state", "wake", "actor", "published"],
+  ],
+  indicatorWatches: [
+    { version: num, rules: 1000, language: 5, baseline: 2000 },
+    [],
   ],
   subscriptions: [
     {

@@ -1,3 +1,11 @@
+import {
+  triggers,
+  rulesFor,
+  sourceLines,
+} from "../backend/indicator-alerts.mjs";
+import { languages } from "../research/briefing.mjs";
+import { indicators, observe } from "../backend/studies.mjs";
+import { sha } from "../backend/editions.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./hosted-fixture.mjs";
@@ -258,4 +266,152 @@ test("worker suppresses delivery when the verified address has no matching Appwr
   await f.run();
   assert.equal(f.sent.length, 0);
   assert.equal((await f.view()).items[0].state, "Suppressed");
+});
+
+const metric = "SP.POP.TOTL";
+const selected = {
+  ...subscription,
+  metric,
+  language: "fr",
+  cadence: "Off",
+  mailReports: false,
+  rules: [{ code: metric, mode: "Above", threshold: 100 }],
+};
+async function refresh(f, value, year = 2024, series = metric) {
+  const body = JSON.stringify({
+    values: { NGA: { [year]: value } },
+    unit: "people",
+  });
+  const job = {
+    digest: sha(body),
+    state: "Current",
+    lease: "-",
+    attempts: 0,
+    wake: new Date(f.clock()).toISOString(),
+    updated: new Date(f.clock()).toISOString(),
+  };
+  const op = (await f.db.get("indicatorJobs", series)) ? "patch" : "add";
+  await f.db[op]("indicatorJobs", series, job);
+  await f.db[op]("indicatorChunks", series, { series, part: 0, body });
+}
+test("all 827 codes support watches with bounded unique rules and validated thresholds", async () => {
+  assert.equal(indicators.size, 827);
+  for (const code of indicators.keys()) {
+    const rules = [{ code, mode: "Change" }];
+    assert.deepEqual(rulesFor({ rules }, code, assert.ok), rules);
+  }
+  const f = await setup();
+  for (const patch of [
+    { language: "xx" },
+    { rules: [] },
+    { rules: [{ code: metric, mode: "Unknown" }] },
+    { rules: [...selected.rules, ...selected.rules] },
+    { rules: [{ code: metric, mode: "Above", threshold: "100" }] },
+    { rules: [...selected.rules, { code: "BAD", mode: "Rise" }] },
+    {
+      rules: [
+        ...selected.rules,
+        ...Array.from(indicators.keys())
+          .slice(0, 3)
+          .map((code) => ({ code, mode: "Rise" })),
+      ],
+    },
+  ])
+    await assert.rejects(f.save({ ...selected, ...patch }));
+  assert.equal((await f.view()).subscription.version, 0);
+});
+test("thresholds cross strictly, missing values are distinct from zero, and older years cannot trigger", () => {
+  const p = { year: 2024, level: 0, count: 1, unit: "kWh" };
+  const fires = (mode, change) =>
+    triggers({ mode, threshold: 0 }, p, { ...p, ...change });
+  assert.ok(fires("Above", { level: 0.01 }));
+  assert.ok(fires("Below", { level: -1 }));
+  assert.ok(fires("Rise", { level: 1 }));
+  assert.ok(fires("Fall", { level: -2 }));
+  assert.ok(fires("Change", { year: 2025 }));
+  assert.ok(fires("Change", { count: 2 }));
+  for (const change of [
+    { level: 0 },
+    { year: 2023, level: 1 },
+    { level: 1, unit: "Wh" },
+    { level: null },
+  ])
+    assert.ok(!fires("Above", change));
+  assert.ok(triggers({ mode: "Change" }, { ...p, level: null }, p));
+});
+test("hourly monitoring batches matching changes once, re-arms after reversal and suppresses mail on unsubscribe", async () => {
+  const f = await setup(),
+    second = "EG.ELC.ACCS.ZS";
+  await refresh(f, 100);
+  await refresh(f, 40, 2024, second);
+  const rules = [...selected.rules, { code: second, mode: "Rise" }];
+  await f.save({ ...selected, rules });
+  assert.deepEqual((await f.view()).subscription.rules, rules);
+  const hour = async () => {
+    f.advance(3600000);
+    await f.run();
+  };
+  await hour();
+  assert.equal(f.sent.length, 0);
+  await refresh(f, 110);
+  await refresh(f, 45, 2024, second);
+  f.advance(3600000);
+  await Promise.all([f.run(), f.run()]);
+  assert.equal(f.sent.length, 1);
+  assert.match(f.sent[0].subject, /Alerte sur les indicateurs/);
+  assert.match(f.sent[0].content, /Observation précédente/);
+  assert.match(f.sent[0].content, /Seuil · 100/);
+  assert.match(f.sent[0].content, /EG.ELC.ACCS.ZS/);
+  assert.match(f.sent[0].content, /se désabonner/);
+  await refresh(f, 120);
+  await hour();
+  await refresh(f, 90);
+  await hour();
+  assert.equal(f.sent.length, 1);
+  await refresh(f, 101);
+  f.advance(3600000);
+  await notificationTick(f.db, null, f.clock);
+  assert.equal((await f.view()).unread, 2);
+  await f.save({ op: "unsubscribe" });
+  await f.run();
+  assert.equal(f.sent.length, 1);
+  assert.deepEqual((await f.view()).subscription.rules, []);
+});
+test("all delivery languages render all selected series and preserve email opt-in", async () => {
+  for (const [language, title] of Object.entries({
+    en: "Intelligence report",
+    fr: "Rapport d’analyse",
+    pt: "Relatório de análise",
+    sw: "Ripoti ya uchambuzi",
+    ar: "تقرير تحليلي",
+  })) {
+    const f = await setup();
+    const codes = [metric, "EG.ELC.ACCS.ZS", "SG_NHR_CMPLNC"];
+    await f.save({
+      ...subscription,
+      metric,
+      language,
+      rules: codes.map((code) => ({ code, mode: "Off" })),
+    });
+    f.advance(86400000);
+    await f.run();
+    assert.ok(f.sent[0].subject.includes(title));
+    for (const code of codes) assert.ok(f.sent[0].content.includes(code));
+    assert.equal((f.sent[0].content.match(/SHA-256/g) ?? []).length, 3);
+  }
+});
+test("all registry summaries retain provenance and fit a three-indicator notice in every delivery language", async () => {
+  for (const code of indicators.keys()) {
+    const row = await observe(null, code, "AFR");
+    for (const lang of languages) {
+      const text = sourceLines(row, lang).join("\n");
+      assert.ok(
+        text.includes(row.hash) &&
+          text.includes(code) &&
+          text.includes(row.url),
+      );
+      assert.doesNotMatch(text, /undefined|NaN/);
+      assert.ok(text.length < 1600);
+    }
+  }
 });

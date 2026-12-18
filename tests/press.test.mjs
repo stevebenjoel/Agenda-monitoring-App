@@ -36,9 +36,9 @@ const tick = (f, send, config = settings) =>
     f.clock,
     send,
   );
-async function edition() {
+async function edition(input = draft) {
   const f = publishing();
-  await f.act(f.staff, draft);
+  await f.act(f.staff, input);
   await f.tick();
   const [review] = (await f.read(f.admin)).items;
   const data = {
@@ -197,4 +197,21 @@ test("anonymous Arabic feed and release link stay synchronized with the publicat
   } finally {
     http.close();
   }
+});
+test("localized releases disseminate every frozen registry series in the approved bundle", async () => {
+  const codes = ["SP.POP.TOTL", "SG_NHR_CMPLNC", "EG.ELC.ACCS.ZS"];
+  const f = await edition({
+    ...draft,
+    metric: codes[0],
+    additional: codes.slice(1),
+  });
+  for (const lang of ["en", "fr", "pt", "sw", "ar"]) {
+    const [r] = await pressRoom(f.db, c, lang);
+    for (const code of codes) assert.ok(r.body.includes(code));
+    assert.equal(r.body.match(/SHA-256/g).length, 3);
+    assert.match(r.body, /unstats.un.org/);
+    assert.ok(pressFeed([r], origin, lang).includes(codes[2]));
+  }
+  await f.withdraw();
+  assert.deepEqual(await pressRoom(f.db, c, "ar"), []);
 });

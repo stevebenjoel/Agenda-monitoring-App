@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 42 indicator alerts](docs/HOSTED_NOTIFICATIONS.md) adds personalized statistical watches, multilingual inbox and email reports, and complete multi-indicator press releases. Apply [Appwrite schema v22](docs/APPWRITE_COOLIFY.md#schema-v22) before upgrading the gateway and worker.
+
 Phase 41 connects the full registry to [scheduled publications and exports](docs/HOSTED_PUBLICATIONS.md) and the [licensed data API](docs/HOSTED_DEVELOPER.md#phase-41-registry-access).
 
 [Phase 40 institutional impact](docs/INDICATOR_IMPACT.md) links reviewed outcomes to all 827 indicators for project scoring, institutional rankings and award nominations.

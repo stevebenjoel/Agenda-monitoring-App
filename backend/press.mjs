@@ -1,4 +1,5 @@
-import { studyLines } from "../src/study.ts";
+import { sourceLines, wording } from "./indicator-alerts.mjs";
+import { placeLabel } from "../research/briefing.mjs";
 import { languages, renderBrief } from "../research/briefing.mjs";
 import { metrics } from "../src/atlasData.ts";
 import { sha } from "./editions.mjs";
@@ -103,11 +104,14 @@ function report(c, lang, r) {
       "Report",
       r.$id,
       r.published,
-      d.title,
+      wording(lang).report +
+        " · " +
+        placeLabel(d.place, lang) +
+        " · " +
+        d.indicators.map((i) => i.code).join(" · "),
       [
         t[1] + " " + t[7] + " " + d.edition + ".",
-        ...studyLines(d.indicators[0], lang),
-        d.indicators[0].publisher + " · " + d.metric + " · " + d.snapshot,
+        ...d.indicators.map((i) => sourceLines(i, lang).join("\n")),
       ],
       "/library/" + r.$id,
     );

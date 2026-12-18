@@ -1,8 +1,15 @@
-import { indicators, observe, studyLines } from "./studies.mjs";
+import {
+  saveWatches,
+  settings,
+  watching,
+  digest,
+  wording,
+} from "./indicator-alerts.mjs";
+import { indicators } from "./studies.mjs";
 import { key, iso, controls } from "./spending.mjs";
 import { validId } from "./config.mjs";
 import { publicRecords } from "./public.mjs";
-import { placeLabel, briefData, renderBrief } from "../research/briefing.mjs";
+import { briefData, renderBrief } from "../research/briefing.mjs";
 import { countries, regions, metrics, years } from "../src/atlasData.ts";
 
 const never = "9999-12-31T23:59:59.999Z";
@@ -79,6 +86,13 @@ export async function preference(t, actor, x, now = Date.now()) {
   );
   const version = previous.version + 1,
     nextReport = nextEdition(cadence, now);
+  const monitor = await saveWatches(
+    t,
+    id,
+    { version, metric, place },
+    stop ? {} : x,
+    requireValid,
+  );
   const row = {
     version,
     place,
@@ -92,7 +106,7 @@ export async function preference(t, actor, x, now = Date.now()) {
     checked: iso(now),
     nextReport,
     wake:
-      watch && iso(now + 3600000) < nextReport
+      (monitor || watch) && iso(now + 3600000) < nextReport
         ? iso(now + 3600000)
         : nextReport,
   };
@@ -120,11 +134,12 @@ export async function preference(t, actor, x, now = Date.now()) {
 export async function inbox(db, actor, after) {
   requireValid(actor.verified && (!after || validId(after)));
   const account = actor.account;
-  const [sub, rows, unread, workers] = await Promise.all([
+  const [sub, rows, unread, workers, config] = await Promise.all([
     db.get("subscriptions", account),
     db.list("notifications", { account }, 16, "$createdAt", after),
     db.count("notifications", { account, unread: true }),
     db.list("workers", {}, 20, "seen"),
+    db.get("indicatorWatches", account),
   ]);
   const active = workers.filter(
     (w) =>
@@ -132,7 +147,10 @@ export async function inbox(db, actor, after) {
       Date.parse(w.seen) > Date.now() - 90000,
   );
   return {
-    subscription: sub ?? defaults,
+    subscription: {
+      ...(sub ?? defaults),
+      ...settings(sub ?? defaults, config),
+    },
     unread,
     periods,
     worker: !!active.length,
@@ -185,7 +203,14 @@ export async function notify(
     version: s?.version ?? 0,
   });
 }
-export function report(s, locale, now, projects) {
+export function report(
+  s,
+  locale,
+  now,
+  projects,
+  lang = labels[locale] ?? "en",
+) {
+  const w = wording(lang);
   const year = years.at(-1);
   const data = briefData({
     places: [s.place],
@@ -193,7 +218,7 @@ export function report(s, locale, now, projects) {
       s.metric === "all"
         ? [0, 1, 2]
         : [metrics.findIndex((m) => m.code === s.metric)],
-    lang: labels[locale] ?? "en",
+    lang,
     year,
     base: years.at(-6),
   });
@@ -211,12 +236,17 @@ export function report(s, locale, now, projects) {
       ].join("\n"),
     ),
     b.note,
-    "Public projects matching this geography and topic · " +
+    w.publicProjects +
+      " · " +
       projects.length +
-      " as of " +
+      " · " +
       iso(now).slice(0, 10) +
-      "\nProjects with newly released evidence since " +
+      "\n" +
+      w.projects +
+      " · " +
       s.reportSince.slice(0, 10) +
+      " – " +
+      iso(now).slice(0, 10) +
       " · " +
       projects.filter((r) =>
         r.evidence.some(
@@ -225,21 +255,23 @@ export function report(s, locale, now, projects) {
       ).length,
   ].join("\n\n");
   return {
-    title: s.cadence + " intelligence report · " + iso(now).slice(0, 10),
+    title:
+      (lang === "en" ? s.cadence + " intelligence report" : w.report) +
+      " · " +
+      iso(now).slice(0, 10),
     body,
   };
 }
-function matching(records, s) {
+function matching(records, s, rules) {
   return records.filter(
     (r) =>
-      (s.metric === "all" || s.metric === r.metric) &&
+      (s.metric === "all" || rules.some((rule) => rule.code === r.metric)) &&
       (s.place === "AFR" ||
         s.place === r.country ||
         countries.some((c) => c.code === r.country && c.region === s.place)),
   );
 }
 async function scheduled(db, s, now, records) {
-  const projects = matching(records, s);
   await db.transaction(async (t) => {
     const row = await t.get("subscriptions", s.$id);
     if (
@@ -250,10 +282,13 @@ async function scheduled(db, s, now, records) {
     )
       return;
     const p = await t.get("profiles", s.$id);
+    const config = await t.get("indicatorWatches", s.$id);
+    const { rules, language } = settings(s, config);
+    const projects = matching(records, s, rules);
     const due = s.nextReport <= iso(now);
     const nextReport = due ? nextEdition(s.cadence, now) : s.nextReport;
     const wake =
-      s.watch && iso(now + 3600000) < nextReport
+      (s.watch || watching(rules)) && iso(now + 3600000) < nextReport
         ? iso(now + 3600000)
         : nextReport;
     await t.patch("subscriptions", s.$id, {
@@ -264,25 +299,38 @@ async function scheduled(db, s, now, records) {
     });
     if (!p || p.disabled || p.removal || (await t.get("sessionLocks", s.$id)))
       return;
+    const lang = language || labels[p.locale] || "en",
+      w = wording(lang);
+    const result = await digest(t, s, config, rules, lang, due);
+    if (result.matched.length) {
+      await notify(
+        t,
+        s.$id,
+        key("indicator", s.version, s.checked),
+        "Indicator",
+        w.alert + " · " + result.place,
+        [result.place, ...result.alerts].join("\n\n"),
+        "/intelligence?country=" +
+          encodeURIComponent(s.place) +
+          "&series=" +
+          result.matched[0],
+        now,
+        s,
+      );
+    }
     if (due) {
-      let edition;
-      if (s.metric === "all") edition = report(s, p.locale, now, projects);
-      else {
-        const r = await observe(t, s.metric, s.place);
-        edition = {
-          title: s.cadence + " intelligence report · " + iso(now).slice(0, 10),
-          body: [
-            placeLabel(s.place, labels[p.locale] ?? "en") + " · " + r.name,
-            "Agenda 2063 · Goal " + r.goal,
-            ...studyLines(r, labels[p.locale] ?? "en"),
-            "Public projects matching this geography and topic · " +
-              projects.length,
-            r.publisher + " · " + r.code + " · " + r.updated,
-            r.url,
-            "SHA-256 " + r.hash,
-          ].join("\n"),
-        };
-      }
+      const edition =
+        s.metric === "all"
+          ? report(s, p.locale, now, projects, lang)
+          : {
+              title:
+                w.report + " · " + result.place + " · " + iso(now).slice(0, 10),
+              body: [
+                result.place,
+                ...result.reports,
+                w.publicProjects + " · " + projects.length,
+              ].join("\n\n"),
+            };
       await notify(
         t,
         s.$id,
@@ -309,10 +357,8 @@ async function scheduled(db, s, now, records) {
           s.$id,
           s.checked,
           "Evidence",
-          "New evidence in your watchlist",
-          n +
-            (n === 1 ? " matching project has" : " matching projects have") +
-            " newly released evidence. Check current sources in the directory.",
+          w.evidence,
+          w.projects + " · " + n,
           "/institutions",
           now,
           s,
@@ -385,6 +431,12 @@ async function dispatch(db, id, channel, clock) {
           t.identifier === u.email &&
           t.expired === false,
       );
+      const config = await db.get("indicatorWatches", task.account);
+      const lang =
+        (config?.version === task.version && config.language) ||
+        labels[p.locale] ||
+        "en";
+      const w = wording(lang);
       const fresh = await db.get("notifications", id);
       if (
         target?.$id &&
@@ -400,20 +452,17 @@ async function dispatch(db, id, channel, clock) {
         !(await controls(db)).paused
       ) {
         const link = channel.origin + "/account/notifications";
-        const body =
-          task.kind === "Report"
-            ? task.body
-            : "A new update is available in your private inbox.";
+        const publicDigest =
+          task.kind === "Report" || task.kind === "Indicator";
+        const body = publicDigest
+          ? task.body + "\n" + channel.origin + task.link
+          : w.privateUpdate;
         await channel.messaging.createEmail({
           messageId: id,
           targets: [target.$id],
           subject:
-            "Agenda 2063 Monitor · " +
-            (task.kind === "Report" ? task.title : "Account update"),
-          content:
-            body +
-            "\n\nOpen inbox and manage subscriptions or unsubscribe\n" +
-            link,
+            "Agenda 2063 Monitor · " + (publicDigest ? task.title : w.account),
+          content: body + "\n\n" + w.manage + "\n" + link,
           html: false,
         });
         state = "Accepted";

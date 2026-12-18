@@ -511,6 +511,16 @@ try {
   });
   await page.getByText(/Notifications & subscriptions/).click();
   await page.getByLabel("Geography").selectOption("NGA");
+  await page
+    .getByRole("combobox", { name: "Topic", exact: true })
+    .selectOption("EG.ELC.ACCS.ZS");
+  await page.getByLabel("Alert rule 1").selectOption("Above");
+  await page.getByLabel("Threshold 1").fill("70");
+  await page.getByText("Add indicator", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Indicator 2", exact: true })
+    .selectOption("SP.POP.TOTL");
+  await page.getByLabel("Delivery language").selectOption("fr");
   await page.getByLabel("Report schedule").selectOption("Daily");
   await page.getByLabel("Email scheduled reports").check();
   await page.getByLabel(/I agree to receive/).check();
@@ -519,8 +529,17 @@ try {
   notices.advance(8 * 3600000);
   await notificationTick(notices.db, null, notices.clock);
   await page.getByText("Refresh inbox").click();
-  await page.getByText(/Daily intelligence report/).click();
-  await page.locator(".noticeBody").getByText(/62.5%/).first().waitFor();
+  await page.getByText(/Rapport d’analyse/).click();
+  await page
+    .locator(".noticeBody")
+    .getByText(/SP.POP.TOTL/)
+    .first()
+    .waitFor();
+  await page
+    .locator(".noticeBody")
+    .getByText(/62[.,]5%/)
+    .first()
+    .waitFor();
   await page.setViewportSize({ width: 1280, height: 900 });
   await audit.check(page, "inbox");
   await page.screenshot({ path: ".local/inbox.png", fullPage: true });
