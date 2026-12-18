@@ -490,6 +490,9 @@ try {
   );
   await page.getByText("Refresh usage").click();
   await page.getByText("sample-request").waitFor();
+  await page.getByText("Indicator filters and pagination").click();
+  await page.getByLabel(/Licensed indicator/).selectOption("SG_NHR_CMPLNC");
+  await page.getByText(/indicators\?indicator=SG_NHR_CMPLNC/).waitFor();
   await audit.check(page, "developer");
   await page.screenshot({ path: ".local/developer.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
@@ -568,6 +571,8 @@ try {
   await page.setViewportSize({ width: 1280, height: 920 });
   await click("Publications");
   await page.locator('select[name="place"]').selectOption("NGA");
+  await page.locator('select[name="metric"]').selectOption("SP.POP.TOTL");
+  await page.getByLabel("Indicator 2 (optional)").selectOption("SG_NHR_CMPLNC");
   await click("Generate draft");
   await click("Inspect edition");
   await page.getByText("Another editor must review your work.").waitFor();
@@ -581,7 +586,7 @@ try {
   await page.getByLabel(/I checked the figures/).check();
   await click("Record publication decision");
   await page.getByText("View public edition").click();
-  await page.getByText("Nigeria · Development indicators").waitFor();
+  await page.getByText("Nigeria · SP.POP.TOTL · SG_NHR_CMPLNC").waitFor();
   await page
     .getByText(/Research library/)
     .first()

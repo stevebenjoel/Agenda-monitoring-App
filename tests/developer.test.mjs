@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { developer } from "../backend/developer.mjs";
 import { partnerSecrets } from "../backend/partners.mjs";
@@ -249,4 +249,97 @@ test("signed partner feed requires approval, exact mappings, freshness, provenan
   assert.equal((await f.dev.view(f.member)).imports, undefined);
   await f.adminAction({ ...change, enabled: false, version: 1 });
   assert.equal((await post()).status, 403);
+});
+
+test("licensed catalogue pages and observations cover every registry code with typed units, source and quota enforcement", async () => {
+  const f = await fixture(),
+    auth = await f.startDev("indicators", 900);
+  const read = async (q) =>
+    (await f.dev.data(auth, "indicators", q, "registry")).body;
+  for (const q of [
+    "catalog=0",
+    "catalog=1&country=NGA",
+    "catalog=1&indicator=SP.POP.TOTL",
+    "indicator=unknown",
+    "indicator=SP.POP.TOTL&year=1999",
+    "indicator=SP.POP.TOTL&indicator=SP.POP.TOTL",
+  ])
+    await assert.rejects(read(q), { status: 422 });
+  const catalogue = [];
+  let cursor = null;
+  do {
+    const page = await read(
+      "catalog=1&limit=50" + (cursor ? "&after=" + cursor : ""),
+    );
+    catalogue.push(...page.rows);
+    cursor = page.next;
+  } while (cursor);
+  assert.equal(new Set(catalogue.map((m) => m.code)).size, 827);
+  assert.equal(new Set(catalogue.map((m) => m.goal)).size, 20);
+  assert.equal(new Set(catalogue.map((m) => m.aspiration)).size, 7);
+  for (const m of catalogue) {
+    const {
+      rows: [r],
+    } = await read("country=NGA&year=2024&indicator=" + m.code);
+    assert.equal(r.indicator, m.code);
+    assert.equal(r.goal, m.goal);
+    assert.equal(r.aspiration, m.aspiration);
+    assert.ok(r.unit && r.source && r.revision.length === 64);
+    assert.ok(r.value === null || Number.isFinite(r.value));
+  }
+  const p = await read("indicator=SP.POP.TOTL&year=2024&limit=50");
+  assert.equal(p.rows.length, 50);
+  assert.equal(
+    (await read("indicator=SP.POP.TOTL&year=2024&after=" + p.next)).rows.length,
+    5,
+  );
+  await assert.rejects(
+    read("indicator=SG_NHR_CMPLNC&year=2024&after=" + p.next),
+    { status: 422 },
+  );
+  assert.equal((await f.db.list("apiCalls", {}, 1000)).length, 846);
+});
+test("catalogue uses the licensed indicators scope and shares quotas with observation requests", async () => {
+  const f = await fixture(),
+    auth = await f.startDev("countries");
+  await assert.rejects(f.dev.data(auth, "indicators", "catalog=1", "a"), {
+    status: 403,
+  });
+  const g = await fixture(),
+    authorization = await g.startDev("indicators", 2);
+  const url = "/api/v1/developer/data/indicators?";
+  const call = (q) => send(g, url + q, { authorization });
+  assert.equal((await call("catalog=1")).status, 200);
+  const res = await call("country=NGA&indicator=SP.POP.TOTL&year=2024");
+  const [r] = JSON.parse(res.data).rows;
+  assert.equal(r.value, 232679478);
+  assert.equal(r.percent, undefined);
+  assert.equal((await call("catalog=1")).status, 429);
+});
+test("licensed pages cannot mix vintages after an indicator refresh", async () => {
+  const f = await fixture(),
+    auth = await f.startDev();
+  const series = "SP.POP.TOTL",
+    query = "indicator=" + series + "&year=2024";
+  const read = (extra) =>
+    f.dev.data(auth, "indicators", query + extra, "refresh");
+  const first = await read("&limit=1");
+  const body = JSON.stringify({
+    unit: "people",
+    values: { NGA: { 2024: 123 } },
+  });
+  await f.db.add("indicatorJobs", series, {
+    digest: createHash("sha256").update(body).digest("hex"),
+    state: "Current",
+    lease: "-",
+    attempts: 0,
+    wake: new Date(f.clock()).toISOString(),
+    updated: new Date(f.clock()).toISOString(),
+  });
+  await f.db.add("indicatorChunks", "new", { series, part: 0, body });
+  await assert.rejects(read("&after=" + first.body.next), { status: 422 });
+  const fresh = await read("&country=NGA");
+  assert.equal(fresh.body.rows[0].value, 123);
+  assert.equal(fresh.body.rows[0].origin, "Worker");
+  assert.equal(fresh.remaining, 1);
 });

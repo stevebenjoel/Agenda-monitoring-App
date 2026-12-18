@@ -53,6 +53,7 @@ export default function Developer({ admin = false }: { admin?: boolean }) {
     [error, fail] = useState(""),
     [token, reveal] = useState(""),
     [busy, wait] = useState(false),
+    [indicator, selectIndicator] = useState("SP.POP.TOTL"),
     [cursor, move] = useState("");
   async function load(body?: object, after = cursor) {
     wait(true);
@@ -237,20 +238,32 @@ export default function Developer({ admin = false }: { admin?: boolean }) {
                 </code>
                 <details>
                   <summary>Indicator filters and pagination</summary>
+                  <label>
+                    Licensed indicator ({d.metrics.length})
+                    <select
+                      value={indicator}
+                      style={{ width: "100%", minWidth: 0 }}
+                      onChange={(e) => selectIndicator(e.target.value)}
+                    >
+                      {d.metrics.map((m) => (
+                        <option key={m.code} value={m.code}>
+                          {m.code} · {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <code>
                     curl -H "Authorization: Bearer $AGENDA_KEY" "{root}
-                    indicators?country=NGA&amp;year={d.years.at(-1)}"
+                    indicators?indicator={indicator}&amp;country=NGA&amp;year=
+                    {Math.min(2024, d.years.at(-1)!)}"
                   </code>
                   <p>
-                    Choose a year from {d.years[0]} to {d.years.at(-1)}. Missing
-                    percentages return null. Filter with indicator equal to one
-                    of these codes.
+                    Choose a year from {d.years[0]} to {d.years.at(-1)}. Read
+                    value with its unit and source. Missing values return null.
+                    Request <code>indicators?catalog=1</code> for codes and
+                    Agenda mappings. Omitting both filters returns the original
+                    three access series.
                   </p>
-                  {d.metrics.map((m) => (
-                    <p key={m.code}>
-                      {m.code} · {m.name}
-                    </p>
-                  ))}
                   <p>
                     Read rows from the JSON response. Pass next as after with
                     the same filters until next is null. Each page holds 1–50

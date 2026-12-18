@@ -7,7 +7,8 @@ import { indicators, observe, studies } from "../backend/studies.mjs";
 import { design, metrics } from "../backend/intelligence.mjs";
 import { study, studyLines, matchSeries } from "../src/study.ts";
 import { questionScope } from "../research/briefing.mjs";
-import { buildEdition } from "../backend/editions.mjs";
+import { pdf } from "../backend/render-publication.mjs";
+import { buildEdition, exportData } from "../backend/editions.mjs";
 import { options } from "../backend/director.mjs";
 const metric = indicators.get("SP.POP.TOTL");
 test("all registered series are selectable by code and supported by research, Ask and editions", async () => {
@@ -48,6 +49,16 @@ test("all registered series are selectable by code and supported by research, As
       );
       assert.equal(d.indicators[0].level, row.level);
       assert.ok(JSON.stringify(d, null, 2).length < 9000);
+      assert.equal(
+        JSON.parse(exportData(d, "json")).indicators[0].level,
+        row.level,
+      );
+      assert.ok(exportData(d, "csv").toString().includes(m.code));
+      assert.equal(
+        (await pdf(d)).toString("latin1").match(/\/Type \/Page\b/g).length,
+        2,
+        m.code,
+      );
       editions++;
     }
   }

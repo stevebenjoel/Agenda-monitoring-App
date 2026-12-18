@@ -1,4 +1,5 @@
 import { indicators, observe, studyLines } from "./studies.mjs";
+import { framework } from "../research/framework.mjs";
 import { scopes } from "../research/briefing.mjs";
 import { createHash } from "node:crypto";
 import {
@@ -14,8 +15,27 @@ export const sha = (v) => createHash("sha256").update(v).digest("hex");
 export const percent = (v) => (v === null ? "No data" : v.toFixed(1) + "%");
 export const movement = (v) =>
   v === null ? "No comparison" : (v > 0 ? "+" : "") + v.toFixed(1) + " pp";
+export function editionCodes(x) {
+  const extra = x.additional ?? [];
+  if (!Array.isArray(extra) || extra.length > 2) return null;
+  const codes = [x.metric, ...extra];
+  if (
+    extra.length &&
+    (new Set(codes).size !== codes.length ||
+      !codes.every((code) => indicators.has(code)))
+  )
+    return null;
+  return codes;
+}
 export const seriesFor = (x) =>
-  key("edition", x.place, x.metric, x.base, x.year);
+  key(
+    "edition",
+    x.place,
+    x.metric,
+    x.base,
+    x.year,
+    ...(editionCodes(x)?.slice(1) ?? []),
+  );
 export function snapshot(x, edition, now) {
   const { place, metric, base, year } = x;
   const geography = place === "AFR" ? "Africa" : nameOf(place);
@@ -113,6 +133,8 @@ export function snapshot(x, edition, now) {
 }
 export async function buildEdition(db, x, edition, now) {
   const { place, metric, base, year } = x;
+  const codes = editionCodes(x);
+  if (!codes) return null;
   if (metric === "all") return snapshot(x, edition, now);
   if (
     !indicators.has(metric) ||
@@ -124,35 +146,67 @@ export async function buildEdition(db, x, edition, now) {
     base >= year
   )
     return null;
-  const r = await observe(db, metric, place, base, year);
-  if (r.level === null) return null;
+  const rows = [];
+  for (const code of codes) {
+    const r = await observe(db, code, place, base, year);
+    if (r.level === null) return null;
+    const aspiration = framework.goals[r.goal - 1].aspiration;
+    rows.push({
+      ...r,
+      aspiration,
+      provider: indicators.get(code).provider,
+      definition:
+        "Aspiration " +
+        aspiration +
+        " · Goal " +
+        r.goal +
+        " · " +
+        (r.context ? "Contextual series" : "Editorial mapping") +
+        " · " +
+        r.code,
+      gap: null,
+    });
+  }
+  const r = rows[0],
+    multi = rows.length > 1;
+  const topic = multi ? codes.join(" · ") : r.name;
   const geography = place === "AFR" ? "Africa" : nameOf(place);
-  const definition =
-    "Goal " +
-    r.goal +
-    " · " +
-    (r.context ? "Contextual series" : "Editorial mapping") +
-    " · " +
-    r.code;
+
   return {
     registry: true,
     place,
     geography,
     single: countries.some((c) => c.code === place),
     metric,
-    topic: r.name,
+    topic,
+    ...(multi ? { additional: codes.slice(1) } : {}),
     base,
     year,
     edition,
     created: iso(now),
-    snapshot: r.updated,
-    title: geography + " · " + r.name,
-    finding: studyLines(r).join(". "),
+    snapshot: multi ? "See individual sources" : r.updated,
+    title: geography + " · " + topic,
+    finding: multi
+      ? rows
+          .map(
+            (i) =>
+              i.code +
+              " · " +
+              i.level.toLocaleString("en", { maximumSignificantDigits: 8 }) +
+              i.suffix +
+              " (" +
+              i.count +
+              "/" +
+              i.total +
+              " reporting)",
+          )
+          .join(" / ")
+      : studyLines(r).join(". "),
     method:
       "Geographic summaries use unweighted member medians and paired differences. A one-year linear projection requires four to six consecutive years with identical reporting members. Test error is the absolute error predicting the last year from earlier observations.",
     limitations:
       "Missing observations are omitted. Projections are exploratory, cannot establish causality and do not count toward performance scores.",
-    indicators: [{ ...r, definition, gap: null }],
+    indicators: rows,
   };
 }
 export const types = {
@@ -197,7 +251,18 @@ export function exportData(d, format) {
       "url",
       "sha256",
       ...(d.registry
-        ? ["forecast_year", "projection", "holdout_error", "change_unit"]
+        ? [
+            "forecast_year",
+            "projection",
+            "holdout_error",
+            "change_unit",
+            "aspiration",
+            "goal",
+            "context_only",
+            "provider",
+            "origin",
+            "status",
+          ]
         : []),
     ],
   ];
@@ -229,6 +294,12 @@ export function exportData(d, format) {
               p.year === d.year ? (r.forecast?.estimate ?? null) : null,
               p.year === d.year ? (r.forecast?.error ?? null) : null,
               r.changeUnit || r.unit,
+              r.aspiration ?? null,
+              r.goal,
+              r.context,
+              r.provider ?? null,
+              r.origin,
+              r.state,
             ]
           : []),
       ]);

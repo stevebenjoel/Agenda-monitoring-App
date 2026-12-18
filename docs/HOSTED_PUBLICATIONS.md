@@ -4,7 +4,7 @@ Open **/library** for search, geography and topic filters, individual report lin
 
 ## Prepare and release
 
-1. In **Administration → Publications** (/admin/publications) a verified researcher, editor or administrator with MFA selects a geography, [registry indicator](INDICATOR_RESEARCH.md) and two different observation years from 2000 onward. The three-series access digest uses the 2015–2024 archive. A valid report needs at least one endpoint observation in the end year. The server generates the text, numbers, provenance and version. Private mission narratives, inbox contents and institutional submissions are excluded.
+1. In **Administration → Publications** (/admin/publications) a verified researcher, editor or administrator with MFA selects a geography, one to three distinct [registry indicators](INDICATOR_RESEARCH.md) and two different observation years from 2000 onward. The three-series access digest uses the 2015–2024 archive. Each selected indicator needs a comparable end-year observation for the selected geography. The server generates the text, numbers, provenance and version. Private mission narratives, inbox contents and institutional submissions are excluded.
 2. Select **Generate draft**. The worker processes queued editions, generates the PDF and PPTX, and saves them privately. Refresh editions or check the inbox for review readiness. A failed rendering is retried up to three total attempts. After checking storage and worker logs, retry a failed edition or cancel it as the author.
 3. A different editor or administrator opens the edition, compares the figures with the cited sources and checks the downloads. Record a reason, confirm the checks and publish or reject. The gateway verifies the stored file hashes before publication. Reasons and account IDs stay private.
 4. Reusing the same geography, topic and period creates a new edition. Releasing it replaces the previous public version in one transaction. A reviewer can withdraw a public report immediately. Direct links and new download requests for replaced and withdrawn editions become unavailable. Previously downloaded copies cannot be recalled.
@@ -12,7 +12,15 @@ Open **/library** for search, geography and topic filters, individual report lin
 
 ## Formats and interpretation
 
-- Single-series editions contain annual observations and coverage, source information and an eligible projection with its test error. The presentation uses editable annual values. The CSV includes projection fields on the endpoint row.
+### Phase 41 registry editions
+
+All 827 series are available for selection. The [bundled release](INDICATORS.md) contains observations for 822. The five donor-side aid series require a worker update with applicable observations before they can appear in a report. For example, choose Nigeria, 2015–2024, population (`SP.POP.TOTL`) and national human rights institutions (`SG_NHR_CMPLNC`). Selecting the same codes in the same order, geography and period identifies the next edition. Each scheduled draft refreshes each series independently. If data become insufficient the worker defers the draft to the next interval and retains the public edition. Regional and continental reports exclude comparisons across incompatible local currencies.
+
+Each series has a separate PDF summary and annual observations page, an editable presentation slide and a section in the public reader. The library topic filter matches any code in the edition. The report keeps each measure in its original units. The three-series limit keeps a complete edition in the existing 9,000-character Appwrite record. Shorten the range if the stored report exceeds that limit.
+
+CSV exports include one row per series and year, with annual coverage, goal, aspiration, context flag, provider, origin, status and source hash. Changes, paired observations and any eligible projection and test error appear on the endpoint row. JSON preserves full precision and all frozen series. Verify its exact downloaded bytes against the edition fingerprint. Use the [licensed API](HOSTED_DEVELOPER.md#phase-41-registry-access) for current member-level values. Phase 41 requires no new Coolify variables or database migrations.
+
+### Original access digest
 - The following chart and coverage-gap descriptions apply to the access digest.
 - HTML includes annual charts, accessible observation tables, coverage, methods, citations and a SHA-256 fingerprint of the JSON download.
 - PDFKit generates a two-page A4 summary with annual levels and source links. PptxGenJS writes a widescreen presentation with editable charts and embedded workbooks. Incomplete series use editable tables so missing observations cannot be mistaken for zero.

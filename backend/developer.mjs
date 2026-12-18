@@ -4,6 +4,10 @@ import { key, iso, day } from "./spending.mjs";
 import { validId } from "./config.mjs";
 import { adapters, switchPartner, receive } from "./partners.mjs";
 import { countries, metrics, value, years } from "../src/atlasData.ts";
+import { indicators } from "./studies.mjs";
+import { registry } from "./registry.mjs";
+import { study } from "../src/study.ts";
+import { framework } from "../research/framework.mjs";
 import snapshot from "../src/atlas.json" with { type: "json" };
 
 function check(ok, status = 403, message = "Developer access denied.") {
@@ -24,13 +28,19 @@ async function paid(t, id, now, c) {
     ? m.$id
     : null;
 }
-function page(scope, query) {
+
+const catalogue = Array.from(indicators.values(), (m) => ({
+  ...m,
+  aspiration: framework.goals[m.goal - 1].aspiration,
+}));
+const catalogueId = hash(JSON.stringify(catalogue));
+async function page(t, scope, query, now) {
   const q = new URLSearchParams(query);
   const allowed = [
     "country",
     "limit",
     "after",
-    ...(scope === "indicators" ? ["year", "indicator"] : []),
+    ...(scope === "indicators" ? ["year", "indicator", "catalog"] : []),
   ];
   for (const k of q.keys())
     check(
@@ -42,38 +52,86 @@ function page(scope, query) {
     indicator = q.get("indicator"),
     year = q.get("year") ?? String(years.at(-1)),
     limit = q.get("limit") ?? "25";
+  const catalog = q.has("catalog");
+  const metric = indicators.get(indicator);
+  check(
+    !catalog ||
+      (q.get("catalog") === "1" &&
+        !q.has("country") &&
+        !q.has("year") &&
+        !q.has("indicator")),
+    422,
+    "Use catalog=1 with pagination only.",
+  );
   check(
     (country === null || countries.some((c) => c.code === country)) &&
-      (indicator === null || metrics.some((m) => m.code === indicator)) &&
-      years.map(String).includes(year) &&
+      (indicator === null || metric) &&
+      (metric
+        ? /^20[0-9]{2}$/.test(year) &&
+          Number(year) <= new Date(now).getUTCFullYear()
+        : years.map(String).includes(year)) &&
       /^(?:[1-9]|[1-4]\d|50)$/.test(limit),
     422,
     "Invalid filter or page size.",
   );
-  const rows = countries
-    .filter((c) => !country || c.code === country)
-    .flatMap(({ code, name, region }) => {
-      const place = { code, name, region };
-      return scope === "countries"
-        ? [place]
-        : metrics.flatMap((m, i) =>
-            indicator && indicator !== m.code
-              ? []
-              : [
-                  {
-                    ...place,
-                    indicator: m.code,
-                    label: m.name,
-                    year: Number(year),
-                    percent: value(code, i, Number(year)),
-                    source: m.url,
-                    publisher: m.publisher,
-                  },
-                ],
-          );
-    });
-  const cursor = (i) =>
-    key(snapshot.version, scope, country, indicator, year, i);
+  let revision = snapshot.version,
+    rows;
+  if (catalog) {
+    rows = catalogue;
+    revision = catalogueId;
+  } else if (metric) {
+    const data = await registry(t, indicator);
+    revision = hash(JSON.stringify([catalogueId, data.revision]));
+    const meta = study(
+      metric,
+      data,
+      "AFR",
+      countries.map((c) => c.code),
+      Number(year),
+      Number(year),
+    );
+    rows = countries
+      .filter((c) => !country || country === c.code)
+      .map(({ code, name, region }) => {
+        const value = data.values[code]?.[year] ?? null;
+        return {
+          code,
+          name,
+          region,
+          indicator,
+          label: metric.name,
+          year: Number(year),
+          value,
+          unit: meta.unit,
+          ...(meta.suffix === "%" ? { percent: value } : {}),
+          goal: metric.goal,
+          aspiration: framework.goals[metric.goal - 1].aspiration,
+          context: metric.context,
+          publisher: meta.publisher,
+          source: meta.url,
+          updated: meta.updated,
+          origin: data.origin,
+          revision: data.revision,
+        };
+      });
+  } else
+    rows = countries
+      .filter((c) => !country || c.code === country)
+      .flatMap(({ code, name, region }) => {
+        const place = { code, name, region };
+        return scope === "countries"
+          ? [place]
+          : metrics.map((m, i) => ({
+              ...place,
+              indicator: m.code,
+              label: m.name,
+              year: Number(year),
+              percent: value(code, i, Number(year)),
+              source: m.url,
+              publisher: m.publisher,
+            }));
+      });
+  const cursor = (i) => key(revision, scope, country, indicator, year, i);
   const index = q.has("after")
     ? rows.findIndex((_, i) => cursor(i) === q.get("after"))
     : 0;
@@ -81,7 +139,7 @@ function page(scope, query) {
   const end = index + Number(limit);
   return {
     version: 1,
-    snapshot: snapshot.version,
+    snapshot: revision,
     terms,
     rows: rows.slice(index, end),
     next: end < rows.length ? cursor(end) : null,
@@ -94,8 +152,11 @@ export function developer(db, c, users, clock = Date.now) {
     const common = {
       period,
       terms,
-      years,
-      metrics: metrics.map(({ name, code }) => ({ name, code })),
+      years: Array.from(
+        { length: new Date(clock()).getUTCFullYear() - 1999 },
+        (_, i) => 2000 + i,
+      ),
+      metrics: catalogue,
       scopes,
     };
     const where = admin ? {} : { account: a.account };
@@ -301,13 +362,13 @@ export function developer(db, c, users, clock = Date.now) {
           profile.registered === user.registration,
       );
       check(r.membership === (await paid(t, id, now, c)));
-      const body = page(scope, query);
       const used = await t.count("apiCalls", { account: id, period });
       check(
         used < r.quota,
         429,
         "Daily quota reached. Resets at midnight UTC.",
       );
+      const body = await page(t, scope, query, now);
       // One deterministic slot per successful call across replicas and key rotations.
       await t.add("apiCalls", key("call", id, period, used), {
         account: id,

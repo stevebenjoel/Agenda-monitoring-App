@@ -1,3 +1,5 @@
+import { indicators } from "../backend/studies.mjs";
+import { registry } from "../backend/registry.mjs";
 import test from "node:test";
 import JSZip from "jszip";
 import assert from "node:assert/strict";
@@ -111,4 +113,123 @@ test("CSV preserves missing values and quotes formula-like labels, sparse decks 
   const csv = exportData({ ...d, geography: "=test" }, "csv").toString();
   assert.match(csv, /"'=test"/);
   assert.match(csv, /,20\d\d,,0,1,/);
+});
+
+test("scheduled registry bundles freeze each source and render every indicator into the public downloads", async () => {
+  const f = publishing();
+  const x = {
+    ...draft,
+    metric: "SP.POP.TOTL",
+    additional: ["SG_NHR_CMPLNC", "EG.ELC.ACCS.ZS"],
+    cadence: "Weekly",
+    base: 2000,
+  };
+  for (const additional of [
+    ["unknown"],
+    [x.metric],
+    ["SG_NHR_CMPLNC", "SG_NHR_CMPLNC"],
+    [...x.additional, "IT.NET.USER.ZS"],
+    "all",
+  ])
+    await assert.rejects(f.act(f.staff, { ...x, additional }), { status: 422 });
+  await f.act(f.staff, x);
+  await f.tick();
+  const [r] = (await f.read(f.admin)).items;
+  assert.equal(r.state, "Review");
+  await f.act(f.admin, decide(r));
+  const read = (fmt) => f.read(null, r.id, fmt);
+  const bytes = await read("json");
+  assert.equal(sha(bytes), r.digest);
+  const d = JSON.parse(bytes);
+  assert.deepEqual(
+    d.indicators.map((i) => i.code),
+    [x.metric, ...x.additional],
+  );
+  assert.equal(d.indicators[1].provider, "UN");
+  const csv = (await read("csv")).toString();
+  assert.equal(csv.trim().split("\r\n").length, 76);
+  assert.match(csv, /aspiration/);
+  for (const i of d.indicators)
+    assert.ok(csv.includes(i.code) && csv.includes(i.hash));
+  const pdf = await read("pdf");
+  assert.equal(pdf.toString("latin1").match(/\/Type \/Page\b/g).length, 6);
+  const slides = await JSZip.loadAsync(await read("pptx"));
+  assert.equal(slides.file(/^ppt\/slides\/slide\d+.xml$/).length, 5);
+  f.advance(8 * 86400000);
+  await f.tick();
+  await f.tick();
+  const [next] = (await f.read(f.admin)).items;
+  assert.equal(next.edition, 2);
+  assert.equal(next.state, "Review");
+  assert.deepEqual(next.additional, x.additional);
+  assert.deepEqual(await read("json"), bytes);
+});
+test("temporary data gaps defer a scheduled bundle without replacing the approved report", async () => {
+  const f = publishing(),
+    metric = "SP.POP.TOTL";
+  await f.act(f.staff, {
+    ...draft,
+    metric,
+    additional: ["SG_NHR_CMPLNC"],
+    cadence: "Weekly",
+  });
+  await f.tick();
+  const [r] = (await f.read(f.admin)).items;
+  await f.act(f.admin, decide(r));
+  const body = JSON.stringify({ values: { NGA: { 2023: 100 } } });
+  await f.db.add("indicatorJobs", metric, {
+    digest: sha(body),
+    state: "Current",
+    lease: "-",
+    attempts: 0,
+    wake: new Date(f.clock()).toISOString(),
+    updated: new Date(f.clock()).toISOString(),
+  });
+  await f.db.add("indicatorChunks", "new", { series: metric, part: 0, body });
+  f.advance(8 * 86400000);
+  await f.tick();
+  const next = await f.db.get("publications", r.id);
+  assert.equal(next.state, "Public");
+  assert.ok(
+    Date.parse(next.wake) > f.clock() &&
+      Date.parse(next.wake) < f.clock() + 9 * 86400000,
+  );
+  assert.equal((await f.read(null, r.id)).digest, r.digest);
+});
+test("series without a bundled snapshot can publish after an observed worker update", async () => {
+  for (const metric of indicators.keys()) {
+    if ((await registry(null, metric)).origin !== "No snapshot") continue;
+    const f = publishing();
+    await assert.rejects(f.act(f.staff, { ...draft, metric }), { status: 422 });
+    const body = JSON.stringify({
+      unit: "fixture units",
+      values: { NGA: { 2024: 0 } },
+    });
+    await f.db.add("indicatorJobs", metric, {
+      digest: sha(body),
+      state: "Current",
+      lease: "-",
+      attempts: 0,
+      wake: new Date(f.clock()).toISOString(),
+      updated: new Date(f.clock()).toISOString(),
+    });
+    await f.db.add("indicatorChunks", "fixture", {
+      series: metric,
+      part: 0,
+      body,
+    });
+    await f.act(f.staff, { ...draft, metric });
+    await f.tick();
+    const [r] = (await f.read(f.admin)).items;
+    assert.equal(r.state, "Review");
+    const [i] = JSON.parse(await f.read(f.admin, r.id, "json")).indicators;
+    assert.equal(i.level, 0);
+    assert.equal(i.origin, "Worker");
+    assert.equal(i.points[0].level, null);
+    assert.ok((await f.read(f.admin, r.id, "csv")).toString().includes(metric));
+    assert.equal(
+      (await f.read(f.admin, r.id, "pdf")).subarray(0, 5).toString(),
+      "%PDF-",
+    );
+  }
 });

@@ -6,6 +6,7 @@ import {
   snapshot,
   sha,
   seriesFor,
+  editionCodes,
   types,
   exportData,
 } from "./editions.mjs";
@@ -40,6 +41,11 @@ async function transition(t, r, patch, actor, action) {
   await t.patch("publications", r.$id, { ...patch, version: r.version + 1 });
 }
 async function queue(t, account, x, now) {
+  requireOk(
+    editionCodes(x),
+    422,
+    "Select up to three distinct registry series.",
+  );
   const series = seriesFor(x);
   const [prior] = await t.list("publications", { series }, 1, "edition");
   requireOk(
@@ -55,10 +61,15 @@ async function queue(t, account, x, now) {
         x.cadence,
       ),
     422,
-    "Select a valid period with reporting data and a draft schedule.",
+    "Choose a valid schedule and period with comparable end-year data for every selected indicator.",
   );
-  const body = JSON.stringify(d, null, 2),
+  const body = JSON.stringify(d, null, d.additional ? 0 : 2),
     id = key(series, edition);
+  requireOk(
+    body.length <= 9000,
+    422,
+    "Shorten the date range or select fewer indicators for this edition.",
+  );
   await t.add("publications", id, {
     series,
     edition,
@@ -220,20 +231,24 @@ export async function publicationTick(db, storage, clock = Date.now) {
         !(await t.get("sessionLocks", r.actor)) &&
         intact(r) &&
         latest.$id === r.$id;
-      await transition(
-        t,
-        r,
-        { wake: never },
-        "worker",
-        eligible ? "Scheduled new draft" : "Skipped publication schedule",
-      );
-      if (eligible)
-        await queue(
-          t,
-          r.actor,
-          { ...JSON.parse(r.body), cadence: r.cadence },
-          now,
-        );
+      let wake = never,
+        action = "Skipped publication schedule";
+      if (eligible) {
+        try {
+          await queue(
+            t,
+            r.actor,
+            { ...JSON.parse(r.body), cadence: r.cadence },
+            now,
+          );
+          action = "Scheduled new draft";
+        } catch (err) {
+          if (!(err instanceof Failure && err.status === 422)) throw err;
+          wake = nextEdition(r.cadence, now);
+          action = "Deferred unavailable publication";
+        }
+      }
+      await transition(t, r, { wake }, "worker", action);
       return;
     }
     if (!["Queued", "Rendering"].includes(r.state)) return;
@@ -306,6 +321,7 @@ function summary(r, a) {
     geography: d.geography,
     topic: d.topic,
     metric: d.metric,
+    ...(d.additional ? { additional: d.additional } : {}),
     base: d.base,
     year: d.year,
     edition: r.edition,
@@ -354,7 +370,8 @@ export async function library(db, storage, a, id, format, after) {
   const d = JSON.parse(r.body);
   if (!format) return { ...summary(r, a), report: d };
   requireOk(Object.hasOwn(types, format), 404, "Format unavailable.");
-  if (["csv", "json"].includes(format)) return exportData(d, format);
+  if (format === "json") return Buffer.from(r.body);
+  if (format === "csv") return exportData(d, format);
   const file = JSON.parse(r.files)[format];
   requireOk(file, 404, "Export unavailable.");
   await validateStorage(storage);

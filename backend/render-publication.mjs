@@ -1,3 +1,4 @@
+import { studyLines } from "./studies.mjs";
 import PDFDocument from "pdfkit";
 import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
@@ -56,45 +57,59 @@ export function pdf(d) {
       .text(s, x, y, { width, align, lineGap: 2, ...extra });
   };
   if (d.registry) {
-    const r = d.indicators[0];
-    const format = (v) =>
-      v === null
-        ? "No data"
-        : v.toLocaleString("en", { maximumSignificantDigits: 8 }) + r.suffix;
-    doc.rect(0, 0, 595, 124).fill("#" + green);
-    text(line(d), 46, 28, 11, "FFFFFF");
-    text(
-      d.geography + "   /   " + range(d),
-      46,
-      52,
-      24,
-      "FFFFFF",
-      503,
-      "Times-Bold",
-    );
-    text(edition(d), 46, 93, 10, "D2E8DE");
-    let top = 151;
-    function paragraph(content, size = 11, color = ink, font = "Helvetica") {
-      text(content, 46, top, size, color, 503, font);
-      top = doc.y + 17;
-    }
-    paragraph(r.name, 18, green, "Times-Bold");
-    paragraph(r.definition, 11, muted);
-    paragraph(d.finding, 13);
-    paragraph("Methods and limitations", 14, green, "Helvetica-Bold");
-    paragraph(d.method + " " + d.limitations);
-    paragraph(source(r), 10, teal);
-    paragraph(r.url, 9, teal);
-    paragraph("SHA-256 " + r.hash, 9, muted);
-    doc.addPage();
-    text("Annual observations", 46, 42, 20, green, 503, "Times-Bold");
-    text(r.code + "   /   " + d.geography, 46, 78, 11, muted);
-    for (const [i, p] of [{ year: "Year" }, ...r.points].entries()) {
-      const y = 116 + i * 23;
-      if (i % 2) doc.rect(42, y - 4, 510, 21).fill("#" + cream);
-      text(String(p.year), 48, y, 10, ink, 78);
-      text(i ? format(p.level) : "Level", 130, y, 10, green, 230);
-      text(i ? p.count + " / " + r.total : "Reporting", 370, y, 10, ink, 160);
+    for (const [index, r] of d.indicators.entries()) {
+      if (index) doc.addPage();
+      const format = (v) =>
+        v === null
+          ? "No data"
+          : v.toLocaleString("en", { maximumSignificantDigits: 8 }) + r.suffix;
+      doc.rect(0, 0, 595, 124).fill("#" + green);
+      text(line(d), 46, 28, 11, "FFFFFF");
+      text(
+        d.geography + "   /   " + range(d),
+        46,
+        52,
+        24,
+        "FFFFFF",
+        503,
+        "Times-Bold",
+      );
+      text(edition(d), 46, 93, 10, "D2E8DE");
+      let top = 151;
+      function paragraph(content, size = 11, color = ink, font = "Helvetica") {
+        text(content, 46, top, size, color, 503, font);
+        top = doc.y + 17;
+      }
+      paragraph(r.name, 18, green, "Times-Bold");
+      paragraph(r.definition, 11, muted);
+      paragraph(studyLines(r).join(". "), 13);
+      paragraph("Methods and limitations", 14, green, "Helvetica-Bold");
+      paragraph(d.method + " " + d.limitations);
+      paragraph(source(r), 10, teal);
+      paragraph(r.url, 9, teal);
+      paragraph("SHA-256 " + r.hash, 9, muted);
+      doc.addPage();
+      text("Annual observations", 46, 42, 20, green, 503, "Times-Bold");
+      text(
+        r.code +
+          "   /   " +
+          d.geography +
+          "   /   " +
+          r.unit +
+          "   /   " +
+          r.origin,
+        46,
+        78,
+        11,
+        muted,
+      );
+      for (const [i, p] of [{ year: "Year" }, ...r.points].entries()) {
+        const y = 116 + i * 23;
+        if (i % 2) doc.rect(42, y - 4, 510, 21).fill("#" + cream);
+        text(String(p.year), 48, y, 10, ink, 78);
+        text(i ? format(p.level) : "Level", 130, y, 10, green, 230);
+        text(i ? p.count + " / " + r.total : "Reporting", 370, y, 10, ink, 160);
+      }
     }
     doc.end();
     return result;
@@ -285,29 +300,27 @@ export async function slides(d) {
           bold: true,
           color: teal,
         });
-        points
-          .slice(j, j + 9)
-          .forEach((p, i) =>
-            add(
-              s,
-              p.year +
-                "    " +
-                (p.level === null
-                  ? "—"
-                  : p.level.toLocaleString("en", {
-                      maximumSignificantDigits: 7,
-                    }) + r.suffix) +
-                "    " +
-                p.count +
-                "/" +
-                r.total,
-              x,
-              2.5 + i * 0.37,
-              3.88,
-              0.36,
-              14,
-            ),
-          );
+        points.slice(j, j + 9).forEach((p, i) =>
+          add(
+            s,
+            p.year +
+              "    " +
+              (p.level === null
+                ? "—"
+                : p.level.toLocaleString("en", {
+                    maximumSignificantDigits: 7,
+                  }) + r.suffix) +
+              "    " +
+              p.count +
+              "/" +
+              r.total,
+            x,
+            2.5 + i * 0.37,
+            3.88,
+            0.36,
+            14,
+          ),
+        );
       }
       add(s, source(r), 0.72, 6.1, 12, 0.4, 13, { hyperlink: { url: r.url } });
       continue;

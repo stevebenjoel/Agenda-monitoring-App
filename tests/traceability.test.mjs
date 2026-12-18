@@ -5,7 +5,7 @@ test("traceability checks all baseline excerpts, unique IDs and existing evidenc
   const r = verify(matrix);
   assert.equal(r.requirements, 215);
   assert.equal(r.checks.length, 15);
-  assert.equal(r.features, 88);
+  assert.equal(r.features, 89);
 });
 test("traceability rejects missing or duplicate rows, invented links and altered handoff", () => {
   for (const damaged of [

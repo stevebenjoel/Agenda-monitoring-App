@@ -17,9 +17,21 @@ Use HTTPS GET with an Authorization header containing Bearer followed by a space
 | Path | Scope and result |
 | --- | --- |
 | /api/v1/developer/data/countries | Either scope. Each row contains code, name and region from the 55-member atlas. |
-| /api/v1/developer/data/indicators | Indicators scope. Adds indicator, label, year, percent, source and publisher. Missing percent is null. |
+| /api/v1/developer/data/indicators | Indicators scope. Returns the catalogue, a selected registry series or the original access digest. |
 
-Filter both endpoints by country using the atlas code, for example NGA. Indicators also accept year (2015–2024, default 2024) and indicator (EG.ELC.ACCS.ZS, IT.NET.USER.ZS or SH.H2O.BASW.ZS). The snapshot is bundled with the build. No internal evidence, coordinates, partner imports or account details are exported.
+### Phase 41 registry access
+
+Use the existing indicators licence. The catalogue and observation requests share the same quota, key checks and usage records. The developer portal builds a request for each available code. No additional environment variables are required.
+
+| Query on `/api/v1/developer/data/indicators` | Response |
+| --- | --- |
+| `?catalog=1&limit=50` | Page through all 827 definitions including code, name, provider, goal, aspiration and contextual flag. Only pagination filters are allowed with the catalogue. |
+| `?indicator=SP.POP.TOTL&country=NGA&year=2024` | Annual population observation for Nigeria. Omit country to page through all 55 AU members. |
+| `?country=NGA&year=2024` | The original electricity, internet and drinking water percentages from the 2015–2024 archive. |
+
+A selected series accepts years from 2000 through the current UTC year. The default is 2024. Use `value` and `unit` together. When the provider supplies no separate unit, consult the indicator label and source definition. Missing observations are null. Percentage series also expose `percent`. The response includes source URL, publisher, origin, update date where available and the SHA-256 revision of the observation set. The service reads the most recent successful worker dataset or the bundled snapshot. No internal evidence, partner imports or account details are included.
+
+After a catalogue or series revision, an old cursor returns HTTP 422. Restart from the first page with the same filters. Use the record revision to compare the API response with an edition's frozen source hash. Previously approved publication downloads retain the edition's original observations.
 
 The JSON envelope contains version, snapshot, terms, rows and next. Use limit from 1 to 50 (default 25). Pass next as after with unchanged filters until null. Keep the source links and follow upstream terms. Breaking changes require a new API version.
 

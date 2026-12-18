@@ -30,6 +30,7 @@ type Edition = {
   place: string;
   geography: string;
   metric: string;
+  additional?: string[];
   topic: string;
   year: number;
   base: number;
@@ -93,6 +94,7 @@ function Draft({ run }: { run: Run }) {
       action: "draft",
       place: f.get("place"),
       metric: f.get("metric"),
+      additional: f.getAll("additional").filter(Boolean),
       base: Number(f.get("base")),
       year: Number(f.get("year")),
       cadence: f.get("cadence"),
@@ -104,7 +106,8 @@ function Draft({ run }: { run: Run }) {
       <h2>Prepare an edition</h2>
       <p>
         The worker builds a PDF and an editable presentation from World Bank or
-        UN indicators. An independent editor must review every edition before
+        UN indicators. Choose up to three distinct registry series with data for
+        the end year. An independent editor must review every edition before
         release.
       </p>
       <form onSubmit={submit}>
@@ -130,6 +133,22 @@ function Draft({ run }: { run: Run }) {
               ))}
             </select>
           </label>
+          {topic !== "all" &&
+            [2, 3].map((n) => (
+              <label key={topic + n}>
+                Indicator {n} (optional)
+                <select name="additional">
+                  <option value="">None</option>
+                  {catalog?.series
+                    .filter((m) => m.code !== topic)
+                    .map((m) => (
+                      <option key={m.code} value={m.code}>
+                        {m.name} · {m.code}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ))}
           {["base", "year"].map((k, i) => (
             <label key={k}>
               {i ? "End year" : "Start year"}
@@ -459,7 +478,10 @@ export default function Publications({
   const filtered = items.filter(
     (e) =>
       (!place || e.place === place) &&
-      (!topic || e.metric === topic) &&
+      (!topic ||
+        e.metric === topic ||
+        e.additional?.includes(topic) ||
+        (topic === "all" && e.additional?.length)) &&
       [e.title, e.base, e.year, e.state, e.finding]
         .join(" ")
         .toLowerCase()

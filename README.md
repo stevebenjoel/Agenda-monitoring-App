@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+Phase 41 connects the full registry to [scheduled publications and exports](docs/HOSTED_PUBLICATIONS.md) and the [licensed data API](docs/HOSTED_DEVELOPER.md#phase-41-registry-access).
+
 [Phase 40 institutional impact](docs/INDICATOR_IMPACT.md) links reviewed outcomes to all 827 indicators for project scoring, institutional rankings and award nominations.
 
 [Phase 39 indicator research](docs/INDICATOR_RESEARCH.md) connects the Research Director, Ask, automated reports and exploratory annual projections to the full indicator registry.
