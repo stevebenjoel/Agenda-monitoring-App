@@ -215,7 +215,7 @@ export const types = {
   json: "application/json",
   csv: "text/csv; charset=utf-8",
 };
-function cell(v) {
+export function cell(v) {
   if (v === null) return "";
   if (typeof v === "number") return String(v);
   const text = String(v);

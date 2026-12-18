@@ -409,7 +409,12 @@ export function server(
           "/api/premium.csv",
         ].includes(path)
       ) {
-        const result = await app.billing(secret, path.slice(5));
+        const result = await app.billing(
+          secret,
+          path.slice(5),
+          undefined,
+          req.url.slice(path.length),
+        );
         return respond(
           200,
           result,

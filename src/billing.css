@@ -51,3 +51,12 @@
 .portal .billing .columns {
   margin-block: 0;
 }
+.portal .billing .premiumPanel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal .billing select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}

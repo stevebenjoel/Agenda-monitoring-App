@@ -919,12 +919,12 @@ export function service(
         return x ? dev.action(actor, x) : dev.view(actor, admin, after);
       });
     },
-    async billing(secret, section, x) {
+    async billing(secret, section, x, query) {
       return guarded(secret, "Billing", async () => {
         const actor = await identity(secret);
         if (x) return payments.action(actor, x);
         if (section === "premium" || section === "premium.csv")
-          return payments.premium(actor, section === "premium.csv");
+          return payments.premium(actor, section === "premium.csv", query);
         return payments.view(actor, section === "admin/billing");
       });
     },

@@ -1,3 +1,4 @@
+import { usage } from "./premium.mjs";
 import { randomBytes, createHash } from "node:crypto";
 import { Failure } from "./administration.mjs";
 import { key, iso, day } from "./spending.mjs";
@@ -369,6 +370,20 @@ export function developer(db, c, users, clock = Date.now) {
         "Daily quota reached. Resets at midnight UTC.",
       );
       const body = await page(t, scope, query, now);
+      if (
+        scope === "indicators" &&
+        !new URLSearchParams(query).has("catalog")
+      ) {
+        const membership = await t.get("memberships", r.membership);
+        check(membership?.account === id);
+        await usage(
+          t,
+          membership.plan,
+          new URLSearchParams(query).get("indicator") ?? "all",
+          "API",
+          now,
+        );
+      }
       // One deterministic slot per successful call across replicas and key rotations.
       await t.add("apiCalls", key("call", id, period, used), {
         account: id,

@@ -271,8 +271,8 @@ try {
               { ...actor, user: site.me },
               req.postDataJSON(),
             );
-    else if (req.url().endsWith("/api/premium"))
-      json = await finance.api.premium(actor, false);
+    else if (new URL(req.url()).pathname === "/api/premium")
+      json = await finance.api.premium(actor, false, new URL(req.url()).search);
     else if (req.url().includes("/api/awards"))
       json = await awardView(
         award.f.db,
@@ -448,6 +448,11 @@ try {
     .first()
     .selectOption("West Africa");
   await page.getByText("Nigeria", { exact: true }).waitFor();
+  await page.getByLabel("Benchmark indicator").selectOption("SP.POP.TOTL");
+  await page
+    .locator(".premiumPanel")
+    .getByRole("heading", { name: "Population, total" })
+    .waitFor();
   await audit.check(page, "benchmarks");
   await page.screenshot({ path: ".local/benchmarks.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
@@ -621,7 +626,11 @@ try {
   await audit.check(page, "integrations");
   await page.screenshot({ path: ".local/integrations.png", fullPage: true });
   await click("Revenue");
-  await page.getByText("Subscription revenue").waitFor();
+  await page.getByRole("heading", { name: "Subscription revenue" }).waitFor();
+  await page
+    .getByRole("region", { name: "Indicator usage" })
+    .getByText("SP.POP.TOTL", { exact: true })
+    .waitFor();
   const planForm = page.locator(".billing form").last();
   await planForm.getByLabel("Recurring price").fill("120");
   await planForm.getByLabel("Currency").selectOption("USD");

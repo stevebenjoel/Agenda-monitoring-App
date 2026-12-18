@@ -1,4 +1,4 @@
-// v22 is additive. Positive integers specify bounded strings.
+// v23 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
@@ -239,6 +239,19 @@ const spec = {
     },
     [],
   ],
+  institutionLicences: [
+    {
+      member: id,
+      org: id,
+      claim: id,
+      version: num,
+      enabled: flag,
+      goal: num,
+      download: flag,
+    },
+    ["org,enabled", "!member"],
+  ],
+  benchmarkUsage: [{ month: 7, plan: 24, code: 32, channel: 16 }, ["month"]],
   memberships: [
     {
       account: id,

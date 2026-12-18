@@ -188,3 +188,36 @@ test("cancellation revokes access even with an unexpected final invoice total", 
   await assert.rejects(f.api.premium(f.member));
   assert.equal((await f.api.view(f.member)).membership, null);
 });
+test("premium HTTP routes forward the selected series and enforce the CSV revision", async () => {
+  const f = await payments();
+  await f.start();
+  await f.api.action(f.member, { action: "sync" });
+  const settings = { ...f.c, origin: "http://127.0.0.1" };
+  const http = server(settings, {
+    billing: (_secret, section, _action, query) =>
+      f.api.premium(f.member, section === "premium.csv", query),
+  });
+  http.listen(0, "127.0.0.1");
+  await once(http, "listening");
+  settings.origin = "http://127.0.0.1:" + http.address().port;
+  const get = (path) =>
+    fetch(settings.origin + "/api/premium" + path, {
+      headers: { cookie: "__Host-agenda=test" },
+    });
+  try {
+    const query = "?indicator=SP.POP.TOTL&year=2024";
+    const response = await get(query);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const d = await response.json();
+    assert.equal(d.code, "SP.POP.TOTL");
+    const file = await get(".csv" + query + "&revision=" + d.revision);
+    assert.equal(file.status, 200);
+    assert.match(file.headers.get("content-type"), /text\/csv/);
+    assert.ok((await file.text()).includes(d.revision));
+    assert.equal((await get(".csv" + query + "&revision=changed")).status, 409);
+  } finally {
+    http.close();
+    http.closeAllConnections();
+  }
+});

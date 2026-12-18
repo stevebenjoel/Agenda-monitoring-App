@@ -1,3 +1,4 @@
+import { active, share, licences, premiumRead, activity } from "./premium.mjs";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
 import { Failure, event } from "./administration.mjs";
@@ -11,7 +12,7 @@ const currencies = ["USD", "EUR", "GBP", "NGN"];
 const lock = (account) => "account-" + account;
 const ref = (o) => (typeof o === "string" ? o : o?.id);
 const invoiceParent = (i) => i.parent?.subscription_details;
-const active = (m, now) => m?.state === "Active" && Date.parse(m.until) > now;
+
 function requireBilling(ok, status = 403, message = "Billing access denied.") {
   if (!ok) throw new Failure(status, message);
 }
@@ -492,6 +493,11 @@ export function billing(
     requireBilling(a.verified);
     if (x.action === "configure") return configure(db, a, x);
     requireBilling(enabled, 503, "Checkout is offline.");
+    if (x.action === "share")
+      return db.transaction(async (t) => {
+        await verifiedProfile(t, a);
+        return share(t, a, await current(t, a.account), x, clock());
+      });
     if (x.action === "checkout")
       return checkout(db, client, c.origin, a, x, clock());
     const m = await current(db, a.account);
@@ -541,6 +547,7 @@ export function billing(
       m ?? (await db.list("memberships", { account: a.account }, 1))[0];
     return {
       ...common,
+      ...(enabled ? await licences(db, a.account, m, clock()) : {}),
       portal: !!last && last.customer !== "-",
       invoices: (
         await db.list("invoices", { account: a.account }, 50, "issued")
@@ -562,51 +569,70 @@ export function billing(
         : null,
     };
   }
-  async function premium(a, csv) {
-    const m = await current(db, a.account);
-    requireBilling(
-      enabled && a.verified && active(m, clock()) && (!csv || m.download),
-      403,
-      "An eligible subscription is required.",
-    );
-    return benchmarks(csv);
+  async function premium(a, csv = false, query = "") {
+    requireBilling(enabled && a.verified);
+    return db.transaction(async (t) => {
+      await verifiedProfile(t, a);
+      return premiumRead(
+        t,
+        a,
+        await current(t, a.account),
+        csv,
+        query,
+        clock(),
+        benchmarks,
+      );
+    });
   }
   return { webhook, action, view, premium };
 }
 async function revenue(db, now) {
-  const totals = new Map();
+  const totals = new Map(),
+    plans = new Map();
   const [members, rows] = await Promise.all([
     db.list("memberships", { state: "Active" }, 2001),
     db.list("invoices", {}, 2001, "issued"),
   ]);
-  const group = (currency) => {
-    if (!totals.has(currency))
-      totals.set(currency, {
-        currency,
-        active: 0,
-        mrr: 0,
-        gross: 0,
-        refunds: 0,
-        disputed: 0,
-        month: 0,
-      });
-    return totals.get(currency);
-  };
+  function groups({ currency, plan }) {
+    const result = [];
+    for (const [map, id] of [
+      [totals, currency],
+      [plans, plan + "/" + currency],
+    ]) {
+      if (!map.has(id))
+        map.set(id, {
+          currency,
+          ...(map === plans ? { plan } : {}),
+          active: 0,
+          mrr: 0,
+          gross: 0,
+          refunds: 0,
+          disputed: 0,
+          month: 0,
+        });
+      result.push(map.get(id));
+    }
+    return result;
+  }
   for (const m of members.slice(0, 2000))
     if (active(m, now)) {
-      const g = group(m.currency);
-      g.active++;
-      if (m.renew) g.mrr += m.amount / (m.interval === "year" ? 12 : 1);
+      for (const g of groups(m)) {
+        g.active++;
+        if (m.renew) g.mrr += m.amount / (m.interval === "year" ? 12 : 1);
+      }
     }
   for (const r of rows.slice(0, 2000)) {
-    const g = group(r.currency);
-    g.gross += r.paid;
-    g.refunds += r.refunded;
-    if (r.disputed) g.disputed += r.paid - r.refunded;
-    if (r.issued.slice(0, 7) === iso(now).slice(0, 7))
-      g.month += r.paid - r.refunded;
+    for (const g of groups(r)) {
+      g.gross += r.paid;
+      g.refunds += r.refunded;
+      if (r.disputed) g.disputed += r.paid - r.refunded;
+      if (r.issued.slice(0, 7) === iso(now).slice(0, 7))
+        g.month += r.paid - r.refunded;
+    }
   }
   return {
+    breakdown: [...plans.values()],
+    activity: await activity(db, now),
     totals: [...totals.values()],
     partial: members.length > 2000 || rows.length > 2000,
     invoices: rows.slice(0, 50).map(invoiceView),

@@ -315,6 +315,18 @@ test("catalogue uses the licensed indicators scope and shares quotas with observ
   assert.equal(r.value, 232679478);
   assert.equal(r.percent, undefined);
   assert.equal((await call("catalog=1")).status, 429);
+  const summary = await g.api.view(g.admin, true);
+  assert.deepEqual(summary.activity.rows, [
+    {
+      plan: "Research",
+      code: "SP.POP.TOTL",
+      views: 0,
+      exports: 0,
+      api: 1,
+      shared: 0,
+    },
+  ]);
+  assert.equal(summary.breakdown[0].mrr, 2400);
 });
 test("licensed pages cannot mix vintages after an indicator refresh", async () => {
   const f = await fixture(),
