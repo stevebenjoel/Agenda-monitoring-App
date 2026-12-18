@@ -194,3 +194,13 @@
     width: 100%;
   }
 }
+.portal .intelFilters label,
+.researchPage .columns > .portalCard {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal .intelFilters select {
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

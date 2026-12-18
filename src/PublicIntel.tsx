@@ -5,6 +5,7 @@ import {
   type StudySpec,
   type StudyData,
 } from "./study";
+import { useRegistrySelection, Comparison } from "./RegistrySelection";
 import { StudyResult, studyCodes } from "./StudyPanel";
 import { type Catalog, useResource } from "./registryClient";
 import { questionScope } from "../research/briefing.mjs";
@@ -585,12 +586,10 @@ function Ask({ locale, records, assistance }: Props) {
   );
 }
 function Intelligence({ records }: Props) {
-  const [index, metric] = useState(
-    Math.max(
-      0,
-      metrics.findIndex((m) => m.code === params.get("metric")),
-    ),
+  const registry = useRegistrySelection(
+    params.get("series") || params.get("metric") || metrics[0].code,
   );
+  const index = Math.max(0, registry.archive);
   const [year, period] = useState(
     years.find((y) => y === Number(params.get("year"))) ?? years.at(-1)!,
   );
@@ -614,7 +613,7 @@ function Intelligence({ records }: Props) {
   const linked = records.filter(
     (x) =>
       members.some((c) => c.code === x.country) &&
-      x.metric === m.code &&
+      x.metric === registry.code &&
       x.evidence?.some((e) => e.year === year),
   );
   const rows =
@@ -625,6 +624,7 @@ function Intelligence({ records }: Props) {
           ids: countries.filter((c) => c.region === r).map((c) => c.code),
         }))
       : members.map((c) => ({ id: c.code, name: c.name, ids: [c.code] }));
+  const current = registry.read(area, base, year);
   return (
     <div className="researchPage">
       <section className="portalCard intelFilters">
@@ -646,19 +646,7 @@ function Intelligence({ records }: Props) {
             </optgroup>
           </select>
         </label>
-        <label>
-          Indicator
-          <select
-            value={index}
-            onChange={(e) => metric(Number(e.target.value))}
-          >
-            {metrics.map((s, i) => (
-              <option key={s.code} value={i}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {registry.picker}
         <label>
           Reporting year
           <select value={year} onChange={(e) => period(Number(e.target.value))}>
@@ -668,122 +656,167 @@ function Intelligence({ records }: Props) {
           </select>
         </label>
       </section>
-      <div className="intelStats">
-        {[
-          [
-            members.length === 1 ? "National level" : "Reporting median",
-            fmt(summary.level),
-          ],
-          ["Members reporting", summary.count + " / " + members.length],
-          ["Change since " + base, year === base ? "—" : delta(summary.change)],
-          [
-            "Gap to 100%",
-            summary.gap === null ? "No data" : summary.gap.toFixed(1) + " pp",
-          ],
-        ].map(([l, n]) => (
-          <div key={l}>
-            <span>{l}</span>
-            <b>{n}</b>
+      {registry.archive < 0 ? (
+        current ? (
+          <div className="columns">
+            <section className="portalCard">
+              <StudyResult row={current} lang="en" />
+              <a
+                href={
+                  "/indicators/" +
+                  registry.code +
+                  "?year=" +
+                  year +
+                  "&country=" +
+                  encodeURIComponent(area)
+                }
+              >
+                Open the interactive atlas →
+              </a>
+            </section>
+            <section className="portalCard">
+              <Comparison
+                rows={rows.flatMap(
+                  (r) => registry.read(r.id, base, year) ?? [],
+                )}
+              />
+              <h3>Project evidence · {year}</h3>
+              {linked.length ? (
+                <Projects items={linked.map((r) => ({ ...r, year }))} />
+              ) : (
+                <p>No released project records match this selection.</p>
+              )}
+              <a href="/ask">Ask Agenda 2063 AI →</a>
+            </section>
           </div>
-        ))}
-      </div>
-      <div className="columns">
-        <section className="portalCard">
-          <div className="researchBar">
-            <Globe2 />
-            <small>
-              {year} · {m.code}
-            </small>
+        ) : (
+          <p role="status">{registry.status}</p>
+        )
+      ) : (
+        <>
+          <div className="intelStats">
+            {[
+              [
+                members.length === 1 ? "National level" : "Reporting median",
+                fmt(summary.level),
+              ],
+              ["Members reporting", summary.count + " / " + members.length],
+              [
+                "Change since " + base,
+                year === base ? "—" : delta(summary.change),
+              ],
+              [
+                "Gap to 100%",
+                summary.gap === null
+                  ? "No data"
+                  : summary.gap.toFixed(1) + " pp",
+              ],
+            ].map(([l, n]) => (
+              <div key={l}>
+                <span>{l}</span>
+                <b>{n}</b>
+              </div>
+            ))}
           </div>
-          <h2>{area === "AFR" ? "Africa" : nameOf(area)}</h2>
-          <p>
-            {m.name} · {m.definition}
-          </p>
-          {rows.map((r) => {
-            const v = summarize(r.ids, index, year, base, 100);
-            return (
-              <div className="regional" key={r.id}>
-                <div className="researchBar">
-                  {regions.includes(r.id) ? (
-                    <button onClick={() => scope(r.id)}>{r.name} →</button>
-                  ) : (
-                    <a href={"/countries/" + r.id}>{r.name} ↗</a>
-                  )}
-                  <b>{fmt(v.level)}</b>
-                </div>
-                <progress
-                  max={100}
-                  value={v.level ?? 0}
-                  aria-label={r.name + " " + fmt(v.level)}
-                />
+          <div className="columns">
+            <section className="portalCard">
+              <div className="researchBar">
+                <Globe2 />
                 <small>
-                  {v.count} / {r.ids.length} reporting{" "}
-                  {year > base && " · " + delta(v.change)}
+                  {year} · {m.code}
                 </small>
               </div>
-            );
-          })}
-          <p>
-            Regional and continental figures use unweighted medians. Change uses{" "}
-            {summary.paired} members reporting in both years. Missing values
-            stay missing.
-          </p>
-          <a href={"/indicators/" + m.code}>Open the interactive atlas →</a>
-        </section>
-        <div>
-          <section className="portalCard trendPanel">
-            <h2>Annual trend</h2>
-            {years
-              .filter((y) => y <= year)
-              .map((y) => {
-                const n =
-                  members.length === 1
-                    ? value(area, index, y)
-                    : summarize(
-                        members.map((c) => c.code),
-                        index,
-                        y,
-                        base,
-                        100,
-                      ).level;
+              <h2>{area === "AFR" ? "Africa" : nameOf(area)}</h2>
+              <p>
+                {m.name} · {m.definition}
+              </p>
+              {rows.map((r) => {
+                const v = summarize(r.ids, index, year, base, 100);
                 return (
-                  <div key={y}>
-                    <span>{y}</span>
+                  <div className="regional" key={r.id}>
+                    <div className="researchBar">
+                      {regions.includes(r.id) ? (
+                        <button onClick={() => scope(r.id)}>{r.name} →</button>
+                      ) : (
+                        <a href={"/countries/" + r.id}>{r.name} ↗</a>
+                      )}
+                      <b>{fmt(v.level)}</b>
+                    </div>
                     <progress
                       max={100}
-                      value={n ?? 0}
-                      aria-label={y + " " + fmt(n)}
+                      value={v.level ?? 0}
+                      aria-label={r.name + " " + fmt(v.level)}
                     />
-                    <b>{fmt(n)}</b>
+                    <small>
+                      {v.count} / {r.ids.length} reporting{" "}
+                      {year > base && " · " + delta(v.change)}
+                    </small>
                   </div>
                 );
               })}
-            <p>
-              <a href={m.url} target="_blank" rel="noreferrer">
-                {m.publisher} ↗
-              </a>{" "}
-              · {m.updated}
-            </p>
-            <small>SHA-256 {m.sha256}</small>
-          </section>
-          <section className="portalCard">
-            <BookOpen />
-            <h3>Project evidence · {year}</h3>
-            {linked.length ? (
-              <>
-                <Projects items={linked.map((r) => ({ ...r, year }))} />
-                <small>
-                  Projects share the selected geography, year and indicator.
-                  Their impact cannot be inferred from the trend.
-                </small>
-              </>
-            ) : (
-              <p>No released project records match this selection.</p>
-            )}
-            <a href="/ask">Ask Agenda 2063 AI →</a>
-          </section>
-        </div>
-      </div>
+              <p>
+                Regional and continental figures use unweighted medians. Change
+                uses {summary.paired} members reporting in both years. Missing
+                values stay missing.
+              </p>
+              <a href={"/indicators/" + m.code}>Open the interactive atlas →</a>
+            </section>
+            <div>
+              <section className="portalCard trendPanel">
+                <h2>Annual trend</h2>
+                {years
+                  .filter((y) => y <= year)
+                  .map((y) => {
+                    const n =
+                      members.length === 1
+                        ? value(area, index, y)
+                        : summarize(
+                            members.map((c) => c.code),
+                            index,
+                            y,
+                            base,
+                            100,
+                          ).level;
+                    return (
+                      <div key={y}>
+                        <span>{y}</span>
+                        <progress
+                          max={100}
+                          value={n ?? 0}
+                          aria-label={y + " " + fmt(n)}
+                        />
+                        <b>{fmt(n)}</b>
+                      </div>
+                    );
+                  })}
+                <p>
+                  <a href={m.url} target="_blank" rel="noreferrer">
+                    {m.publisher} ↗
+                  </a>{" "}
+                  · {m.updated}
+                </p>
+                <small>SHA-256 {m.sha256}</small>
+              </section>
+              <section className="portalCard">
+                <BookOpen />
+                <h3>Project evidence · {year}</h3>
+                {linked.length ? (
+                  <>
+                    <Projects items={linked.map((r) => ({ ...r, year }))} />
+                    <small>
+                      Projects share the selected geography, year and indicator.
+                      Their impact cannot be inferred from the trend.
+                    </small>
+                  </>
+                ) : (
+                  <p>No released project records match this selection.</p>
+                )}
+                <a href="/ask">Ask Agenda 2063 AI →</a>
+              </section>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

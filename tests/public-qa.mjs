@@ -75,6 +75,28 @@ try {
     await page.locator(selector).first().waitFor();
     await page.locator("main h1").first().waitFor();
     assert.equal(await page.locator("main").count(), 1);
+    if (route === "compare" || route === "intelligence") {
+      const panel = page.locator(
+        route === "compare" ? ".atlas" : ".researchPage",
+      );
+      const picker = panel.getByRole("combobox", {
+        name: "Indicator",
+        exact: true,
+      });
+      await picker.selectOption("SP.POP.TOTL");
+      assert.equal(await picker.locator("option").count(), 827);
+      await panel
+        .getByRole("heading", { name: "Population, total", exact: true })
+        .waitFor();
+      await panel
+        .getByRole("region", { name: "Indicator comparison table" })
+        .waitFor();
+      if (route === "compare") {
+        const download = page.waitForEvent("download");
+        await panel.getByText("CSV", { exact: true }).click();
+        assert.match((await download).suggestedFilename(), /SP.POP.TOTL/);
+      }
+    }
     await audit.check(page, route);
     if (route.startsWith("rankings")) {
       const atlas = page.locator(".statAtlas");

@@ -23,6 +23,7 @@ const server = await preview({
   ],
 });
 
+const suiteStart = Date.now();
 let browser, pageText;
 const errors = [];
 try {
@@ -226,9 +227,14 @@ try {
   const csv = page.waitForEvent("download");
   await atlas.getByText("CSV").click();
   assert.match((await csv).suggestedFilename(), /EG.ELC.ACCS.ZS-2024.csv/);
+  const indicator = atlas.getByLabel("Indicator", { exact: true });
+  await indicator.selectOption("SP.POP.TOTL");
+  assert.equal(await indicator.locator("option").count(), 827);
+  await atlas.getByRole("heading", { name: "Population, total", exact: true }).waitFor();
+  await indicator.selectOption("EG.ELC.ACCS.ZS");
   await atlas.getByText("Development gaps").click();
   await atlas.getByLabel("AU region").selectOption("West Africa");
-  await atlas.getByLabel("Indicator", { exact: true }).selectOption("1");
+  await atlas.getByLabel("Indicator", { exact: true }).selectOption("IT.NET.USER.ZS");
   await atlas.getByLabel("Scenario").selectOption("80");
   await atlas.getByText(/Nigeria · .*shortfall/).click();
   await page.setViewportSize({ width: 360, height: 800 });
@@ -430,6 +436,10 @@ try {
   await impact.locator("input[name=declare]").check();
   await impact.getByText("Save scorecard").click();
   await impact.getByText("80.00 · Current").waitFor();
+  // This end-to-end journey now makes over 180 requests. Start the last
+  // workflow after the local gateway's first one-minute quota window.
+  const remaining = suiteStart + 60100 - Date.now();
+  if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
   await page.getByText("Annual awards", { exact: true }).click();
   const awards = page.locator(".awards");
   const hit = async (title) =>

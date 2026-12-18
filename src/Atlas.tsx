@@ -1,3 +1,4 @@
+import { useRegistrySelection, Comparison } from "./RegistrySelection";
 import IndicatorAtlas from "./IndicatorAtlas";
 import { AfricaMap } from "./AfricaMap";
 import { useState } from "react";
@@ -156,7 +157,6 @@ export default function Atlas({
     versions: [],
   };
   const [tab, show] = useState(initialTab),
-    [metric, setMetric] = useState(initialMetric),
     [year, setYear] = useState(2024),
     [base, setBase] = useState(2019),
     [goal, setGoal] = useState(100);
@@ -169,6 +169,13 @@ export default function Atlas({
     [topic, sector] = useState("");
   const [full, setFull] = useState(false);
   const selected = countries.find((c) => c.code === code)!;
+  const registry = useRegistrySelection(metrics[initialMetric].code);
+  const metric = Math.max(0, registry.archive);
+  const extra = registry.archive < 0;
+  const comparisons =
+    extra && tab === 2
+      ? compare.flatMap((place) => registry.read(place, base, year) ?? [])
+      : [];
   const source = metrics[metric];
   const visible = countries.filter((c) => !region || c.region === region);
   const rows = visible.map((c) => ({
@@ -218,48 +225,85 @@ export default function Atlas({
   }
   function exportRows() {
     const list = tab === 2 ? compare : matches.map((c) => c.code);
-    const csv = [
-      [
-        "Geography",
-        "Code or region",
-        "Indicator",
-        "Year",
-        "Population percent",
-        "Reporting",
-        "Members",
-        "Base year",
-        "Paired geographies",
-        "Change pp",
-        "Scenario percent",
-        "Shortfall pp",
-        "WDI updated",
-        "Source",
-        "Originator",
-        "License",
-      ],
-      ...list.map((id) => {
-        const codes = seriesFor(id),
-          r = summarize(codes, metric, year, base, goal);
-        return [
-          nameOf(id),
-          id,
-          source.code,
-          year,
-          r.level,
-          r.count,
-          codes.length,
-          base,
-          r.paired,
-          r.change,
-          goal,
-          r.gap,
-          source.updated,
-          source.url,
-          source.publisher,
-          "CC BY 4.0",
-        ];
-      }),
-    ]
+    const csv = (
+      extra
+        ? [
+            [
+              "Geography",
+              "Code or region",
+              "Indicator",
+              "Year",
+              "Level",
+              "Unit",
+              "Reporting",
+              "Members",
+              "Base year",
+              "Paired",
+              "Change",
+              "Change unit",
+              "Source",
+              "Revision",
+            ],
+            ...comparisons.map((r) => [
+              nameOf(r.place),
+              r.place,
+              r.code,
+              year,
+              r.level,
+              r.unit,
+              r.count,
+              r.total,
+              base,
+              r.paired,
+              r.change,
+              r.changeUnit || r.unit,
+              r.url,
+              registry.revision,
+            ]),
+          ]
+        : [
+            [
+              "Geography",
+              "Code or region",
+              "Indicator",
+              "Year",
+              "Population percent",
+              "Reporting",
+              "Members",
+              "Base year",
+              "Paired geographies",
+              "Change pp",
+              "Scenario percent",
+              "Shortfall pp",
+              "WDI updated",
+              "Source",
+              "Originator",
+              "License",
+            ],
+            ...list.map((id) => {
+              const codes = seriesFor(id),
+                r = summarize(codes, metric, year, base, goal);
+              return [
+                nameOf(id),
+                id,
+                source.code,
+                year,
+                r.level,
+                r.count,
+                codes.length,
+                base,
+                r.paired,
+                r.change,
+                goal,
+                r.gap,
+                source.updated,
+                source.url,
+                source.publisher,
+                "CC BY 4.0",
+              ];
+            }),
+          ]
+    )
       .map((line) =>
         line
           .map((x) => '"' + String(x ?? "").replaceAll('"', '""') + '"')
@@ -270,7 +314,7 @@ export default function Atlas({
     a.href = URL.createObjectURL(
       new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
     );
-    a.download = "atlas-" + source.code + "-" + year + ".csv";
+    a.download = "atlas-" + registry.code + "-" + year + ".csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -312,14 +356,14 @@ export default function Atlas({
         </span>
       </div>
       <Trend ids={[code]} metric={metric} end={year} />
-      <h3>Population indicators · {year}</h3>
+      <h3>Access indicators · {year}</h3>
       {metrics.map((m, i) => {
         const v = value(code, i, year);
         return (
           <button
             className="indicator"
             key={m.code}
-            onClick={() => setMetric(i)}
+            onClick={() => registry.select(m.code)}
           >
             <span>
               {m.name}
@@ -373,16 +417,22 @@ export default function Atlas({
       </details>
     );
   }
-  if (full)
+  if (full || (extra && tab !== 2))
     return (
       <>
-        <button className="plain" onClick={() => setFull(false)}>
+        <button
+          className="plain"
+          onClick={() => {
+            setFull(false);
+            registry.select(source.code);
+          }}
+        >
           Return to access comparison
         </button>
         <IndicatorAtlas
           initial={code}
-          series={source.code}
-          initialTab={tab === 3 ? 2 : 0}
+          series={registry.code}
+          initialTab={tab === 3 ? 2 : tab === 1 ? 1 : 0}
         />
       </>
     );
@@ -405,26 +455,13 @@ export default function Atlas({
             </button>
           );
         })}
-        <button onClick={exportRows}>
+        <button onClick={exportRows} disabled={extra && !comparisons.length}>
           <Download size={16} />
           CSV
         </button>
       </div>
       <div className="filters">
-        <label>
-          Indicator
-          <select
-            aria-label="Indicator"
-            value={metric}
-            onChange={(e) => setMetric(+e.target.value)}
-          >
-            {metrics.map((m, i) => (
-              <option key={m.code} value={i}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {registry.picker}
         {tab !== 2 && (
           <label>
             AU region
@@ -467,16 +504,18 @@ export default function Atlas({
             ))}
           </select>
         </label>
-        <label>
-          Scenario
-          <select value={goal} onChange={(e) => setGoal(+e.target.value)}>
-            {[50, 60, 70, 75, 80, 85, 90, 95, 100].map((x) => (
-              <option key={x} value={x}>
-                {x}%
-              </option>
-            ))}
-          </select>
-        </label>
+        {!extra && (
+          <label>
+            Scenario
+            <select value={goal} onChange={(e) => setGoal(+e.target.value)}>
+              {[50, 60, 70, 75, 80, 85, 90, 95, 100].map((x) => (
+                <option key={x} value={x}>
+                  {x}%
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {tab !== 2 && (
         <div className="summaryline">
@@ -708,46 +747,58 @@ export default function Atlas({
                 ))}
             </select>
           </div>
-          <Trend ids={compare} metric={metric} end={year} />
-          <div
-            className="scroll"
-            role="region"
-            tabIndex={0}
-            aria-label="Country comparison table"
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>Geography</th>
-                  <th>{year}</th>
-                  <th>Coverage</th>
-                  <th>Change since {base}</th>
-                  <th>Paired</th>
-                  <th>Shortfall</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compare.map((id) => {
-                  const codes = seriesFor(id),
-                    r = summarize(codes, metric, year, base, goal);
-                  return (
-                    <tr key={id}>
-                      <td>{nameOf(id)}</td>
-                      <td>{fmt(r.level)}</td>
-                      <td>
-                        {r.count}/{codes.length}
-                      </td>
-                      <td>{delta(r.change)}</td>
-                      <td>{r.paired}</td>
-                      <td>
-                        {r.gap == null ? "Unknown" : r.gap.toFixed(1) + " pp"}
-                      </td>
+          {extra ? (
+            comparisons.length ? (
+              <Comparison rows={comparisons} />
+            ) : (
+              <p role="status">{registry.status}</p>
+            )
+          ) : (
+            <>
+              <Trend ids={compare} metric={metric} end={year} />
+              <div
+                className="scroll"
+                role="region"
+                tabIndex={0}
+                aria-label="Country comparison table"
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Geography</th>
+                      <th>{year}</th>
+                      <th>Coverage</th>
+                      <th>Change since {base}</th>
+                      <th>Paired</th>
+                      <th>Shortfall</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {compare.map((id) => {
+                      const codes = seriesFor(id),
+                        r = summarize(codes, metric, year, base, goal);
+                      return (
+                        <tr key={id}>
+                          <td>{nameOf(id)}</td>
+                          <td>{fmt(r.level)}</td>
+                          <td>
+                            {r.count}/{codes.length}
+                          </td>
+                          <td>{delta(r.change)}</td>
+                          <td>{r.paired}</td>
+                          <td>
+                            {r.gap == null
+                              ? "Unknown"
+                              : r.gap.toFixed(1) + " pp"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </section>
       )}
       {tab === 3 && (
@@ -799,50 +850,53 @@ export default function Atlas({
           )}
         </section>
       )}
-      <section className="panel metadata">
-        <h3>{source.name} · % of population</h3>
-        <p>{source.definition}</p>
-        <p>
-          <a target="_blank" rel="noreferrer" href={source.url}>
-            {source.code} · World Development Indicators
-          </a>{" "}
-          · {source.publisher} · Updated {source.updated} ·{" "}
-          <a
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY 4.0
-          </a>
-          . Offline extract, rounded for display.
-        </p>
-        <p>
-          Regional levels are unweighted national medians. Change is the median
-          of paired country differences in percentage points (pp). Coverage
-          varies by year. Shortfall is the positive difference from a
-          user-selected scenario, never an official AU target. Missing
-          observations are excluded.
-        </p>
-        <p>
-          <a
-            href="https://au.int/en/member_states/countryprofiles2"
-            target="_blank"
-            rel="noreferrer"
-          >
-            AU membership
-          </a>{" "}
-          ·{" "}
-          <a
-            href="https://www.naturalearthdata.com/about/terms-of-use/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Natural Earth 1:50m
-          </a>{" "}
-          v5.1.2. Boundaries are illustrative and imply no position on disputed
-          sovereignty. Statistical areas may differ from AU jurisdictions.
-        </p>
-      </section>
+      {!extra && (
+        <section className="panel metadata">
+          <h3>{source.name} · % of population</h3>
+          <p>{source.definition}</p>
+          <p>
+            <a target="_blank" rel="noreferrer" href={source.url}>
+              {source.code} · World Development Indicators
+            </a>{" "}
+            · {source.publisher} · Updated {source.updated} ·{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            . Offline extract, rounded for display.
+          </p>
+          <p>
+            Regional levels are unweighted national medians. Change is the
+            median of paired country differences in percentage points (pp).
+            Coverage varies by year. Shortfall is the positive difference from a
+            user-selected scenario, never an official AU target. Missing
+            observations are excluded.
+          </p>
+          <p>
+            <a
+              href="https://au.int/en/member_states/countryprofiles2"
+              target="_blank"
+              rel="noreferrer"
+            >
+              AU membership
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://www.naturalearthdata.com/about/terms-of-use/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Natural Earth 1:50m
+            </a>{" "}
+            v5.1.2. Boundaries are illustrative and imply no position on
+            disputed sovereignty. Statistical areas may differ from AU
+            jurisdictions.
+          </p>
+        </section>
+      )}
     </div>
   );
 }
