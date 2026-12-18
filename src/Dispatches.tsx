@@ -1,3 +1,4 @@
+import IndicatorField, { IndicatorLabel } from "./IndicatorField";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Newspaper, RefreshCw, Rss } from "lucide-react";
 import { api } from "./Portal";
@@ -88,6 +89,7 @@ export default function Dispatches({ profile }: { profile?: string }) {
         : "",
     ),
     [goal, filter] = useState(0),
+    [series, pick] = useState(""),
     [limit, more] = useState(6);
   useEffect(() => {
     let active = true,
@@ -128,7 +130,9 @@ export default function Dispatches({ profile }: { profile?: string }) {
     };
   }, [auto, rev]);
   const selected = countries.find((c) => c.code === country);
-  const items = data?.items || [];
+  const items = (data?.items || []).filter(
+    (i) => !series || i.series === series,
+  );
   const periods = [...new Set(items.map((i) => i.period))].sort().reverse();
   const period =
     chosen ||
@@ -228,6 +232,15 @@ export default function Dispatches({ profile }: { profile?: string }) {
         </button>
       </div>
       <div className="releaseFilters">
+        <IndicatorField
+          label="Institutional performance indicator"
+          value={series}
+          onChange={(s) => {
+            pick(s);
+            choose("");
+            filter(0);
+          }}
+        />
         {!profile && (
           <label>
             Explore country
@@ -349,6 +362,7 @@ export default function Dispatches({ profile }: { profile?: string }) {
               Goal {r.goal} · {r.period} · Published {date(r.released)}
             </small>
             <h3>{r.title}</h3>
+            {r.series && <IndicatorLabel code={r.series} />}
             {r.institution && <b>{r.institution.name}</b>}
             <p>{r.text}</p>
             <small>

@@ -150,6 +150,13 @@ export async function adjudicate(t, actor, r, d, x, activeClaim, now) {
             version: m.version,
             confirmed: true,
             goal: b.goal,
+            ...(b.link
+              ? {
+                  series: b.link.code,
+                  contribution: b.contribution,
+                  linkConfirmed: true,
+                }
+              : {}),
             baseline: b.baseline,
             target: b.target,
             registry: b.institution.registry,

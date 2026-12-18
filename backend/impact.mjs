@@ -1,3 +1,8 @@
+import {
+  outcomeRule,
+  projectReading,
+  currentMapping,
+} from "./indicator-links.mjs";
 import { randomUUID } from "node:crypto";
 import { notify } from "./notifications.mjs";
 import {
@@ -5,7 +10,6 @@ import {
   check,
   digest,
   evaluate,
-  reading,
   rubric,
   text,
 } from "../research/assessment.mjs";
@@ -47,6 +51,17 @@ const graph = async (t, id) => {
 export async function live(t, c) {
   if (!c || c.state !== "Open") return null;
   const g = await graph(t, c.anchor);
+  if (g) {
+    const method = await t.get("methods", c.method);
+    if (!method || method.state !== "Frozen") return null;
+    const rule = JSON.parse(method.rules);
+    if (
+      key("method", rule) !== c.method ||
+      (rule.link && !currentMapping(rule.link, rule.link.goal))
+    )
+      return null;
+    g.rule = rule;
+  }
   return g &&
     g.signature === c.signature &&
     g.org === c.org &&
@@ -61,10 +76,7 @@ const unpack = (r) => {
   return body;
 };
 async function card(t, c, g, items) {
-  const m = await t.get("methods", c.method);
-  check(m?.state === "Frozen");
-  const rule = JSON.parse(m.rules);
-  check(key("method", rule) === m.$id);
+  const rule = g.rule;
   const verified = items
     .filter((v) => v.state === "Verified" && v.kind === "Document")
     .map((v) => {
@@ -78,7 +90,7 @@ async function card(t, c, g, items) {
         org: c.org,
         project: c.project,
         period: c.period,
-        measure: reading(payload.measure),
+        measure: projectReading(payload.measure, rule),
         type: v.kind,
         status: v.state,
         hash: v.digest,
@@ -130,6 +142,7 @@ export async function awardCard(t, id) {
       type: g.a.category,
       period: c.period,
       score: result.score,
+      ...(result.rule.link ? { series: result.rule.link.code } : {}),
       hash: result.hash,
       method: result.rule.version,
       criteria: result.rows.map((r) => ({
@@ -190,6 +203,10 @@ export async function impactView(t, a, id, now = Date.now()) {
   const c = await t.get("cycles", id),
     g = await live(t, c);
   if (!g) return { ...out, unavailable: true };
+  if (g.rule.link) {
+    const { link, unit, baseline, target, reference } = g.rule;
+    out.outcome = { link, unit, baseline, target, reference };
+  }
   const surveys = await t.list("surveys", { cycle: id }, 50);
   out.forms = surveys
     .filter((s) => staff || (s.state === "Open" && s.expires > iso(now)))
@@ -258,11 +275,14 @@ async function open(t, a, x) {
   );
   const g = await graph(t, x.anchor);
   check(g && !g.conflict, "A current, consistent project is required.");
-  const scope = x.sector === true ? g.a.metric : "All sectors";
+  const outcome = await outcomeRule(t, g.a, x);
+  const scope =
+    outcome.link?.code ?? (x.sector === true ? g.a.metric : "All sectors");
   const version = 1 + (await t.count("methods", { scope }));
   const rule = {
-    ...rubric({ ...x, scope }, version, [g.a.metric]),
-    formula: "ADII-1",
+    ...rubric({ ...x, scope }, version, [outcome.link?.code ?? g.a.metric]),
+    ...outcome,
+    formula: outcome.link ? "ADII-2" : "ADII-1",
   };
   const method = key("method", rule),
     id = randomUUID();
@@ -304,7 +324,7 @@ async function open(t, a, x) {
     revision: 0,
   });
 }
-async function submit(t, c, a, x, now) {
+async function submit(t, c, a, x, now, rule) {
   check(x.consent === true, "Consent is required.");
   const kind = x.kind;
   let payload;
@@ -325,7 +345,7 @@ async function submit(t, c, a, x, now) {
     check(["Document", "Observation", "Correction"].includes(kind));
     payload = { body: text(x.body, 12, 1500) };
     if (kind === "Document") {
-      const measure = reading(x);
+      const measure = projectReading(x, rule);
       payload.measure = measure;
       payload.title = text(x.title, 4, 160);
     }
@@ -386,7 +406,7 @@ export async function impactAction(t, a, x, now = Date.now()) {
   const g = await live(t, c);
   check(g, "Project evidence changed or the assessment closed.");
   let action = x.action;
-  if (action === "submit") await submit(t, c, a, x, now);
+  if (action === "submit") await submit(t, c, a, x, now, g.rule);
   else if (action === "moderate") {
     check(role(a, "review") && validId(x.id));
     const r = await t.get("contributions", x.id);

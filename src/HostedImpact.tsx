@@ -1,3 +1,8 @@
+import IndicatorField, {
+  IndicatorLabel,
+  type LinkInfo,
+  type National,
+} from "./IndicatorField";
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { api, type Me, type Run } from "./Portal";
 import "./hostedImpact.css";
@@ -40,6 +45,13 @@ type Entry = {
   };
 };
 type Data = {
+  outcome?: {
+    link: LinkInfo;
+    unit: string;
+    baseline: number;
+    target: number;
+    reference: National;
+  };
   canIssue?: boolean;
   criteria: { title: string; definition: string; weight: number }[];
   languages: Record<string, string>;
@@ -110,6 +122,8 @@ function Consent({ children }: { children: ReactNode }) {
 }
 function Start({ data, send }: { data: Data; send: Send }) {
   const [sector, set] = useState(false);
+  const [anchor, project] = useState(""),
+    [series, pick] = useState("");
   return (
     <details className="portalCard">
       <summary>Open an assessment</summary>
@@ -121,19 +135,40 @@ function Start({ data, send }: { data: Data; send: Send }) {
           save={async (f) => {
             const ok = await send("open", {
               anchor: f.get("anchor"),
+              ...(series
+                ? {
+                    series,
+                    unit: f.get("unit"),
+                    baseline: Number(f.get("baseline")),
+                    target: Number(f.get("target")),
+                    linkConfirmed: f.has("linkConfirmed"),
+                  }
+                : {}),
               weights: f.getAll("weight").map(Number),
               rationale: f.get("rationale"),
               sector,
               excludeScale: f.has("exclude"),
               consent: f.has("consent"),
             });
-            if (ok) set(false);
+            if (ok) {
+              set(false);
+              project("");
+              pick("");
+            }
             return ok;
           }}
         >
           <label>
             Verified project
-            <select required name="anchor" defaultValue="">
+            <select
+              required
+              name="anchor"
+              value={anchor}
+              onChange={(e) => {
+                project(e.target.value);
+                pick("");
+              }}
+            >
               <option value="" disabled>
                 Choose a project
               </option>
@@ -144,6 +179,39 @@ function Start({ data, send }: { data: Data; send: Send }) {
               ))}
             </select>
           </label>
+          {anchor && (
+            <IndicatorField
+              label="Outcome alignment"
+              empty="Original count methodology"
+              anchor={data.eligible.find((a) => a.id === anchor)?.metric}
+              value={series}
+              onChange={pick}
+            />
+          )}
+          {series && (
+            <fieldset key={series}>
+              <legend>
+                Project outcome · same Agenda goal as verified project
+              </legend>
+              <label>
+                Project unit
+                <input name="unit" required maxLength={60} />
+              </label>
+              <label>
+                Project baseline
+                <input type="number" step="any" name="baseline" required />
+              </label>
+              <label>
+                Project target
+                <input type="number" step="any" name="target" required />
+              </label>
+              <label>
+                <input type="checkbox" name="linkConfirmed" required /> I
+                checked the documented link and project target. National
+                observations are context only.
+              </label>
+            </fieldset>
+          )}
           <p>
             Proposed weights must total 100. Each assessment keeps this version.
             Close the current round before replacing it.
@@ -160,19 +228,24 @@ function Start({ data, send }: { data: Data; send: Send }) {
                   name="weight"
                   defaultValue={c.weight}
                 />
-                <small>{c.definition}</small>
+                <small>
+                  {series && c === data.criteria[0]
+                    ? "Verified change toward the project target"
+                    : c.definition}
+                </small>
               </label>
             ))}
           </div>
           <label>
             <input
               type="checkbox"
-              checked={sector}
+              checked={!!series || sector}
+              disabled={!!series}
               onChange={(e) => set(e.target.checked)}
             />
             Limit this method to the selected indicator
           </label>
-          {sector && (
+          {(series || sector) && (
             <label>
               <input type="checkbox" name="exclude" />
               Exclude scalability and normalize remaining weights
@@ -220,6 +293,12 @@ function Contribute({ data, send }: { data: Data; send: Send }) {
             ...(kind === "Document"
               ? {
                   criterion,
+                  ...(criterion === 0 && data.outcome
+                    ? {
+                        series: data.outcome.link.code,
+                        unit: data.outcome.unit,
+                      }
+                    : {}),
                   title: f.get("title"),
                   locator: f.get("locator"),
                   actual: Number(f.get("actual")),
@@ -253,19 +332,35 @@ function Contribute({ data, send }: { data: Data; send: Send }) {
                 ))}
               </select>
             </label>
-            <small>{data.criteria[criterion].definition}</small>
+            <small>
+              {criterion === 0 && data.outcome
+                ? "Verified project change toward the frozen target"
+                : data.criteria[criterion].definition}
+            </small>
+            {criterion === 0 && data.outcome && (
+              <p>
+                <IndicatorLabel code={data.outcome.link.code} /> · Enter the
+                project observation in {data.outcome.unit}.
+              </p>
+            )}
             <div className="weights">
               {(criterion === 0
                 ? ["baseline", "actual", "target"]
                 : ["actual", "target"]
               ).map((k) => (
-                <label key={k}>
+                <label key={k + criterion}>
                   {k}
                   <input
                     name={k}
                     type="number"
-                    min="0"
-                    max="1000000000"
+                    {...(criterion === 0 && data.outcome
+                      ? {
+                          step: "any",
+                          ...(k === "baseline" || k === "target"
+                            ? { value: data.outcome[k], readOnly: true }
+                            : {}),
+                        }
+                      : { min: 0, max: 1000000000 })}
                     required
                   />
                 </label>
@@ -424,8 +519,14 @@ function Inbox({ data, send }: { data: Data; send: Send }) {
             <p>{r.payload.body}</p>
             {m && (
               <p>
-                {m.locator} · {data.criteria[m.criterion].title} · Baseline{" "}
-                {m.baseline} · Actual {m.actual} · Target {m.target}
+                {m.locator}{" "}
+                {m.criterion === 0 && data.outcome && (
+                  <>
+                    · {data.outcome.unit} · {data.outcome.link.code}
+                  </>
+                )}{" "}
+                · {data.criteria[m.criterion].title} · Baseline {m.baseline} ·
+                Actual {m.actual} · Target {m.target}
               </p>
             )}
             {Object.entries(r.payload.answers ?? {}).map(([k, v]) => (
@@ -524,6 +625,16 @@ function Score({
         {c.rule.scope} · Method v{c.rule.version}
       </p>
       <small>{c.rule.rationale}</small>
+      {data.outcome && (
+        <p>
+          Outcome · {data.outcome.baseline} to {data.outcome.target}{" "}
+          {data.outcome.unit} ·{" "}
+          <IndicatorLabel
+            code={data.outcome.link.code}
+            national={data.outcome.reference}
+          />
+        </p>
+      )}
       <p>
         Each ratio is capped at 100 and floored at zero. The score is the
         weighted mean of applicable criteria.

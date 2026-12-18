@@ -1,3 +1,9 @@
+import {
+  mapping,
+  currentMapping,
+  contextFor,
+  definition,
+} from "./indicator-links.mjs";
 import { framework } from "../research/framework.mjs";
 import { Failure } from "./administration.mjs";
 import {
@@ -163,6 +169,7 @@ function score(c, b) {
     !b ||
     (b.correction?.original ?? b.reading?.actual) !== c.reading.actual ||
     b.reading?.unit !== c.reading.unit ||
+    (b.link && !currentMapping(b.link, b.goal)) ||
     b.withdrawn ||
     b.revision !== c.revision ||
     !goalFor(c, b)
@@ -234,6 +241,18 @@ export async function verifyImpact(db, actor, x, now, correction = null) {
     return store(db, actor, x, c.id, label, { ...base, withdrawn: true }, now);
   }
   requireValid(!c.blocked && x.confirmed === true && goalFor(c, x));
+  const link = mapping(x.series);
+  requireValid(
+    x.series === undefined ||
+      x.series === "" ||
+      (link &&
+        link.goal === x.goal &&
+        x.linkConfirmed === true &&
+        typeof x.contribution === "string" &&
+        x.contribution.trim().length >= 12 &&
+        x.contribution.length <= 300),
+    "A series must match the independently supported goal and have a reviewed project contribution.",
+  );
   const { baseline, target } = x;
   requireValid(
     numeric(baseline) &&
@@ -272,6 +291,18 @@ export async function verifyImpact(db, actor, x, now, correction = null) {
       baseline,
       target,
       goal: x.goal,
+      ...(link
+        ? {
+            link,
+            contribution: x.contribution.trim(),
+            national: await contextFor(
+              db,
+              link.code,
+              v.country,
+              Number(c.period.slice(0, 4)),
+            ),
+          }
+        : {}),
       reference: reference(x.reference),
       institution,
       reading: correction?.reading ?? c.reading,
@@ -362,11 +393,13 @@ export async function progressView(
   year,
   country,
   continental = false,
+  series = "",
 ) {
   requireValid(
     typeof year === "string" && /^(19|20)\d{2}$/.test(year),
     "Select a reporting year.",
   );
+  requireValid(!series || definition(series), "Unknown registry indicator.");
   const records = await db.list("newsChecks", { kind: kind(year) }, 2001);
   requireValid(
     records.length <= 2000,
@@ -377,6 +410,7 @@ export async function progressView(
     .filter(
       (b) =>
         !b.withdrawn &&
+        (!series || b.link?.code === series) &&
         (!country ||
           (continental ? country.has(b.country) : b.country === country)),
     );
@@ -440,6 +474,7 @@ export async function verifiedItems(db, actor, selected, continental = false) {
         country: b.country,
         period: b.period,
         goal: b.goal,
+        ...(b.link ? { series: b.link.code } : {}),
         institution,
         score: points,
       });

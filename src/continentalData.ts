@@ -4,6 +4,7 @@ export type Entry = {
   country: string;
   period: string;
   goal: number;
+  series?: string;
   score: number;
   institution: { id: string; name: string; registry?: string } | null;
 };

@@ -1,3 +1,4 @@
+import IndicatorField from "./IndicatorField";
 import { useEffect, useState } from "react";
 import { api } from "./Portal";
 import { countries, regions, nameOf } from "./atlasData";
@@ -120,7 +121,16 @@ function Overview({
   const [code, select] = useState(""),
     [mode, setMode] = useState("Goals");
   const visible = countries.filter((c) => !region || c.region === region);
-  const model = analyze(data, period, goal, code);
+  const [indicator, pick] = useState("");
+  const model = analyze(
+    {
+      ...data,
+      items: data.items.filter((i) => !indicator || i.series === indicator),
+    },
+    period,
+    goal,
+    code,
+  );
   const lookup = new Map(model.countries.map((c) => [c.id, c]));
   const selected =
     visible.find((c) => c.code === (code || model.countries[0]?.id)) ||
@@ -142,6 +152,11 @@ function Overview({
         <IndicatorAtlas initial={selected.code} />
       ) : (
         <>
+          <IndicatorField
+            label="Institutional performance indicator"
+            value={indicator}
+            onChange={pick}
+          />
           <div className="liveFigures">
             <div>
               <span>Target attainment</span>
@@ -316,7 +331,10 @@ function Overview({
           ))}
       </div>
       <h3>Institution comparison</h3>
-      <Institutions key={code + period + goal} rows={model.institutions} />
+      <Institutions
+        key={code + period + goal + indicator}
+        rows={model.institutions}
+      />
       <details>
         <summary>Coverage and methodology</summary>
         <p>

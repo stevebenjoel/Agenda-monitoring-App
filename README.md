@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+[Phase 40 institutional impact](docs/INDICATOR_IMPACT.md) links reviewed outcomes to all 827 indicators for project scoring, institutional rankings and award nominations.
+
 [Phase 39 indicator research](docs/INDICATOR_RESEARCH.md) connects the Research Director, Ask, automated reports and exploratory annual projections to the full indicator registry.
 
 [Phase 38 national indicator atlas](docs/INDICATORS.md#phase-38-maps-country-dashboards-and-rankings) connects the full registry to country trends, rankings and benchmark gaps.

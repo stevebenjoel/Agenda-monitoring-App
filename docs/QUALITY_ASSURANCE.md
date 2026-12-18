@@ -50,7 +50,7 @@ CI collects .local/public-a11y.json, .local/hosted-a11y.json and .local/traceabi
 
 ## Traceability
 
-The [requirements matrix](REQUIREMENTS_TRACEABILITY.md) distinguishes 87 local entries from 215 source requirements. IMP-04 retains the local assessment interface. IMP-07 identifies the hosted assessment workflow previously assigned the same ID.
+The [requirements matrix](REQUIREMENTS_TRACEABILITY.md) distinguishes 88 local entries from 215 source requirements. IMP-04 retains the local assessment interface. IMP-07 identifies the hosted assessment workflow previously assigned the same ID.
 
 The baseline digest covers ordered IDs and excerpts in the 23 numbered sections. For source verification, pass the original Markdown path to `node tests/traceability.mjs` as its first argument. It compares line numbers, normalized excerpts and a full-document SHA-256 digest after newline normalization. Section headings, code examples and the closing marker do not create separate rows. Their original text remains covered by the document digest. The original attachment stays out of Git and CI.
 

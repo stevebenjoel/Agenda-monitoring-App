@@ -1,3 +1,4 @@
+import { definition } from "./indicator-links.mjs";
 import { check, digest } from "../research/assessment.mjs";
 import { releasedMeasures } from "./dispatches.mjs";
 import { aggregate } from "./progress.mjs";
@@ -5,7 +6,8 @@ import { rows } from "./news-projects.mjs";
 import { key } from "./spending.mjs";
 
 // Annual results alone avoid counting the same project again in monthly and quarterly releases.
-export async function developmentCards(db, period) {
+export async function developmentCards(db, period, series = "") {
+  check(!series || definition(series), "Unknown registry series.");
   const releases = await db.list(
     "publicSelections",
     { state: "Public", kind: "Indicator" },
@@ -15,7 +17,10 @@ export async function developmentCards(db, period) {
   const eligible = (
     await releasedMeasures(
       db,
-      releases.filter((r) => JSON.parse(r.body).period === String(period)),
+      releases.filter((r) => {
+        const d = JSON.parse(r.body);
+        return d.period === String(period) && (!series || d.series === series);
+      }),
     )
   )
     .filter((item) => item.data.institution && item.institutionId)
@@ -53,7 +58,9 @@ export async function developmentCards(db, period) {
     if (!registry?.category) continue;
     const { country, institution, reference } = first.data;
     const { score, projects, indicators } = aggregate(items.map((i) => i.data));
-    const id = key("annual-development", period, org);
+    const id = series
+      ? key("annual-series", period, org, series)
+      : key("annual-development", period, org);
     const card = {
       id,
       org,
@@ -63,6 +70,7 @@ export async function developmentCards(db, period) {
       type: registry.category,
       period,
       score,
+      ...(series ? { series } : {}),
       method: 1,
       criteria: [],
       source: reference,
@@ -71,6 +79,7 @@ export async function developmentCards(db, period) {
       indicators,
       hash: digest([
         "annual-development-v1",
+        ...(series ? [series] : []),
         period,
         org,
         registry.category,

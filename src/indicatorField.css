@@ -1,0 +1,27 @@
+.indicatorField {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.indicatorField label,
+.indicatorField small {
+  display: block;
+}
+.indicatorField select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.indicatorField small,
+.linkedIndicator {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.linkedIndicator a {
+  text-decoration: underline;
+}
+.indicatorField textarea {
+  width: 100%;
+  min-height: 76px;
+}

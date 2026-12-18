@@ -1,7 +1,7 @@
 import { evidenceLab } from "./project-fixture.mjs";
 import { key } from "../backend/spending.mjs";
 import { dispatchTick, publicDesk } from "../backend/dispatches.mjs";
-export async function dispatchFixture() {
+export async function dispatchFixture(link = {}) {
   const f = await evidenceLab();
   const publisher = { account: "editor", permissions: ["review"] };
   const org = key("institution", "GHA", "EN-01");
@@ -27,6 +27,7 @@ export async function dispatchFixture() {
     confirmed: true,
     reference: "https://register.example/plan",
     goal: 7,
+    ...link,
     baseline: 10,
     target: 50,
     registry: "EN-01",

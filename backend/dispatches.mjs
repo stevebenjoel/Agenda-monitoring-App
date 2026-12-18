@@ -61,6 +61,7 @@ async function measures(db, selections) {
       country: b.country,
       period: b.period,
       goal: b.goal.id,
+      ...(b.link ? { series: b.link.code } : {}),
       score: b.score,
       institution: b.institution
         ? { id: key("public-org", b.institution.id), name: b.institution.name }

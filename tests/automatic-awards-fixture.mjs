@@ -10,8 +10,8 @@ import {
   user,
 } from "./awards-fixture.mjs";
 
-export async function automaticAwards(overrides = {}) {
-  const f = await dispatchFixture();
+export async function automaticAwards(overrides = {}, link = {}) {
+  const f = await dispatchFixture(link);
   await f.publish();
   const panel = [judge.account, judge2.account, "third"];
   for (const id of panel)

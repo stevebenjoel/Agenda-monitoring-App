@@ -1,7 +1,9 @@
+import IndicatorField, { IndicatorLabel } from "./IndicatorField";
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { api, type Me, type Run } from "./Portal";
 import "./hostedAwards.css";
 type Card = {
+  series?: string;
   id: string;
   name: string;
   title: string;
@@ -57,6 +59,7 @@ type Round = Record<(typeof steps)[number], number> & {
   weights: number[];
   threshold: number;
   automatic?: boolean;
+  series?: string;
   autoAnnounce?: boolean;
   minimumProjects?: number;
   discovery?: { at?: string; qualified?: number; nominated: number };
@@ -186,6 +189,7 @@ function Builder({ v, send }: { v: View; send: Send }) {
             ),
             area: f.get("area"),
             automatic: f.has("automatic"),
+            series: f.get("series"),
             autoAnnounce: f.has("autoAnnounce"),
             minimumProjects: Number(f.get("minimumProjects")),
             category: f.get("category"),
@@ -196,6 +200,15 @@ function Builder({ v, send }: { v: View; send: Send }) {
       >
         <fieldset>
           <legend>Nomination and publication</legend>
+          <IndicatorField
+            label="Eligibility indicator"
+            empty="All verified outcomes"
+          />
+          <p>
+            Choosing an indicator limits this round to linked evidence.
+            Automatic nominations recompute annual project scores using only
+            that series.
+          </p>
           <label>
             <input type="checkbox" name="autoAnnounce" />
             Announce the winner automatically at publication time after
@@ -361,7 +374,9 @@ function Nominee({ e, r, send }: { e: Entry; r: Round; send: Send }) {
         {e.status} · {c.country} {e.channel && " · " + e.channel}
       </small>
       <h3>{c.name}</h3>
-      <p>{c.title}</p>
+      <p>
+        {c.title} {c.series && <IndicatorLabel code={c.series} />}
+      </p>
       {e.current ? (
         <details>
           <summary>Impact score {c.score} / 100 · Evidence</summary>
@@ -724,6 +739,11 @@ export default function HostedAwards({
               {r.year} · {r.area} · {r.category}
             </small>
             <h2>{r.phase}</h2>
+            {r.series && (
+              <p>
+                Eligibility limited to <IndicatorLabel code={r.series} />
+              </p>
+            )}
             {r.autoAnnounce && r.phase !== "Published" && (
               <p>
                 Scheduled announcement after audit and two approvals ·{" "}

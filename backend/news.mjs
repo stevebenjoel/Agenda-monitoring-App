@@ -197,7 +197,14 @@ export async function newsView(db, actor, query, now = Date.now()) {
     return progressView(db, actor, query.get("year"), codes, true);
   }
   if (query.get("view") === "progress")
-    return progressView(db, actor, query.get("year"), country);
+    return progressView(
+      db,
+      actor,
+      query.get("year"),
+      country,
+      false,
+      query.get("series"),
+    );
   if (query.get("view") === "projects")
     return projectView(db, query, country, after);
   const filter = country ? { country } : {};

@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { definition } from "./indicator-links.mjs";
 import { developmentCards, shortlistPool } from "./award-discovery.mjs";
 import { enqueuePress } from "./distribution.mjs";
 import { confirmed } from "./participation.mjs";
@@ -54,6 +55,7 @@ const phase = (r, now) =>
 const matches = (r, c) =>
   c &&
   c.period === r.period &&
+  (!r.series || r.series === c.series) &&
   c.score >= r.threshold &&
   (r.category === "Development impact" || r.category === c.type) &&
   (r.area === "Continental" ||
@@ -116,6 +118,10 @@ async function create(t, a, x, secret, now) {
   check(has(a, "manage"));
   const { year, period, area, threshold, quorum, judges, panel, weights } = x;
   const category = text(x.category, 3, 60);
+  check(
+    x.series === undefined || x.series === "" || definition(x.series),
+    "Unknown registry series.",
+  );
   check(x.automatic === undefined || typeof x.automatic === "boolean");
   if (x.automatic)
     check(
@@ -160,7 +166,12 @@ async function create(t, a, x, secret, now) {
       ),
     "Choose future, increasing UTC deadlines in the award year.",
   );
-  const cohort = digest([year, area, category.toLowerCase()]);
+  const cohort = digest([
+    year,
+    area,
+    category.toLowerCase(),
+    ...(x.series ? [x.series] : []),
+  ]);
   const prior = await t.list("rounds", { cohort }, 100);
   check(
     prior.length < 100 &&
@@ -174,6 +185,7 @@ async function create(t, a, x, secret, now) {
     cohort,
     number: prior.length + 1,
     creator: a.account,
+    ...(x.series ? { series: x.series } : {}),
     ...(x.autoAnnounce === true ? { autoAnnounce: true } : {}),
     ...(x.automatic
       ? { automatic: true, minimumProjects: x.minimumProjects }
@@ -222,9 +234,10 @@ async function slate(t, r, secret, cache = new Map()) {
       (!es.length || digest(es.map((e) => e.signature).sort()) === r.slate),
     "Incomplete nominations.",
   );
-  if (r.automatic && ns.length && !cache.has(r.period))
-    cache.set(r.period, await developmentCards(t, r.period));
-  const cards = r.automatic ? cache.get(r.period) : null;
+  const scope = r.period + "/" + (r.series ?? "");
+  if (r.automatic && ns.length && !cache.has(scope))
+    cache.set(scope, await developmentCards(t, r.period, r.series));
+  const cards = r.automatic ? cache.get(scope) : null;
   return Promise.all(
     ns.map(async (n) => {
       const e = es.find((v) => v.$id === n.$id);
@@ -450,7 +463,7 @@ export async function nominationTick(db, secret, clock = Date.now, press) {
           return;
         check(!r.entries && !(await list(t, "nominations", r.id, 25)).length);
         const pool = shortlistPool(
-          await developmentCards(t, r.period),
+          await developmentCards(t, r.period, r.series),
           (c) => matches(r, c) && c.projects >= r.minimumProjects,
         );
         if (!pool.qualified || phase(r, clock()) !== "Nominations") return;

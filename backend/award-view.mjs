@@ -53,7 +53,13 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
     areas,
     rounds: rows.map((r) => ({
       id: r.id,
-      title: [r.year, r.category, r.area, "Round " + r.number].join(" · "),
+      title: [
+        r.year,
+        r.category,
+        r.area,
+        ...(r.series ? [r.series] : []),
+        "Round " + r.number,
+      ].join(" · "),
       phase: phase(r, now),
     })),
   };
@@ -88,6 +94,7 @@ export async function awardView(t, a, id, secret, now = Date.now()) {
   out.round = {
     id,
     phase: p,
+    series: r.series,
     automatic: r.automatic,
     autoAnnounce: r.autoAnnounce,
     minimumProjects: r.minimumProjects,

@@ -59,7 +59,11 @@ import { dispatchFixture } from "./dispatch-fixture.mjs";
 import { evidenceLab } from "./project-fixture.mjs";
 const lab = fixture();
 let newsLab = lab;
-const dispatches = await dispatchFixture();
+const dispatches = await dispatchFixture({
+  series: "EG.FEC.RNEW.ZS",
+  linkConfirmed: true,
+  contribution: "Renewable energy connections to households.",
+});
 await dispatches.publish();
 let award = await awardsLab();
 const http = server(null);
@@ -770,6 +774,11 @@ try {
   await page
     .getByRole("combobox", { name: /Agenda 2063 goal/ })
     .selectOption("7");
+  await page.getByLabel("Registry alignment").selectOption("EG.FEC.RNEW.ZS");
+  await page
+    .getByLabel("Project contribution to this indicator")
+    .fill("Renewable energy connections to households.");
+  await page.getByLabel(/I checked the evidence for this link/).check();
   await page
     .getByLabel("Baseline and target source")
     .fill("https://data.example/plan");
@@ -918,6 +927,11 @@ try {
   await click("Impact assessments");
   await page.getByText("Open an assessment", { exact: true }).click();
   await page.locator("select[name=anchor]").selectOption({ index: 1 });
+  await page.getByLabel("Outcome alignment").selectOption("EG.ELC.ACCS.ZS");
+  await page.getByLabel("Project unit").fill("households");
+  await page.getByLabel("Project baseline").fill("10");
+  await page.getByLabel("Project target", { exact: true }).fill("50");
+  await page.getByLabel(/I checked the documented link/).check();
   await page.getByLabel("Method rationale").fill("Pilot method for review");
   await page.getByLabel(/I verified institutional identity/).check();
   await click("Freeze methodology and open");
@@ -933,6 +947,10 @@ try {
   };
   await chooseCycle();
   await page.getByText("Score withheld").waitFor();
+  await page
+    .getByText(/National reference for NGA/)
+    .first()
+    .waitFor();
   await click("Create draft");
   await page.getByText(/Institution · en · v1 · Draft/).waitFor();
   await audit.check(page, "assessment");
@@ -1096,6 +1114,13 @@ try {
   await page.screenshot({ path: ".local/continental.png", fullPage: true });
   await page.goto(base + "/intelligence");
   const live = page.locator(".dispatches");
+  await live.locator(".league").getByText("Énergie Ltd").waitFor();
+  const indicatorFilter = live.getByLabel(
+    "Institutional performance indicator",
+  );
+  await indicatorFilter.selectOption("SP.POP.TOTL");
+  await live.getByText(/No eligible institutions/).waitFor();
+  await indicatorFilter.selectOption("EG.FEC.RNEW.ZS");
   await live.locator(".league").getByText("Énergie Ltd").waitFor();
   await live.getByRole("button", { name: "Ghana 50/100" }).press("Enter");
   await live.getByText(/Open country profile/).waitFor();

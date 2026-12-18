@@ -1,3 +1,8 @@
+import IndicatorField, {
+  IndicatorLabel,
+  type LinkInfo,
+  type National,
+} from "./IndicatorField";
 import { useEffect, useState } from "react";
 import { Release, type Publication } from "./Release";
 import { api } from "./Portal";
@@ -5,6 +10,9 @@ import { countries } from "./atlasData";
 type Goal = { id: number; title: string; aspiration: number };
 type Reading = { actual: number; unit: string };
 type Benchmark = {
+  link?: LinkInfo;
+  national?: National;
+  contribution?: string;
   correction?: { original: number; primary: string; secondary: string };
   reading?: Reading;
   version: number;
@@ -84,8 +92,8 @@ export function Indicators({
       <h3>Development indicators</h3>
       <p>
         Check actual delivery and a documented target for this period. Scores
-        measure movement from baseline toward target. They do not change awards
-        or public assessments.
+        measure movement from baseline toward target. Released annual results
+        can qualify for automatic nominations.
       </p>
       {!items.length && (
         <p>
@@ -131,6 +139,12 @@ export function Indicators({
                     : "Awaiting a verified benchmark")}
               </p>
             )}
+            {b?.link && (
+              <p>
+                <IndicatorLabel code={b.link.code} national={b.national} /> ·{" "}
+                {b.contribution}
+              </p>
+            )}
             {b && (
               <p>
                 Version {b.version} ·{" "}
@@ -170,6 +184,9 @@ export function Indicators({
                       baseline: Number(f.get("baseline")),
                       target: Number(f.get("target")),
                       goal: Number(f.get("goal")),
+                      series: f.get("series"),
+                      linkConfirmed: f.has("linkConfirmed"),
+                      contribution: f.get("contribution"),
                       registry: f.get("registry"),
                       reference: f.get("reference"),
                       confirmed: f.has("confirmed"),
@@ -212,6 +229,14 @@ export function Indicators({
                       ))}
                     </select>
                   </label>
+                  <IndicatorField
+                    key={b?.version ?? 0}
+                    label="Registry alignment"
+                    goals={c.goals.map((g) => g.id)}
+                    initial={b?.link?.code}
+                    benchmark
+                    empty="Unlinked project measure"
+                  />
                   {c.implementer ? (
                     <label>
                       Registry ID for {c.implementer} (optional)
@@ -285,6 +310,7 @@ export function Indicators({
 export function Development() {
   const [year, setYear] = useState(String(new Date().getUTCFullYear())),
     [country, setCountry] = useState(""),
+    [series, pick] = useState(""),
     [rev, refresh] = useState(0),
     [data, set] = useState<Portfolio>(),
     [error, fail] = useState("");
@@ -296,7 +322,10 @@ export function Development() {
       fail("Enter a four-digit year from 1900 to 2099.");
       return;
     }
-    api("news?" + new URLSearchParams({ view: "progress", year, country }))
+    api(
+      "news?" +
+        new URLSearchParams({ view: "progress", year, country, series }),
+    )
       .then((v) => {
         if (active) set(v);
       })
@@ -306,7 +335,7 @@ export function Development() {
     return () => {
       active = false;
     };
-  }, [country, year, rev]);
+  }, [country, year, rev, series]);
   return (
     <section className="portalCard library news projects evidenceDesk">
       <h2>Agenda 2063 progress</h2>
@@ -337,6 +366,11 @@ export function Development() {
             ))}
           </select>
         </label>
+        <IndicatorField
+          label="Progress indicator"
+          value={series}
+          onChange={pick}
+        />
         <button className="plain" onClick={() => refresh((n) => n + 1)}>
           Refresh progress
         </button>
@@ -401,7 +435,13 @@ export function Development() {
                         {m.institution?.name || "No registry attribution"}
                       </p>
                       <p>
-                        Benchmark v{m.version} · {m.note}
+                        Benchmark v{m.version} · {m.note}{" "}
+                        {m.link && (
+                          <IndicatorLabel
+                            code={m.link.code}
+                            national={m.national}
+                          />
+                        )}
                       </p>
                       <a href={m.reference} target="_blank" rel="noreferrer">
                         Target source
