@@ -66,6 +66,7 @@ test("public verification and downloads fail closed on revocation and encode unt
       const body = await res.text();
       assert.ok(body.includes(c.origin + "/hall-of-fame/" + w.citation));
       assert.match(body, /Énergie Ltd/);
+      assert.match(body, /<image [^>]+href="data:image\/png;base64,/);
     }
     const rss = () =>
       fetch(c.origin + "/api/award-announcements.xml").then((r) => r.text());

@@ -80,27 +80,15 @@ header,
   align-items: center;
 }
 .brand {
-  padding: 25px 7px 12px;
-  gap: 11px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.6px;
-  color: #114737;
+  padding: 10px 0;
+  flex: none;
 }
-.mark,
 .profile span,
 .tile,
 .dot {
   display: grid;
   place-items: center;
   flex: none;
-}
-.mark {
-  width: 40px;
-  height: 44px;
-  background: #104d3c;
-  color: #f9d68c;
-  clip-path: polygon(50% 0, 100% 21%, 100% 75%, 50% 100%, 0 75%, 0 21%);
 }
 small {
   display: block;
@@ -109,12 +97,6 @@ small {
   color: var(--muted);
   font-weight: 400;
   overflow-wrap: anywhere;
-}
-.brand small {
-  color: #956b20;
-  font-size: 10px;
-  letter-spacing: 3.7px;
-  font-weight: 700;
 }
 nav label,
 .hero label {

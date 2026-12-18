@@ -247,7 +247,7 @@ try {
           contentType: "image/svg+xml",
           headers: {
             "Content-Disposition": "attachment",
-            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "Content-Security-Policy": "default-src 'none'; img-src data:; sandbox",
           },
         });
     } else if (req.url().endsWith("/api/dispatches"))

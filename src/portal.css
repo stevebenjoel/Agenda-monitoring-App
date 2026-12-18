@@ -56,20 +56,25 @@
   height: 82px;
   justify-content: space-between;
 }
-.portal .wordmark {
-  gap: 10px;
-  font: bold 21px Georgia;
-  color: #10483b;
-  white-space: nowrap;
+.monitorLogo {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.portal .wordmark small {
-  letter-spacing: 4.2px;
-  font:
-    600 10px "Segoe UI",
-    sans-serif;
-  letter-spacing: 4px;
-  color: #896222;
-  margin-top: 2px;
+.portal .wordmark {
+  width: 195px;
+  max-width: 100%;
+  min-width: 0;
+}
+.portal .foot .wordmark {
+  width: 200px;
+  margin-left: -9px;
+}
+.portal .top .wordmark {
+  margin-left: -8px;
+}
+.portal .pubnav a {
+  white-space: nowrap;
 }
 .portal .pubnav {
   gap: clamp(9px, 1vw, 18px);
@@ -440,6 +445,22 @@
   flex-wrap: wrap;
   font-size: 13px;
 }
+.portal .foot nav {
+  display: grid;
+  grid-template-columns: repeat(5, max-content);
+  gap: 16px clamp(20px, 3vw, 52px);
+}
+@media (max-width: 980px) {
+  .portal .foot nav {
+    width: 100%;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .portal .foot nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .portal .foot .wrap div {
   margin-right: auto;
   font-weight: bold;
@@ -526,16 +547,9 @@
     height: 68px;
     gap: 10px;
   }
-  .portal .wordmark {
-    font-size: 17px;
-    gap: 5px;
-  }
-  .portal .wordmark svg {
-    width: 26px;
-  }
-  .portal .wordmark small {
-    font-size: 9px;
-    letter-spacing: 3px;
+  .portal .top .wordmark {
+    width: 160px;
+    margin-left: -4px;
   }
   .portal .signin {
     font-size: 13px;
@@ -656,11 +670,8 @@
     padding-inline: 6px;
     gap: 4px;
   }
-  .portal .wordmark {
-    font-size: 15px;
-  }
-  .portal .wordmark svg {
-    width: 22px;
+  .portal .top .wordmark {
+    width: 136px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

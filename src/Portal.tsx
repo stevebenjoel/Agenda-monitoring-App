@@ -1,3 +1,4 @@
+import Brand from "./Brand";
 import { IndicatorDirectory } from "./IndicatorDirectory";
 import { createRoot } from "react-dom/client";
 import {
@@ -14,7 +15,6 @@ import {
   ArrowUpRight,
   Menu,
   X,
-  Globe2,
   Landmark,
   Bookmark,
   ShieldCheck,
@@ -1744,10 +1744,7 @@ function Portal() {
       >
         <div className="wrap">
           <a className="wordmark" href="/">
-            <Globe2 size={35} />
-            <span>
-              Agenda 2063<small>MONITOR</small>
-            </span>
+            <Brand />
           </a>
           <button
             ref={toggle}
@@ -1838,25 +1835,29 @@ function Portal() {
       <footer className="foot">
         <div className="wrap">
           <div>
-            Agenda 2063 Monitor
+            <a className="wordmark" href="/">
+              <Brand />
+            </a>
             <small>Independent project · Preview edition</small>
           </div>
-          {[
-            "about",
-            "methodology",
-            "participate",
-            "privacy",
-            "accessibility",
-          ].map((t) => (
-            <a key={t} href={"/" + t}>
-              {topics[t][0]}
-            </a>
-          ))}
-          <a href="/faq">FAQ</a>
-          <a href="/documentation">Documentation</a>
-          <a href="/press">Press room</a>
-          <a href="/hall-of-fame">Hall of Fame</a>
-          <a href="/admin">Administration</a>
+          <nav aria-label="Footer">
+            {[
+              "about",
+              "methodology",
+              "participate",
+              "privacy",
+              "accessibility",
+            ].map((t) => (
+              <a key={t} href={"/" + t}>
+                {topics[t][0]}
+              </a>
+            ))}
+            <a href="/faq">FAQ</a>
+            <a href="/documentation">Documentation</a>
+            <a href="/press">Press room</a>
+            <a href="/hall-of-fame">Hall of Fame</a>
+            <a href="/admin">Administration</a>
+          </nav>
         </div>
       </footer>
     </div>

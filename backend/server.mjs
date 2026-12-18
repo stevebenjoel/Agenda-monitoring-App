@@ -154,7 +154,7 @@ export function server(
       }
       if (!path.startsWith("/api/")) {
         if (!read) return respond(405, { error: "Method not allowed." });
-        const asset = /^\/assets\/[a-zA-Z0-9_-]+\.(css|js)$/.exec(path);
+        const asset = /^\/assets\/[a-zA-Z0-9_-]+\.(css|js|png)$/.exec(path);
         if (
           !asset &&
           (!/^\/[a-zA-Z0-9_./-]*$/.test(path) ||
@@ -286,7 +286,7 @@ export function server(
                 "-" +
                 citation.slice(0, 12) +
                 '.svg"',
-              "Content-Security-Policy": "default-src 'none'; sandbox",
+              "Content-Security-Policy": "default-src 'none'; img-src data:; sandbox",
             },
           );
         if (!recognition)

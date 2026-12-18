@@ -1,3 +1,4 @@
+import { logoUri } from "./brand.mjs";
 import { read, slate, stale } from "./awards.mjs";
 import { certifiedResults } from "./award-view.mjs";
 import { key } from "./spending.mjs";
@@ -164,13 +165,8 @@ export function credential(w, origin, badge = false) {
       ),
     ).join("");
   };
-  const star = Array.from({ length: 16 }, (_, i) => {
-    const a = (i * Math.PI) / 8,
-      r = i % 2 ? 15 : 40;
-    return [cx + Math.cos(a) * r, (badge ? 105 : 108) + Math.sin(a) * r].join(
-      ",",
-    );
-  }).join(" ");
+  const logo = (x, y, w) =>
+    `<image x="${x}" y="${y}" width="${w}" height="${w * 0.4}" href="${logoUri}"/>`;
   const art = badge
     ? '<circle cx="300" cy="300" r="293" fill="' +
       green +
@@ -179,7 +175,8 @@ export function credential(w, origin, badge = false) {
       '" stroke-width="10"/><circle cx="300" cy="300" r="276" stroke="' +
       gold +
       '" fill="none"/>' +
-      text("AGENDA 2063 MONITOR", 191, 24, gold, "sans-serif", 394) +
+      '<rect x="168" y="77" width="264" height="106" rx="16" fill="#fffaf0"/>' +
+      logo(168, 77, 264) +
       text(w.year + "  •  WINNER", 246, 46, paper, "serif") +
       lines(
         w.name,
@@ -197,8 +194,8 @@ export function credential(w, origin, badge = false) {
       paper +
       '" stroke="' +
       gold +
-      '" stroke-width="5"/><path d="M100 110H510 M690 110H1100 M100 610H1100" stroke="#b88840" stroke-width="2"/>' +
-      text("AGENDA 2063 MONITOR", 184, 23) +
+      '" stroke-width="5"/><path d="M100 110H425 M775 110H1100 M100 610H1100" stroke="#b88840" stroke-width="2"/>' +
+      logo(435, 49, 330) +
       text("Certificate of recognition", 255, 62, green, "serif") +
       text(w.year + "   /   " + w.area + "   /   " + w.category, 310, 26) +
       lines(
@@ -246,10 +243,6 @@ export function credential(w, origin, badge = false) {
     xml(url) +
     "</desc>" +
     art +
-    '<polygon points="' +
-    star +
-    '" fill="' +
-    gold +
-    '"/></svg>'
+    "</svg>"
   );
 }

@@ -1,3 +1,4 @@
+import Brand from "./Brand";
 import { IntelligenceView, type Intelligence } from "./Intelligence";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 const Atlas = lazy(() => import("./Atlas"));
@@ -418,14 +419,7 @@ export default function App() {
         />
       )}
       <aside>
-        <div className="brand">
-          <div className="mark">
-            <Network />
-          </div>
-          <div>
-            Agenda 2063<small>MONITOR</small>
-          </div>
-        </div>
+        <a className="brand" href="/"><Brand /></a>
         <nav>
           {[0, 11, 12, 13, 14, 15, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
             const p = pages[i];

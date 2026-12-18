@@ -1,3 +1,4 @@
+import Brand from "./Brand";
 import StudyPanel, { StudyResult } from "./StudyPanel";
 import { useRegistrySelection } from "./RegistrySelection";
 import { useState, useEffect, useRef } from "react";
@@ -413,7 +414,7 @@ function ReportDesk({
           item && (
             <>
               <div className="pubhead">
-                <span>AGENDA 2063 MONITOR</span>
+                <Brand />
                 <strong>{item.status} · Internal</strong>
               </div>
               <small>

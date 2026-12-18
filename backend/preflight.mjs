@@ -68,7 +68,7 @@ export async function preflight() {
   let total = 0,
     compressed = 0;
   for (const name of assets) {
-    assert(/^[\w-]+\.(css|js)$/.test(name), "Unexpected public asset");
+    assert(/^[\w-]+\.(css|js|png)$/.test(name), "Unexpected public asset");
     const bytes = await readFile("dist/assets/" + name);
     const length = gzipSync(bytes).length;
     assert(length <= 200000, "Individual compressed bundle exceeds 200 kB");

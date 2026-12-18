@@ -1,3 +1,4 @@
+import { logo, logoUri } from "./brand.mjs";
 import { studyLines } from "./studies.mjs";
 import PDFDocument from "pdfkit";
 import JSZip from "jszip";
@@ -56,6 +57,10 @@ export function pdf(d) {
       .fontSize(size)
       .text(s, x, y, { width, align, lineGap: 2, ...extra });
   };
+  const masthead = () => {
+    doc.roundedRect(449, 6, 100, 40, 4).fill("#FFFFFF");
+    doc.image(logo, 449, 6, { width: 100 });
+  };
   if (d.registry) {
     for (const [index, r] of d.indicators.entries()) {
       if (index) doc.addPage();
@@ -64,6 +69,7 @@ export function pdf(d) {
           ? "No data"
           : v.toLocaleString("en", { maximumSignificantDigits: 8 }) + r.suffix;
       doc.rect(0, 0, 595, 124).fill("#" + green);
+      masthead();
       text(line(d), 46, 28, 11, "FFFFFF");
       text(
         d.geography + "   /   " + range(d),
@@ -134,6 +140,7 @@ export function pdf(d) {
     text(n + "   /   2", 440, 801, 9, muted, 109, "Helvetica", "right");
   };
   doc.rect(0, 0, 596, 216).fill("#" + green);
+  masthead();
   text(line(d), 46, 36, 10, gold, 500, "Helvetica-Bold");
   text(d.geography, 46, 74, 31, "FFFFFF", 506, "Times-Bold");
   text(d.topic + "   /   " + range(d), 46, 126, 18, "FFFFFF");
@@ -280,6 +287,22 @@ export async function slides(d) {
     return s;
   };
   const cover = page(true);
+  cover.addShape(deck.ShapeType.roundRect, {
+    x: 10.1,
+    y: 0.33,
+    w: 2.5,
+    h: 1,
+    fill: { color: "FFFFFF" },
+    line: { transparency: 100 },
+  });
+  cover.addImage({
+    data: logoUri,
+    x: 10.1,
+    y: 0.33,
+    w: 2.5,
+    h: 1,
+    altText: "Agenda 2063 Monitor",
+  });
   add(cover, d.geography, 0.72, 1.62, 11.9, 1.05, 48, {
     fontFace: "Georgia",
     bold: true,

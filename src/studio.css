@@ -103,6 +103,10 @@
   padding-bottom: 14px;
   font-weight: 700;
 }
+.pubhead .monitorLogo {
+  width: 160px;
+  max-width: 100%;
+}
 .pubhead strong {
   letter-spacing: 0.3px;
   background: #f9f2dd;

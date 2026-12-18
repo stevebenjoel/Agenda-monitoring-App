@@ -49,12 +49,13 @@ export function assetServer(root) {
     }
     const { body, tag } = await cache.get(key);
     const meta = {
-      "Content-Type":
-        (name === "index.html"
-          ? "text/html"
-          : name.endsWith(".css")
-            ? "text/css"
-            : "text/javascript") + "; charset=utf-8",
+      "Content-Type": name.endsWith(".png")
+        ? "image/png"
+        : (name === "index.html"
+            ? "text/html"
+            : name.endsWith(".css")
+              ? "text/css"
+              : "text/javascript") + "; charset=utf-8",
       "Cache-Control":
         name === "index.html"
           ? "no-cache"

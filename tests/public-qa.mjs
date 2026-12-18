@@ -59,6 +59,21 @@ try {
   await audit.check(page, "mobile-menu");
   await page.goto(base);
   await page.getByText("Continental indicators").waitFor();
+  const logos = page.locator("a.wordmark img");
+  assert.equal(await logos.count(), 2);
+  for (const logo of await logos.all()) {
+    await logo.evaluate((image) => image.decode());
+    assert.equal(await logo.getAttribute("alt"), "Agenda 2063 Monitor");
+    assert.equal(
+      await logo.evaluate((image) => image.closest("a").pathname),
+      "/",
+    );
+  }
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  assert.equal(
+    (await fetch(new URL(icon, base))).headers.get("content-type"),
+    "image/png",
+  );
   await audit.check(page, "home");
   await page.screenshot({ path: ".local/qa-home.png", fullPage: true });
   const directory = page.locator(".directory");
