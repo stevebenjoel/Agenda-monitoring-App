@@ -1,4 +1,4 @@
-import { registry, registryPath } from "./registry.mjs";
+import { registry, registryPath, indicatorCount } from "./registry.mjs";
 import { createServer } from "node:http";
 import { assetServer } from "./assets.mjs";
 import { isIP } from "node:net";
@@ -127,6 +127,7 @@ export function server(
       if (read && path === "/health")
         return respond(200, {
           status: "up",
+          indicatorCount,
           backend: app ? "appwrite" : "offline",
         });
       if (read && path === "/ready") {

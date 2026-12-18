@@ -17,16 +17,17 @@ export function useRegistrySelection(initial: string) {
       Indicator {catalog && <>· {catalog.series.length} available</>}
       <select
         aria-label="Indicator"
+        disabled={!catalog}
         value={code}
         onChange={(e) => select(e.target.value)}
       >
-        {metrics.map((m) => (
-          <option value={m.code} key={m.code}>
-            {m.name}
+        {!catalog && (
+          <option value={code}>
+            {catalog === null ? "Catalogue unavailable" : "Loading indicators…"}
           </option>
-        ))}
+        )}
         {catalog?.series
-          .filter((m) => !metrics.some((a) => a.code === m.code))
+          .slice()
           .sort((a, b) => a.name.localeCompare(b.name))
           .map((m) => (
             <option key={m.code} value={m.code}>
@@ -37,7 +38,7 @@ export function useRegistrySelection(initial: string) {
       {!catalog && (
         <small role="status">
           {catalog === null
-            ? "Registry unavailable. Only the access archive is available."
+            ? "Indicator catalogue unavailable. Reload to retry."
             : "Loading all indicators…"}
         </small>
       )}

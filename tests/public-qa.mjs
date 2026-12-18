@@ -14,6 +14,8 @@ try {
     channel: process.env.BROWSER_CHANNEL || "msedge",
     headless: true,
   });
+  const health = await fetch(base + "/health");
+  assert.equal((await health.json()).indicatorCount, 827);
   const page = await browser.newPage({
     viewport: { width: 360, height: 800 },
     reducedMotion: "reduce",

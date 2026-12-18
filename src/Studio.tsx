@@ -1,4 +1,5 @@
-import StudyPanel from "./StudyPanel";
+import StudyPanel, { StudyResult } from "./StudyPanel";
+import { useRegistrySelection } from "./RegistrySelection";
 import { useState, useEffect, useRef } from "react";
 import {
   BookOpen,
@@ -237,10 +238,13 @@ function ReportDesk({
     [busy, wait] = useState(false),
     [message, warn] = useState(""),
     [scope, place] = useState("AFR"),
-    [metric, choose] = useState("all"),
     [base, start] = useState(2019),
     [year, end] = useState(2024),
     [query, filter] = useState("");
+  const registry = useRegistrySelection("all");
+  const combined = registry.code === "all";
+  const singleStudy = !combined && registry.archive < 0;
+  const result = singleStudy ? registry.read(scope, base, year) : null;
   const rev = useRef(0);
   async function load(op: string, id?: string, note?: string) {
     const key = ++rev.current;
@@ -263,7 +267,7 @@ function ReportDesk({
         note,
         ai,
         places: [scope],
-        metrics: metric === "all" ? [0, 1, 2] : [+metric],
+        metrics: combined ? metrics.map((_, i) => i) : [registry.archive],
         base,
         year,
       });
@@ -298,16 +302,25 @@ function ReportDesk({
           </select>
         </label>
         <label>
-          Focus
-          <select value={metric} onChange={(e) => choose(e.target.value)}>
-            <option value="all">All three indicators</option>
-            {metrics.map((m, i) => (
-              <option value={i} key={m.code}>
-                {m.name}
+          Focus · {registry.catalog?.series.length ?? "…"} indicators
+          <select
+            aria-label="Report indicator"
+            value={registry.code}
+            onChange={(e) => registry.select(e.target.value)}
+          >
+            <option value="all">
+              Access summary · electricity, internet and water
+            </option>
+            {registry.catalog?.series.map((m) => (
+              <option key={m.code} value={m.code}>
+                {m.name} · {m.code}
               </option>
             ))}
           </select>
         </label>
+        {registry.catalog === null && (
+          <p role="status">Catalogue unavailable. Reload to retry.</p>
+        )}
         <div className="pair">
           <label>
             From
@@ -334,14 +347,25 @@ function ReportDesk({
             </select>
           </label>
         </div>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => load("generate")}
-        >
-          <FileText size={17} />
-          {busy ? "Preparing…" : "Generate report"}
-        </button>
+        {singleStudy ? (
+          <button
+            className="primary"
+            disabled={!result}
+            onClick={() => window.print()}
+          >
+            <Printer />
+            Print / PDF
+          </button>
+        ) : (
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => load("generate")}
+          >
+            <FileText size={17} />
+            {busy ? "Preparing…" : "Generate report"}
+          </button>
+        )}
         <h3>Report archive</h3>
         <small>Monthly continental drafts · latest 200</small>
         <input
@@ -363,7 +387,10 @@ function ReportDesk({
                 key={x.id}
                 aria-pressed={x.id === item?.id}
                 disabled={busy}
-                onClick={() => load("read", x.id)}
+                onClick={() => {
+                  registry.select("all");
+                  void load("read", x.id);
+                }}
               >
                 {x.title}
                 <small>
@@ -376,78 +403,90 @@ function ReportDesk({
       </section>
       <section className="panel paper">
         {message && <p role="alert">{message}</p>}
-        {item && (
-          <>
-            <div className="pubhead">
-              <span>AGENDA 2063 MONITOR</span>
-              <strong>{item.status} · Internal</strong>
-            </div>
-            <small>
-              {date(item.created)} · {item.mode} · v {item.id.slice(0, 8)} ·{" "}
-              {languages[item.lang]}
-            </small>
-            <div className="utilities">
-              <Reader
-                key={item.id}
-                parts={[{ lang: item.lang, text: plain(item) }]}
-              />
-              <button onClick={() => csv(item)}>
-                <Download />
-                CSV
-              </button>
-              <button onClick={() => window.print()}>
-                <Printer />
-                Print / PDF
-              </button>
-            </div>
-            <Answer report body={item} />
-            <small>
-              Snapshot {item.snapshot} · Universal coverage is a comparison
-              scenario. Display figures rounded.
-            </small>
-            {item.history.map((r, i) => (
-              <p key={i}>
-                {r.status} · {r.note}
-                <small>{date(r.at)}</small>
-              </p>
-            ))}
-            {item.status !== "Withdrawn" && (
-              <form
-                key={item.id}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const op = (e.nativeEvent as SubmitEvent)
-                    .submitter as HTMLButtonElement;
-                  void load(
-                    op.value,
-                    item.id,
-                    String(new FormData(e.currentTarget).get("note")),
-                  );
-                }}
-              >
-                <label>
-                  Editorial note
-                  <textarea
-                    required
-                    minLength={5}
-                    maxLength={300}
-                    name="note"
-                    placeholder="Document a review or withdrawal…"
-                  />
-                </label>
-                <div className="utilities">
-                  {item.status === "Draft" && (
-                    <button className="primary" value="review" disabled={busy}>
-                      Mark reviewed
+        {singleStudy ? (
+          result ? (
+            <StudyResult row={result} lang={lang} />
+          ) : (
+            <p role="status">{registry.status}</p>
+          )
+        ) : (
+          item && (
+            <>
+              <div className="pubhead">
+                <span>AGENDA 2063 MONITOR</span>
+                <strong>{item.status} · Internal</strong>
+              </div>
+              <small>
+                {date(item.created)} · {item.mode} · v {item.id.slice(0, 8)} ·{" "}
+                {languages[item.lang]}
+              </small>
+              <div className="utilities">
+                <Reader
+                  key={item.id}
+                  parts={[{ lang: item.lang, text: plain(item) }]}
+                />
+                <button onClick={() => csv(item)}>
+                  <Download />
+                  CSV
+                </button>
+                <button onClick={() => window.print()}>
+                  <Printer />
+                  Print / PDF
+                </button>
+              </div>
+              <Answer report body={item} />
+              <small>
+                Snapshot {item.snapshot} · Universal coverage is a comparison
+                scenario. Display figures rounded.
+              </small>
+              {item.history.map((r, i) => (
+                <p key={i}>
+                  {r.status} · {r.note}
+                  <small>{date(r.at)}</small>
+                </p>
+              ))}
+              {item.status !== "Withdrawn" && (
+                <form
+                  key={item.id}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const op = (e.nativeEvent as SubmitEvent)
+                      .submitter as HTMLButtonElement;
+                    void load(
+                      op.value,
+                      item.id,
+                      String(new FormData(e.currentTarget).get("note")),
+                    );
+                  }}
+                >
+                  <label>
+                    Editorial note
+                    <textarea
+                      required
+                      minLength={5}
+                      maxLength={300}
+                      name="note"
+                      placeholder="Document a review or withdrawal…"
+                    />
+                  </label>
+                  <div className="utilities">
+                    {item.status === "Draft" && (
+                      <button
+                        className="primary"
+                        value="review"
+                        disabled={busy}
+                      >
+                        Mark reviewed
+                      </button>
+                    )}
+                    <button value="withdraw" disabled={busy}>
+                      Withdraw draft
                     </button>
-                  )}
-                  <button value="withdraw" disabled={busy}>
-                    Withdraw draft
-                  </button>
-                </div>
-              </form>
-            )}
-          </>
+                  </div>
+                </form>
+              )}
+            </>
+          )
         )}
       </section>
     </div>

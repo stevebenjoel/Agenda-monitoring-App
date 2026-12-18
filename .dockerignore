@@ -23,3 +23,6 @@ research/*
 !data/
 data/*
 !data/members.mjs
+!data/indicators.json
+!data/indicator-seed.json
+!data/observations.mjs

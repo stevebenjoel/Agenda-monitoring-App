@@ -77,6 +77,19 @@ export async function preflight() {
   }
   assert(compressed <= 350000 && total <= 1200000, "Asset budget exceeded");
   const docker = await read("Dockerfile");
+  const context = (await read(".dockerignore")).split(/\r?\n/);
+  for (const file of [
+    "members.mjs",
+    "observations.mjs",
+    "indicators.json",
+    "indicator-seed.json",
+  ]) {
+    assert(
+      context.lastIndexOf("!data/" + file) > context.lastIndexOf("data/*"),
+      "Missing catalogue dependency in Docker context: " + file,
+    );
+  }
+  assert(docker.includes("RUN node backend/check-catalogue.mjs"));
   assert(
     /\nUSER node\s/.test(docker) &&
       docker.includes("--frozen-lockfile") &&

@@ -286,6 +286,11 @@ try {
   });
   await page.goto("http://127.0.0.1:5198/?studio#reports");
   await page.getByText("Generate report").waitFor();
+  const reportIndicator = page.getByLabel("Report indicator");
+  await reportIndicator.selectOption("SP.POP.TOTL");
+  assert.equal(await reportIndicator.locator("option").count(), 828);
+  await page.locator(".paper .studyResult").getByText(/Population, total/).first().waitFor();
+  await reportIndicator.selectOption("all");
   await page
     .getByLabel("Coverage", { exact: false })
     .first()

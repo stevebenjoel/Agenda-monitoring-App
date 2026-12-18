@@ -6,6 +6,7 @@ import { normalize, start, wdiCodes } from "../data/observations.mjs";
 import { framework } from "../research/framework.mjs";
 
 const byCode = new Map(series.map((m) => [m.code, m]));
+export const indicatorCount = byCode.size;
 const iso = (t) => new Date(t).toISOString();
 const hour = 3600000;
 const hash = (s) => createHash("sha256").update(s).digest("hex");
