@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "test:help": "node tests/help-check.mjs",
     "test:trace": "node tests/traceability.mjs",
     "test:public": "node tests/public-qa.mjs",
     "test:gateway": "node tests/gateway-qa.mjs",

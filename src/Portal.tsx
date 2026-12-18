@@ -36,6 +36,7 @@ import { FrameworkView } from "./Framework";
 import "./style.css";
 import "./portal.css";
 const Registry = lazy(() => import("./Registry"));
+const Help = lazy(() => import("./Help"));
 const IndicatorAtlas = lazy(() => import("./IndicatorAtlas"));
 const Atlas = lazy(() => import("./Atlas"));
 const Workspace = lazy(() => import("./main"));
@@ -1214,7 +1215,7 @@ const topics: Record<string, [string, string, string]> = {
   ],
   methodology: [
     "Methodology",
-    "The atlas reports national percentages from the World Bank World Development Indicators snapshot. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change.",
+    "The atlas shows World Bank and United Nations observations in the units specified for each series. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change.",
     "Institutional impact assessments require reviewed evidence across outcomes, alignment, inclusion, sustainability, transparency and scalability. Public votes never change an impact score.",
   ],
   awards: [
@@ -1225,7 +1226,7 @@ const topics: Record<string, [string, string, string]> = {
   about: [
     "About the monitor",
     "Agenda 2063 Monitor is an independent development intelligence project. It has no official African Union mandate. Framework summaries link to African Union publications.",
-    "The atlas uses a fixed statistical snapshot. Hosted profiles show evidence cleared for publication. The offline preview uses fictional institutions.",
+    "The atlas uses bundled observations and published updates when available. Hosted profiles show evidence cleared for publication. The offline preview uses fictional institutions.",
   ],
   privacy: [
     "Privacy and access",
@@ -1248,6 +1249,7 @@ const nav = [
   ["/framework", "Framework"],
   ["/awards", "Awards"],
   ["/ask", "Ask AI"],
+  ["/faq", "Help"],
 ];
 function AtlasArchive({
   initial,
@@ -1356,7 +1358,11 @@ function Portal() {
                                       : section === "opportunities"
                                         ? "Development gaps"
                                         : "Africa atlas"))
-                                  : topics[section]?.[0];
+                                  : section === "faq"
+                                    ? "Frequently asked questions"
+                                    : section === "documentation"
+                                      ? "Documentation"
+                                      : topics[section]?.[0];
   useEffect(() => {
     api("site")
       .then(set)
@@ -1594,6 +1600,8 @@ function Portal() {
         <a href="/account">Return to your account</a>
       </p>
     );
+  else if (section === "faq" || section === "documentation")
+    content = <Help faq={section === "faq"} />;
   else if (section === "press")
     content = <Press locale={me?.locale ?? "English"} />;
   else if (section === "hall-of-fame") content = <Hall citation={slug} />;
@@ -1761,7 +1769,12 @@ function Portal() {
                 key={href}
                 href={href}
                 aria-current={
-                  (href === "/" ? path === href : path.startsWith(href))
+                  (
+                    href === "/"
+                      ? path === href
+                      : path.startsWith(href) ||
+                        (href === "/faq" && section === "documentation")
+                  )
                     ? "page"
                     : undefined
                 }
@@ -1839,6 +1852,8 @@ function Portal() {
               {topics[t][0]}
             </a>
           ))}
+          <a href="/faq">FAQ</a>
+          <a href="/documentation">Documentation</a>
           <a href="/press">Press room</a>
           <a href="/hall-of-fame">Hall of Fame</a>
           <a href="/admin">Administration</a>

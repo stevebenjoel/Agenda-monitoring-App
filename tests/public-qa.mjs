@@ -77,6 +77,8 @@ try {
     "SP.POP.TOTL",
   );
   for (const [route, selector] of [
+    ["faq", ".helpEntry"],
+    ["documentation", ".helpEntry"],
     ["countries", ".continent"],
     ["countries/NGA", ".trend"],
     ["compare", ".atlas"],
@@ -118,7 +120,31 @@ try {
         assert.match((await download).suggestedFilename(), /SP.POP.TOTL/);
       }
     }
+    if (route === "faq" || route === "documentation") {
+      const help = page.locator(".helpCenter");
+      const total = await help.locator("details").count();
+      assert.ok(total >= 27);
+      await help.getByRole("button", { name: /Data & maps/ }).click();
+      assert.ok((await help.locator("details").count()) < total);
+      const search = help.getByLabel("Search help");
+      await search.fill("xyz-no-guide");
+      await help.getByText(/Try a shorter term/).waitFor();
+      await search.fill("SP.POP.TOTL");
+      await help.locator("details[open]").waitFor();
+      await help.getByText("Show all topics").click();
+      assert.equal(await help.locator("details").count(), total);
+      await help.locator("summary").first().press("Enter");
+      await help.locator("details[open]").first().waitFor();
+    }
     await audit.check(page, route);
+    if (route === "faq") {
+      await page.locator(".helpLinks a").first().click();
+      await page.waitForURL(base + "/documentation?topic=overview");
+      await page.locator(".helpEntry[open] ol").waitFor();
+      await page.getByText("Related FAQ").click();
+      await page.waitForURL(base + "/faq?topic=overview");
+      await page.locator(".helpEntry[open] p").waitFor();
+    }
     if (route.startsWith("rankings")) {
       const atlas = page.locator(".statAtlas");
       assert.equal(
@@ -205,7 +231,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  audit.finish(16);
+  audit.finish(18);
 } finally {
   await browser?.close();
   http.close();

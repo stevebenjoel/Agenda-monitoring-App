@@ -1,0 +1,196 @@
+.helpCenter {
+  margin: 0 0 48px;
+  line-height: 1.55;
+}
+.helpTools,
+.helpTools nav,
+.helpTools a,
+.helpTools label,
+.helpStatus,
+.helpLinks,
+.helpLinks a,
+.helpCategories button,
+.helpEntry summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.helpTools,
+.helpStatus,
+.helpCategories button,
+.helpEntry summary {
+  justify-content: space-between;
+}
+.helpTools {
+  background: #103e34;
+  border-radius: 16px;
+  padding: 20px;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.helpTools nav {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.portal .helpTools a {
+  color: white;
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+.portal .helpTools [aria-current] {
+  color: #133f36;
+  background: #f9e4ab;
+}
+.helpTools label {
+  background: white;
+  border-radius: 9px;
+  padding: 0 14px;
+  width: min(100%, 26rem);
+  margin: 0;
+  min-width: 0;
+}
+.helpTools input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  padding: 12px 0;
+  margin: 0;
+  background: white;
+  color: #103e34;
+  font: inherit;
+}
+.helpTools svg,
+.helpEntry svg {
+  flex: none;
+}
+.helpLayout {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 60px);
+  margin-top: 28px;
+  align-items: start;
+}
+.helpCategories {
+  display: grid;
+  gap: 4px;
+}
+.helpCategories button,
+.helpStatus button {
+  border: 0;
+  background: transparent;
+  color: #164c3f;
+  font: inherit;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.helpCategories span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.helpCategories button:hover,
+.helpCategories button[aria-pressed="true"] {
+  background: #deece4;
+  font-weight: 700;
+}
+.helpStatus {
+  font-size: 14px;
+  color: #476159;
+  flex-wrap: wrap;
+}
+.helpStatus button {
+  padding: 0;
+  text-decoration: underline;
+}
+.helpBody h2 {
+  font-size: 21px;
+  margin: 28px 0 12px;
+}
+.helpBody section:first-of-type h2 {
+  margin-top: 12px;
+}
+.helpEntry {
+  background: #fff;
+  border: 1px solid #d6e1da;
+  border-radius: 12px;
+  margin: 8px 0;
+  padding: 0 20px;
+}
+.helpEntry summary {
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 650;
+  list-style: none;
+  padding: 17px 0;
+}
+.helpEntry summary::-webkit-details-marker {
+  display: none;
+}
+.helpEntry[open] summary svg {
+  transform: rotate(180deg);
+}
+.helpEntry[open] {
+  border-color: #759b8b;
+}
+.helpEntry p,
+.helpEntry ol {
+  color: #344f46;
+  margin: 0 0 18px;
+  max-width: 76ch;
+}
+.helpEntry ol {
+  padding-left: 1.4rem;
+}
+.helpEntry li {
+  margin-bottom: 10px;
+  padding-left: 6px;
+}
+.helpEntry li::marker {
+  font-weight: 700;
+  color: #08604d;
+}
+.helpLinks {
+  border-top: 1px solid #e2ebe6;
+  padding: 14px 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.helpCenter :focus-visible {
+  outline: 3px solid #b07b19;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .helpLayout {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 14px;
+    gap: 16px;
+  }
+  .helpCategories {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .helpCategories button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .helpCategories span {
+    display: none;
+  }
+  .helpTools {
+    padding: 12px;
+    gap: 12px;
+  }
+  .helpTools label {
+    width: 100%;
+  }
+  .portal .helpTools a {
+    font-size: 14px;
+    padding: 9px;
+    gap: 6px;
+  }
+  .helpEntry {
+    padding: 0 14px;
+  }
+}

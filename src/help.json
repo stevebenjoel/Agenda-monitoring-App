@@ -1,0 +1,351 @@
+[
+  {
+    "category": "Getting started",
+    "id": "overview",
+    "path": "/",
+    "title": "Explore the monitor",
+    "question": "Is this an official African Union website?",
+    "answer": "Agenda 2063 Monitor is an independent project. It links to African Union publications and distinguishes public evidence from sample material.",
+    "steps": [
+      "Start with the homepage map and pick a development indicator.",
+      "Open a country to inspect the reporting year and source. Check for preview labels before citing a profile.",
+      "Use Framework to find the original Agenda 2063 publications."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "framework",
+    "path": "/framework",
+    "title": "Find an Agenda 2063 goal",
+    "question": "How do aspirations, goals and indicators fit together?",
+    "answer": "The seven aspirations contain 20 goals. The monitor assigns an editorial primary goal to each indicator to help you find related data. Some measures provide context only.",
+    "steps": [
+      "Open Framework and locate the aspiration and goal relevant to your research.",
+      "In Indicators, select that aspiration and goal to narrow the list.",
+      "Check the publisher’s definition before using the measure to describe progress."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "accessibility",
+    "path": "/accessibility",
+    "title": "Navigate with a keyboard",
+    "question": "Can I use the atlas without a mouse?",
+    "answer": "Yes. The country selector and tables offer alternatives to clicking the map. Ask AI also provides written answers alongside supported speech controls.",
+    "steps": [
+      "Press Tab and activate Skip to main content. On a small screen, open the menu with Enter and close it with Escape.",
+      "In Africa atlas, tab to Choose country and use the arrow keys to select a member.",
+      "Open the annual history table for exact values."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "indicators",
+    "path": "/indicators",
+    "title": "Find any development indicator",
+    "question": "Why do I only see electricity, internet and drinking water?",
+    "answer": "The access comparison archive covers three measures. Open Indicators in the main menu for the complete catalogue of 827 indicators. Clear filters if the match count looks low.",
+    "steps": [
+      "Open Indicators and clear the search, source, aspiration and goal filters. Uncheck Only series with a bundled snapshot.",
+      "Search for a name or a code such as SP.POP.TOTL for total population.",
+      "Choose a member state and select Annual history. Use View observations to jump to the figures."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "atlas",
+    "path": "/countries",
+    "title": "Read a country dashboard",
+    "question": "How can I see every indicator for one country?",
+    "answer": "Select a country in Africa atlas. Its dashboard has a full indicator dropdown and a link to the catalogue for that member. The catalogue includes series with no reported value for that country.",
+    "steps": [
+      "Select a country on the map or use Choose country. Clear the AU region filter if the member is missing.",
+      "Use the country’s indicator dropdown to change the series. Check the year beside the value.",
+      "Follow Browse all indicators to explore the catalogue with that country selected."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "missing",
+    "path": "/indicators",
+    "title": "Investigate a missing observation",
+    "question": "Does “No data” mean zero?",
+    "answer": "No. It means the selected series has no reported observation for that place and period. A reported zero is a measurement. A grey map area can also be outside the active regional filter.",
+    "steps": [
+      "Check the series code and unit, then clear the year to review annual history for the country.",
+      "Look for nearby reporting years and check the data origin and update information.",
+      "Follow the World Bank or United Nations source link to check coverage. Leave missing values unreported."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "rankings",
+    "path": "/rankings",
+    "title": "Compare country rankings",
+    "question": "Why does a country appear unranked?",
+    "answer": "A rank requires a comparable value under the selected settings. Some comparisons require observations in both years. The order also depends on which direction you choose.",
+    "steps": [
+      "Select the same series, region and reporting period for the countries you want to compare.",
+      "Check Ranking order and the number of countries with comparable observations.",
+      "Open a country from the table to inspect its history before drawing conclusions."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "gaps",
+    "path": "/opportunities",
+    "title": "Estimate a development gap",
+    "question": "Is a custom benchmark an official target?",
+    "answer": "A custom benchmark is your own scenario. The gap depends on the chosen indicator, its units and the direction of improvement.",
+    "steps": [
+      "Open Development gaps and select an indicator and year.",
+      "Choose a gap benchmark. For a custom scenario, enter the target in the displayed unit.",
+      "Compare shortfalls and record the benchmark with any figures you share."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "compare",
+    "path": "/compare",
+    "title": "Compare places over time",
+    "question": "How can I compare countries and regions fairly?",
+    "answer": "Use one indicator, unit and time period. Regional medians reflect reporting members. A change in coverage can affect a comparison.",
+    "steps": [
+      "Choose an indicator and add countries or regions with Add comparison.",
+      "Set the baseline and end year. Check how many members have observations in both years.",
+      "Use CSV to save the comparison and keep the selected years with your analysis."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "exports",
+    "path": "/indicators",
+    "title": "Export and cite observations",
+    "question": "Where do the numbers come from?",
+    "answer": "The catalogue includes World Bank World Development Indicators and United Nations SDG series. The displayed observation may come from a bundled snapshot or a worker update.",
+    "steps": [
+      "Select a series, then choose a country for its history or All members for a cross-country view.",
+      "Check the provider, series code, unit and actual observation year. Latest per member can mix years.",
+      "Download the CSV when available. Cite the provider and series code alongside the geography, year and date accessed."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "intelligence",
+    "path": "/intelligence",
+    "title": "Check an intelligence finding",
+    "question": "How does a news item become evidence?",
+    "answer": "News can identify a potential project or claim. The research process checks sources, duplicated coverage and conflicting claims before verified findings can inform published project results.",
+    "steps": [
+      "Open Intelligence and select a geography and period where available.",
+      "Follow a published finding to its evidence and compare dates, sources and project stages.",
+      "Check the national indicator separately. A country trend alone cannot establish the impact of one project."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "ask",
+    "path": "/ask",
+    "title": "Ask a question in another language",
+    "question": "How do I get a more precise answer from Ask AI?",
+    "answer": "Specify the indicator, location and years. You can choose a response language. Model assistance depends on service availability, and speech depends on your browser and installed voices.",
+    "steps": [
+      "Choose a language and select the research indicator to remove ambiguity.",
+      "Ask “How did total population in Kenya change from 2019 to 2024?” using SP.POP.TOTL.",
+      "Verify the years and values against the linked data. Use Read aloud if your device offers a suitable voice."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "library",
+    "path": "/library",
+    "title": "Find and download a report",
+    "question": "Can I download research as a PDF or presentation?",
+    "answer": "Available formats depend on the publication and your access. A published edition preserves the data used at publication time, so it can differ from a newer dashboard.",
+    "steps": [
+      "Open Library and select a report. Check its edition, publication date and coverage.",
+      "Choose from the available downloads, such as PDF, presentation or data export.",
+      "Keep the edition reference with your copy so others can reproduce the comparison."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "press",
+    "path": "/press",
+    "title": "Locate a public announcement",
+    "question": "Where can I find announcements in my language?",
+    "answer": "The press room carries released announcements. Language availability depends on which translations have been published.",
+    "steps": [
+      "Open Press room and look for the relevant announcement and date.",
+      "Choose a published language if available and follow the link to the underlying report or award result."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "profiles",
+    "path": "/institutions",
+    "title": "Check an institution’s record",
+    "question": "What does an institutional profile show?",
+    "answer": "A profile brings together published projects, evidence and available assessments. Offline previews may contain fictional institutions.",
+    "steps": [
+      "Search Institutions for the organization and check its location and identifying details.",
+      "Open a project and follow the evidence timeline to compare claims with dated sources.",
+      "Review the stated assessment method before comparing institutions."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "projects",
+    "path": "/projects",
+    "title": "Trace a project’s history",
+    "question": "Do several articles about a project count as independent confirmation?",
+    "answer": "Repeated coverage can originate from a single release. Look for independent sources and distinguish an announcement from delivery or a measured outcome.",
+    "steps": [
+      "Search Projects and open the relevant record.",
+      "Compare the dates, project stages and publishers shown with each claim.",
+      "Follow the original sources and flag contradictory evidence through the institution’s profile."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "claims",
+    "path": "/institutions",
+    "title": "Request institutional access",
+    "question": "Can I manage my institution’s profile?",
+    "answer": "Authorized representatives can request access where account services are enabled. A reviewer must verify the claim before management access is granted.",
+    "steps": [
+      "Sign in with a verified account, find the institution and open its profile.",
+      "Use the representation request option and provide evidence of your authority to act for the institution.",
+      "Check your request history. After approval, use Manage institutions in your account."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "contributions",
+    "path": "/participate",
+    "title": "Submit evidence or a correction",
+    "question": "Can citizens challenge an incorrect claim?",
+    "answer": "Yes, where participation is enabled. Reviewers assess submissions before any public record or score changes. Keep private details out of public descriptions.",
+    "steps": [
+      "Sign in and verify your email. Open the institution’s profile or Participate.",
+      "Identify the affected record, explain the discrepancy and give a source URL and date. Include the measured result where possible.",
+      "Submit for review and follow the request in your account."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "scoring",
+    "path": "/methodology",
+    "title": "Interpret an impact assessment",
+    "question": "Does a popular vote increase an impact score?",
+    "answer": "No. Impact assessments use reviewed evidence across outcomes, alignment, inclusion, sustainability, transparency and scalability. Award ballots are separate.",
+    "steps": [
+      "Check the project target, actual delivery and evidence period.",
+      "Review the methodology and distinguish the institutional assessment from national context.",
+      "Compare records with similar scope and reporting periods."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "awards",
+    "path": "/awards",
+    "title": "Follow the awards cycle",
+    "question": "When can I nominate an institution or vote?",
+    "answer": "The published cycle determines eligibility and deadlines. Nominations, verified impact, independent judging and public voting have distinct roles. A proposed schedule can change.",
+    "steps": [
+      "Open Awards and review the current cycle, category rules and dates.",
+      "When a round is open, sign in and follow the eligibility and ballot instructions. Respect the voting limits.",
+      "Check the published results after review and appeals."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "recognition",
+    "path": "/hall-of-fame",
+    "title": "Verify an award",
+    "question": "How can I check a certificate or badge?",
+    "answer": "Use the public recognition record to confirm the recipient, category and award year. A badge image alone is insufficient proof.",
+    "steps": [
+      "Find the recipient in the Hall of Fame or follow the verification link on the certificate.",
+      "Match the institution, category and cycle against the published record before sharing it."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "account",
+    "path": "/account",
+    "title": "Set up an account",
+    "question": "Do I need an account to browse data?",
+    "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. The offline preview may have account services disabled.",
+    "steps": [
+      "Use Sign in and create an account if registration is available.",
+      "Follow the verification email, then return to My account to check your status.",
+      "Use the password reset option if needed. Never share a verification or recovery link."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "alerts",
+    "path": "/account/notifications",
+    "title": "Manage alerts and scheduled reports",
+    "question": "How do I stop emails or change my subscriptions?",
+    "answer": "Notifications lets you manage subscriptions and email consent separately. Inbox messages and email delivery depend on the services enabled for your account.",
+    "steps": [
+      "Sign in with a verified account and open Notifications.",
+      "Choose a geography, topic or indicator and set the delivery preferences available for that subscription.",
+      "Save your changes. To stop optional email, withdraw email consent and review existing schedules."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "billing",
+    "path": "/account/billing",
+    "title": "Review plan and licence access",
+    "question": "Why is a premium report unavailable?",
+    "answer": "Access depends on the active subscription or institutional licence, its coverage and the signed-in account. Payment services may be disabled in a preview.",
+    "steps": [
+      "Open Plans and billing from your verified account.",
+      "Review your plan status, covered indicators and renewal details before choosing a change.",
+      "Check that the requested report falls within the active terms. Consult the invoice history for past charges."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "developer",
+    "path": "/account/developer",
+    "title": "Connect to the licensed data API",
+    "question": "Where do I get API access and check usage?",
+    "answer": "The developer portal shows the access available to your verified account. Licensed endpoints can have different permissions and usage limits from public browsing.",
+    "steps": [
+      "Open the developer portal and check the licence, allowed data and request limits.",
+      "Use the portal’s request examples and keep credentials in your server’s secret storage. Never put a private key in a browser app.",
+      "Monitor usage and revoke keys that are no longer needed."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "privacy",
+    "path": "/privacy",
+    "title": "Protect information you submit",
+    "question": "Who can see my submission?",
+    "answer": "Authorized reviewers can read submitted material. Approved descriptions may appear publicly. Optional AI requests can send statistical context to a model provider.",
+    "steps": [
+      "Review Privacy and access before submitting evidence or requesting AI assistance.",
+      "Remove personal identifiers and confidential details from descriptions and questions.",
+      "Review email preferences or request account deletion from your account where available."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "administration",
+    "path": "/admin",
+    "title": "Access review and administration tools",
+    "question": "Why can’t I see the administration dashboard?",
+    "answer": "Administration and review tools are restricted by assigned permissions. A verified email or institutional claim alone does not grant staff access.",
+    "steps": [
+      "Sign in with the account assigned to your review or administration role.",
+      "Open Administration and check the available queues. Review source material and record reasons for decisions.",
+      "If an expected tool is missing, ask the project administrator to check your role."
+    ]
+  }
+]
