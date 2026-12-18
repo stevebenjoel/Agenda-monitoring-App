@@ -1,3 +1,4 @@
+import { CountryPicker } from "./IndicatorDirectory";
 import { useRegistrySelection, Comparison } from "./RegistrySelection";
 import IndicatorAtlas from "./IndicatorAtlas";
 import { AfricaMap } from "./AfricaMap";
@@ -343,6 +344,14 @@ export default function Atlas({
         </button>
       </div>
       {control}
+      {registry.catalog && (
+        <CountryPicker
+          country={selected}
+          series={registry.catalog.series}
+          code={registry.code}
+          pick={registry.select}
+        />
+      )}
       <small>Joined OAU / AU · {selected.joined}</small>
       <div className="level">
         <strong>{fmt(single.level)}</strong>
@@ -356,25 +365,6 @@ export default function Atlas({
         </span>
       </div>
       <Trend ids={[code]} metric={metric} end={year} />
-      <h3>Access indicators · {year}</h3>
-      {metrics.map((m, i) => {
-        const v = value(code, i, year);
-        return (
-          <button
-            className="indicator"
-            key={m.code}
-            onClick={() => registry.select(m.code)}
-          >
-            <span>
-              {m.name}
-              <b>{fmt(v)}</b>
-            </span>
-            <span className="track">
-              {v != null && <i style={{ width: v + "%" }} />}
-            </span>
-          </button>
-        );
-      })}
       <p>
         Shortfall to {goal}% ·{" "}
         <strong>
@@ -601,9 +591,8 @@ export default function Atlas({
             <section className="panel">
               <h2>Country dashboard</h2>
               <p>
-                {selected.name} ·{" "}
-                {metrics.filter((_, i) => value(code, i, year) != null).length}{" "}
-                of 3 indicators available for {year}
+                {selected.name} · {registry.catalog?.series.length} registered
+                indicators · {year}
               </p>
               <h3>Research priorities</h3>
               {gapNote(rows.find((r) => r.code === code)!)}

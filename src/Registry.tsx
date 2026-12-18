@@ -1,3 +1,4 @@
+import { IndicatorRows } from "./IndicatorDirectory";
 import { useState } from "react";
 import { countries } from "./atlasData";
 import "./registry.css";
@@ -93,6 +94,10 @@ export default function Registry() {
   }
   return (
     <div className="registry">
+      <h2>
+        {member ? countries.find((c) => c.code === member)?.name + " · " : ""}
+        All {catalog.series.length} indicators
+      </h2>
       <p>
         {catalog.series.length} series · {catalog.themes.length} aspirations ·{" "}
         {catalog.goals.length} goals · {countries.length} AU members
@@ -190,11 +195,27 @@ export default function Registry() {
             ))}
           </select>
         </label>
+        {metric && (
+          <a className="wide" href="#observations">
+            View observations for {metric.name} ↓
+          </a>
+        )}
       </div>
+      {metric && (
+        <IndicatorRows
+          key={JSON.stringify([query, provider, aspiration, goal, available])}
+          matches={matches}
+          member={member}
+          choose={(id) => {
+            choose(id);
+            document.getElementById("observations")?.focus();
+          }}
+        />
+      )}
       {!metric ? (
         <p role="status">No matching indicators. Try widening the filters.</p>
       ) : (
-        <section className="panel">
+        <section className="panel" id="observations" tabIndex={-1}>
           <p>
             Aspiration {g?.aspiration} · Goal {metric.goal} · {g?.title}
           </p>

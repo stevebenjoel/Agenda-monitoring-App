@@ -195,6 +195,11 @@ function Overview({
                 read={(key) => lookup.get(key)?.score ?? null}
                 projects={[]}
               />
+              {code && (
+                <a href={"/indicators?country=" + selected.code}>
+                  All development indicators for {selected.name} →
+                </a>
+              )}
             </div>
             <section className="countryRanks">
               <h3>Country rankings</h3>

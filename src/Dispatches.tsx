@@ -294,6 +294,11 @@ export default function Dispatches({ profile }: { profile?: string }) {
               read={(id) => scores.get(id) ?? null}
               projects={[]}
             />
+            {selected && (
+              <a href={"/indicators?country=" + selected.code}>
+                All development indicators for {selected.name} →
+              </a>
+            )}
           </div>
         ) : (
           <section className="stream">

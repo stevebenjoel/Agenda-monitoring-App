@@ -1,3 +1,4 @@
+import { IndicatorDirectory } from "./IndicatorDirectory";
 import { createRoot } from "react-dom/client";
 import {
   useRef,
@@ -18,19 +19,8 @@ import {
   Bookmark,
   ShieldCheck,
   UserRound,
-  Zap,
-  Wifi,
-  Droplets,
 } from "lucide-react";
-import {
-  countries,
-  regions,
-  metrics,
-  years,
-  nameOf,
-  fmt,
-  summarize,
-} from "./atlasData";
+import { countries, regions, metrics, nameOf } from "./atlasData";
 import { useResource, type Catalog } from "./registryClient";
 import {
   analyze,
@@ -246,9 +236,6 @@ export function Form({
     </form>
   );
 }
-const icons = [Zap, Wifi, Droplets];
-const ids = countries.map((c) => c.code),
-  year = years.at(-1)!;
 const swatches = ["#305b52", "#3f8171", "#65ab8f", "#9ed3ad", "#f1cc7e"];
 function Home({ hosted }: { hosted: boolean }) {
   const [selected, choose] = useState("NGA");
@@ -409,7 +396,6 @@ function Home({ hosted }: { hosted: boolean }) {
           <a href="/indicators">
             Explore all development indicators <ArrowRight size={16} />
           </a>
-          <p>Median across reporting members · {year} · World Bank WDI</p>
         </div>
         <div className="buttons">
           <a href="/intelligence">
@@ -423,61 +409,15 @@ function Home({ hosted }: { hosted: boolean }) {
           </a>
         </div>
       </div>
-      <div className="cards">
-        {metrics.map((m, i) => {
-          const Icon = icons[i];
-          const series = years.map((y) => summarize(ids, i, y, 2015, 100));
-          const last = series.at(-1)!;
-          const levels = series.map((s) => s.level ?? 0),
-            min = Math.min(...levels),
-            max = Math.max(...levels);
-          return (
-            <a
-              className="portalCard"
-              key={m.name}
-              href={"/indicators/" + m.code}
-            >
-              <div className="lineup">
-                <Icon size={19} />
-                {m.name}
-                <ArrowUpRight size={17} />
-              </div>
-              <div className="lineup">
-                <strong>{fmt(last.level)}</strong>
-                <svg
-                  viewBox="0 0 144 45"
-                  width="136"
-                  role="img"
-                  aria-label={
-                    "Annual median 2015 to " +
-                    year +
-                    " " +
-                    series.map((s) => fmt(s.level)).join(", ")
-                  }
-                >
-                  <polyline
-                    fill="none"
-                    stroke="#188268"
-                    strokeWidth="2.6"
-                    strokeLinejoin="round"
-                    points={levels
-                      .map((n, j) =>
-                        [
-                          4 + 15 * j,
-                          40 - ((n - min) * 34) / (max - min || 1),
-                        ].join(","),
-                      )
-                      .join(" ")}
-                  />
-                </svg>
-              </div>
-              <small>
-                {last.count} reporting members · {years[0]}–{year}
-              </small>
-            </a>
-          );
-        })}
-      </div>
+      {catalog ? (
+        <IndicatorDirectory series={catalog.series} />
+      ) : (
+        <p role="status">
+          {catalog === null
+            ? "Indicator catalogue unavailable. Reload to retry."
+            : "Loading indicators…"}
+        </p>
+      )}
       <div className="sectionline">
         <h2>Explore the monitor</h2>
       </div>
@@ -1301,6 +1241,7 @@ const topics: Record<string, [string, string, string]> = {
 const nav = [
   ["/", "Overview"],
   ["/countries", "Africa atlas"],
+  ["/indicators", "Indicators"],
   ["/intelligence", "Intelligence"],
   ["/library", "Library"],
   ["/institutions", "Institutions"],
@@ -1707,7 +1648,6 @@ function Portal() {
         <p>Unknown atlas record.</p>
       ) : (
         <>
-          {country && <Dispatches profile={country.code} />}
           {section === "compare" ? (
             <Atlas initialTab={2} />
           ) : (
@@ -1727,6 +1667,7 @@ function Portal() {
                       : 0
                 }
               />
+              {country && <Dispatches profile={country.code} />}
               <details>
                 <summary>
                   Access indicators · 2015–2024 comparison archive

@@ -1,3 +1,4 @@
+import { CountryPicker, IndicatorDirectory } from "./IndicatorDirectory";
 import { useState } from "react";
 import { AfricaMap } from "./AfricaMap";
 import { countries, regions } from "./atlasData";
@@ -232,8 +233,27 @@ export default function IndicatorAtlas({
         <Analysis
           key={metric.code}
           {...{ metric, data, visible, selected, tab, select, show }}
+          picker={
+            <CountryPicker
+              country={selected}
+              series={catalog.series}
+              code={metric.code}
+              pick={(id) => {
+                search("");
+                filter(0);
+                choose(id);
+              }}
+            />
+          }
           start={catalog.start}
           goal={catalog.goals.find((g) => g.id === metric.goal)!}
+        />
+      )}
+      {tab === 0 && (
+        <IndicatorDirectory
+          key={selected.code}
+          country={selected}
+          series={catalog.series}
         />
       )}
     </div>
@@ -241,6 +261,7 @@ export default function IndicatorAtlas({
 }
 type Country = (typeof countries)[number];
 function Analysis({
+  picker,
   metric,
   data,
   visible,
@@ -251,6 +272,7 @@ function Analysis({
   start,
   goal,
 }: {
+  picker: React.ReactNode;
   metric: Metric;
   data: Series;
   visible: Country[];
@@ -516,6 +538,7 @@ function Analysis({
           <section className="panel statCountry">
             <small>Country dashboard · {selected.region}</small>
             <h3>{selected.name}</h3>
+            {picker}
             <div className="level">
               <strong>{display(currentRow.end, style.raw)}</strong>
               <span>{year}</span>

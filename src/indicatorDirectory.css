@@ -1,0 +1,80 @@
+.directory,
+.countryPicker,
+.directoryRows {
+  min-width: 0;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+  color: #153f35;
+}
+.countryPicker select,
+.directory input[type="search"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  margin: 0.5rem 0;
+  padding: 0.7rem;
+  border: 1px solid #819991;
+  background: white;
+  color: #153f35;
+  border-radius: 0.45rem;
+}
+.countryPicker a {
+  color: #075944;
+  text-decoration: underline;
+}
+.directory input[type="search"] {
+  max-width: 32rem;
+}
+.directoryPages {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.directoryPages strong {
+  margin-right: auto;
+}
+.directoryPages button {
+  background: #075944;
+  color: white;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 0;
+}
+.directoryPages button:disabled {
+  background: #e2ece8;
+  color: #36564e;
+  cursor: default;
+}
+.directoryGrid {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.directoryRows .directoryGrid > a,
+.directoryRows .directoryGrid > button {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 1rem;
+  background: white;
+  border: 1px solid #c1d6ce;
+  color: #10483b;
+  border-radius: 0.6rem;
+  text-decoration: none;
+  white-space: normal;
+  font: inherit;
+  min-width: 0;
+}
+.directoryGrid small {
+  color: #42605a;
+  font-size: 0.82rem;
+}
+.directoryGrid > :is(a, button):is(:hover, :focus-visible) {
+  background: #edf8f3;
+  border-color: #075944;
+}

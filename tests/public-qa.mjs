@@ -50,11 +50,30 @@ try {
     .waitFor({ state: "hidden" });
   await menu.tap();
   await page.getByRole("navigation", { name: "Main" }).waitFor();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Indicators", exact: true })
+    .waitFor();
   await audit.check(page, "mobile-menu");
   await page.goto(base);
   await page.getByText("Continental indicators").waitFor();
   await audit.check(page, "home");
   await page.screenshot({ path: ".local/qa-home.png", fullPage: true });
+  const directory = page.locator(".directory");
+  await directory.getByText("1–9 of 827 indicators").waitFor();
+  await directory.getByText("Next", { exact: true }).click();
+  await directory.getByText("10–18 of 827 indicators").waitFor();
+  await directory.getByLabel("Find an indicator").fill("SP.POP.TOTL");
+  await directory.getByRole("link", { name: /Population, total/ }).click();
+  await page.locator(".registry tbody").waitFor();
+  assert.equal(
+    await page.locator(".registry .wide select option").count(),
+    827,
+  );
+  assert.equal(
+    await page.locator(".registry .wide select").inputValue(),
+    "SP.POP.TOTL",
+  );
   for (const [route, selector] of [
     ["countries", ".continent"],
     ["countries/NGA", ".trend"],
@@ -130,10 +149,57 @@ try {
       assert.match((await download).suggestedFilename(), /SP.POP.TOTL/);
     }
     if (route === "countries") {
+      const atlas = page.locator(".statAtlas");
+      await atlas.locator('[data-country="KEN"]').first().click();
+      const picker = atlas.getByLabel("Kenya indicator catalogue");
+      await picker.waitFor();
+      assert.equal(await picker.locator("option").count(), 827);
+      await picker.selectOption("SP.POP.TOTL");
+      await atlas.locator(".trend").waitFor();
+      assert.equal(
+        await atlas.getByLabel("Choose country").inputValue(),
+        "KEN",
+      );
+      assert.equal(
+        await atlas.getByLabel("Indicator", { exact: true }).inputValue(),
+        "SP.POP.TOTL",
+      );
+      await atlas.getByText("Kenya · All 827 development indicators").waitFor();
+      assert.equal(
+        await atlas.locator(".countryPicker a").getAttribute("href"),
+        "/indicators?country=KEN&series=SP.POP.TOTL",
+      );
+      const members = atlas.getByLabel("Choose country");
+      const codes = await members
+        .locator("option")
+        .evaluateAll((options) => options.map((o) => o.value));
+      assert.equal(new Set(codes).size, 55);
+      for (const code of codes) {
+        await members.selectOption(code);
+        assert.equal(
+          await atlas.locator(".countryPicker a").getAttribute("href"),
+          "/indicators?country=" + code + "&series=SP.POP.TOTL",
+        );
+        assert.equal(
+          await atlas
+            .locator(".countryPicker option")
+            .evaluateAll(
+              (options) => new Set(options.map((o) => o.value)).size,
+            ),
+          827,
+        );
+      }
       const nigeria = page.locator('[data-country="NGA"]').first();
       await nigeria.focus();
       await page.keyboard.press("Enter");
       await page.locator('[data-country="NGA"][aria-pressed=true]').waitFor();
+      await atlas.locator(".countryPicker a").click();
+      await page.locator(".registry tbody").waitFor();
+      assert.equal(await page.getByLabel("Member state").inputValue(), "NGA");
+      assert.equal(
+        await page.locator(".registry .wide select").inputValue(),
+        "SP.POP.TOTL",
+      );
     }
   }
   assert.deepEqual(errors, []);

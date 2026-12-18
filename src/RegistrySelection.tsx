@@ -52,6 +52,7 @@ export function useRegistrySelection(initial: string) {
     code,
     select,
     picker,
+    catalog,
     archive,
     read,
     revision: data?.revision,
