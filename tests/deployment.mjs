@@ -180,7 +180,9 @@ try {
   await page.goto(base + "/admin");
   await page.getByText("Account services offline").waitFor();
   await page.goto(base + "/institutions/riverlight-networks");
-  await page.getByText("The public directory is temporarily unavailable.").waitFor();
+  await page
+    .getByText("The public directory is temporarily unavailable.")
+    .waitFor();
   await page.route("**/health", (route) =>
     route.fulfill({ json: { backend: "appwrite" } }),
   );
@@ -192,7 +194,8 @@ try {
   await page.unroute("**/health");
   // Browser-only contract fixture. The HTTP process remains offline.
   const site = {
-    records: (await import("../src/portfolio.json",{with:{type:"json"}})).default.entries,
+    records: (await import("../src/portfolio.json", { with: { type: "json" } }))
+      .default.entries,
     backend: "appwrite",
     setup: false,
     updates: [],
@@ -245,7 +248,8 @@ try {
           contentType: "image/svg+xml",
           headers: {
             "Content-Disposition": "attachment",
-            "Content-Security-Policy": "default-src 'none'; img-src data:; sandbox",
+            "Content-Security-Policy":
+              "default-src 'none'; img-src data:; sandbox",
           },
         });
     } else if (req.url().endsWith("/api/dispatches"))
@@ -732,6 +736,15 @@ try {
   await page.getByText("30 familles", { exact: true }).waitFor();
   await page.getByText(/Goal 7 · Climate resilience/).waitFor();
   await audit.check(page, "news-analysis");
+  await click("Research quality");
+  await page.getByText(/1 job on this page · 1 indexed/).waitFor();
+  await page.getByLabel("Analysis state").selectOption("Rejected");
+  await page.getByText(/0 jobs on this page/).waitFor();
+  await audit.check(page, "research-quality");
+  await click("Refresh audit");
+  await page.getByText("Refresh audit · 827 indicators").waitFor();
+  await audit.check(page, "refresh-audit");
+  await click("Refresh audit");
   await lab.act({
     action: "newsRegister",
     country: "SEN",
@@ -1245,7 +1258,7 @@ try {
     .first()
     .getByText(/NY.GDP.PCAP.CD/)
     .waitFor();
-  audit.finish(38);
+  audit.finish(40);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

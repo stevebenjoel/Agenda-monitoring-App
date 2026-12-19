@@ -1,3 +1,4 @@
+import { quality, refreshAudit } from "./research-quality.mjs";
 import { releaseSelection, selectionList } from "./dispatches.mjs";
 import { rows as linkedRows } from "./news-projects.mjs";
 import { briefingView, briefingCommand } from "./outlook.mjs";
@@ -183,6 +184,9 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "quality")
+    return quality(db, actor, query.get("analysis"), after, now);
+  if (query.get("view") === "refresh") return refreshAudit(db, now);
   if (query.get("view") === "selections") return selectionList(db, actor);
   if (query.get("view") === "confidence")
     return developmentView(db, query.get("case"), actor);

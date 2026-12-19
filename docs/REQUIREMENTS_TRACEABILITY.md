@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The matrix below tracks the original baseline. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. Phase 47 adds three implementation records and checks both original files during CI. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -98,6 +98,9 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
 |QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
 |TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
+|QUAL-47|Versioned story dispositions, metered diagnostics, multilingual extraction and budget waits|backend/news-analysis.mjs, backend/spending.mjs, src/ResearchQuality.tsx|tests/research-quality.test.mjs, tests/extraction-eval.test.mjs — real provider accuracy pending|
+|AUD-47|Catalogue checkpoint audit and evidence review guidance|backend/research-quality.mjs, backend/corroboration.mjs, src/Corroboration.tsx|tests/research-quality.test.mjs, tests/deployment.mjs — simulated browser and mixed checkpoints|
+|TRC-47|Dual specification coverage and strategic dependencies|docs/STRATEGIC_TRACEABILITY.md, tests/traceability.mjs|tests/traceability.test.mjs — checks coverage and source drift|
 |APP-04|Deployment preparation|Dockerfile, .github/workflows/quality.yml, docs/APPWRITE_COOLIFY.md|Container and live staging validation pending|
 
 ## Specification coverage
@@ -194,8 +197,8 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S6-L121|2. Generate research questions, subquestions, hypotheses (explicitly marked hypotheses), evidence requirements and alternatives; avoid leading qu…|In progress|research / run mission through recovery and adjudication|
 |S6-L122|3. Build dynamic dependency-directed acyclic graph (DAG) of tasks with parallelizable independent branches. Each node has question, prerequisites…|In progress|research / run mission through recovery and adjudication|
 |S6-L123|4. Select eligible models and permitted tools; discover official datasets, registries, reports, academic and news sources in relevant languages.|In progress|research / run mission through recovery and adjudication|
-|S6-L124|5. Execute searches/retrieval, extraction and structured normalization; record citations down to page/table/span, and source versions.|In progress|research / run mission through recovery and adjudication|
-|S6-L125|6. Verify material claims independently. Compare findings with baselines, targets, context, rival explanations and negative/contradictory evidenc…|In progress|research / run mission through recovery and adjudication|
+|S6-L124|5. Execute searches/retrieval, extraction and structured normalization; record citations down to page/table/span, and source versions.|In progress (QUAL-47)|tests/extraction-eval.test.mjs — original quotes checked. Document page references pending.|
+|S6-L125|6. Verify material claims independently. Compare findings with baselines, targets, context, rival explanations and negative/contradictory evidenc…|In progress (AUD-47)|tests/dispatches.test.mjs — review guidance. Independent investigation still needed.|
 |S6-L126|7. Assess coverage and sufficiency at branch and mission levels. If gaps remain, generate new follow-up questions, alternative source searches or…|In progress|research / run mission through recovery and adjudication|
 |S6-L127|8. Produce claim-level results, data observations, project/activity proposals, source bibliography, methodology, limitations, contradictory claim…|In progress|research / run mission through recovery and adjudication|
 |S6-L128|9. Send findings to verification/publication workflow; subsequently re-open/revalidate on new source editions or corrections.|In progress|research / run mission through recovery and adjudication|
@@ -231,13 +234,13 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |---|---|---|---|
 |S7-L180|Implement Source Registry with URL/domain, owner, type, jurisdiction/language, access method, credentials reference, allowed endpoints, robots/te…|In progress|sources / prove permissions, provenance and revocation|
 |S7-L182|Candidate sources to evaluate and configure (URLs are starting points, not guaranteed APIs):|In progress|sources / prove permissions, provenance and revocation|
-|S7-L183|African Union (au.int), AUDA-NEPAD (nepad.org), AfDB (afdb.org), World Bank Open Data (data.worldbank.org), UNECA (uneca.org), APRM (aprm.au.int)…|Planned|sources / prove permissions, provenance and revocation|
+|S7-L183|African Union (au.int), AUDA-NEPAD (nepad.org), AfDB (afdb.org), World Bank Open Data (data.worldbank.org), UNECA (uneca.org), APRM (aprm.au.int)…|In progress (AUD-47)|tests/refresh.test.mjs — WDI recovery implemented. Other publishers need assessment.|
 |S7-L184|National statistical offices, ministries, central banks, regulators, official government gazettes, procurement/completion records, development fi…|Planned|sources / prove permissions, provenance and revocation|
 |S7-L185|Public company registries, official financial disclosures and sustainability reports, corporate websites.|Planned|sources / prove permissions, provenance and revocation|
 |S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|In progress (NEWS-24)|tests/news.test.mjs — RSS and Atom only. Broadcast, social and geospatial connectors pending.|
-|S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|Planned|sources / prove permissions, provenance and revocation|
+|S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|In progress (AUD-47)|tests/registry.test.mjs, tests/collection.test.mjs — WDI and UN only. Regional definitions need review.|
 |S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|In progress|sources / prove permissions, provenance and revocation|
-|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress|sources / prove permissions, provenance and revocation|
+|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress (QUAL-47)|tests/news-analysis.test.mjs — excerpt extraction and indexing. Document OCR remains open.|
 |S7-L193|Suggested configurable schedules in UTC with country/local time display: media 30–60 min; institutional sites daily; official indicators on relea…|In progress|sources / prove permissions, provenance and revocation|
 
 ## 8. Continental registry and institutional onboarding
@@ -367,7 +370,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |---|---|---|---|
 |S17-L317|Proposed oversight: Continental Development Intelligence and Assessment Council; Scientific/Methodology Council; Continental Verification Secreta…|Planned|roles / reject unauthorized and conflicted decisions|
 |S17-L318|Roles: public reader, verified citizen/voter, institution representative and owner, correspondent, researcher, editor, verifier, lead verifier, m…|In progress|roles / reject unauthorized and conflicted decisions|
-|S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|Planned|roles / reject unauthorized and conflicted decisions|
+|S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|In progress (QUAL-47)|tests/dispatches.test.mjs — private AI leads and independently approved releases. Field workflows pending.|
 
 ## 18. External flagship integrations and sustainability
 
@@ -381,14 +384,14 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S19-L330|Threat-model the entire system and test mitigation. TLS, secure cookies/session tokens, MFA for privileged roles, RBAC/ABAC server-side authoriza…|In progress|security / test access, injection, retention and incident controls|
-|S19-L332|AI security: content treated as data; separate policy/tool broker from model; structured outputs, schema validation, no secrets in prompts, autho…|Planned|security / test access, injection, retention and incident controls|
+|S19-L332|AI security: content treated as data; separate policy/tool broker from model; structured outputs, schema validation, no secrets in prompts, autho…|In progress (QUAL-47)|tests/news-analysis.test.mjs, tests/research-quality.test.mjs — AI validation and budgets. Broader tool isolation review pending.|
 |S19-L334|Privacy/legal: document applicable jurisdictions and data protection obligations (including Nigerian and other relevant laws; obtain legal review…|Planned|security / test access, injection, retention and incident controls|
 
 ## 20. Monitoring, performance, reliability, deployment
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress|operations / test deployment, recovery and load thresholds|
+|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress (AUD-47)|tests/deployment.mjs — refresh and queue audits. Full task graph monitoring pending.|
 |S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|In progress (SEC-20, DR-20)|operations / test deployment, recovery and load thresholds|
 |S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|In progress|operations / test deployment, recovery and load thresholds|
 
@@ -410,7 +413,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S21-L357|Auto-generated report PDF/HTML and exports with source snapshot; QR certificate valid/revoked; independent appeal.|In progress|tests/publications.test.mjs, tests/hosted-awards.test.mjs — Export, review and appeals. QR verification pending.|
 |S21-L358|External integration credential absence, signature checks and provenance; subscription entitlement, no billing influence on scores.|In progress (BIL-18, DEV-19, INT-19)|tests/developer.test.mjs, tests/billing.test.mjs — Signatures, entitlement and scope. Live partners pending.|
 |S21-L359|RBAC/ABAC (horizontal/vertical unauthorized access), malicious files, SSRF, XSS, CSRF, SQL injection, token expiration, API limits, signed url ex…|In progress (SEC-20, DR-20)|tests/appwrite.test.mjs, tests/recovery.test.mjs, tests/deployment.mjs, tests/public-qa.mjs — Access, recovery, reflow and automated accessibility rules. Device, PWA and manual review pending.|
-|S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|In progress|tests/editorial.test.mjs, tests/phase2.test.mjs, tests/public-intelligence.test.mjs — Deterministic multilingual and source checks only. Independent annotated evaluation pending.|
+|S21-L360|AI eval dataset with manually annotated source/claim pairs in multiple languages. Measure question/plan validity, coverage, mapping accuracy, cit…|In progress|tests/editorial.test.mjs, tests/phase2.test.mjs, tests/public-intelligence.test.mjs, tests/extraction-eval.test.mjs — Deterministic multilingual and source checks only. Independent annotated evaluation pending.|
 
 ## 22. Implementation milestones — deliver complete feature set
 

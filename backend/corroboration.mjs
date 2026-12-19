@@ -167,7 +167,9 @@ const synonyms = new Map(
 );
 export function countKey(field, value) {
   if (!["output", "beneficiaries"].includes(field)) return value;
-  const m = /^(0|[1-9]\d{0,11}) ([\p{L}\p{M}]+)$/u.exec(value);
+  const m = /^(0|[1-9]\d{0,11}) ([\p{L}\p{M}]+)$/u.exec(
+    value.replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16)),
+  );
   const unit = m && synonyms.get(m[2].toLowerCase());
   return unit ? m[1] + " " + unit : value;
 }
@@ -299,6 +301,20 @@ function assess(claim, policy, decision) {
     components,
     score,
     withheld,
+    followUp:
+      conflicting && decision?.status !== "Resolved"
+        ? "Compare conflicting reports and document the decision before relying on this account."
+        : claim.pending
+          ? "Assign each report to its documented period. Keep unknown periods open."
+          : n < policy.minimum
+            ? "Check source ownership and find " +
+              (policy.minimum - n) +
+              " more independent group(s) with original reporting or primary records."
+            : components.context !== 100
+              ? "Check the place and reporting time of each supporting source."
+              : score < policy.thresholds[2]
+                ? "Seek stronger evidence, including primary documents, before using this claim."
+                : "Check delivery and benchmark evidence separately before publication review.",
     band:
       score === null
         ? "Withheld"
@@ -386,6 +402,7 @@ export async function corroborationTick(db, sweep, now) {
     supported: 0,
     conflicts: 0,
     withheld: 0,
+    gaps: { period: 0, independence: 0, context: 0, confidence: 0 },
   };
   for (const v of views)
     for (const c of v.claims) {
@@ -397,7 +414,18 @@ export async function corroborationTick(db, sweep, now) {
         c.components.context === 100
       )
         summary.supported++;
-      else summary.withheld++;
+      else {
+        summary.withheld++;
+        const gap =
+          c.withheld === "Assign remaining reporting periods"
+            ? "period"
+            : c.score === null
+              ? "independence"
+              : c.components.context !== 100
+                ? "context"
+                : "confidence";
+        summary.gaps[gap]++;
+      }
     }
   sweep.summary = summary;
   sweep.after = page.length === 15 ? page.at(-1).$id : undefined;

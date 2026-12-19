@@ -105,20 +105,39 @@ async function write(db, row, delta, paid) {
   if (row.exists) await db.patch("usage", id, data);
   else await db.add("usage", id, data);
 }
-export async function reserve(db, job, at, p) {
+export async function reserve(db, job, at, p, wait) {
   const prior = await db.get("charges", job.$id);
   if (prior) return "Already dispatched · never retry";
   const cfg = await controls(db);
   if (!p || cfg.paused || !cfg.paid) return "AI disabled";
   const rows = await windows(db, at, job.actor);
   const caps = [p.daily, p.monthly, p.perUser, p.calls];
-  if (
-    rows.some(
-      (v, i) => v.reserved + v.spent + (i === 3 ? 1 : p.ceiling) > caps[i],
-    ) ||
-    p.ceiling > p.perRun
-  )
+  const exhausted = rows.map(
+    (v, i) => v.reserved + v.spent + (i === 3 ? 1 : p.ceiling) > caps[i],
+  );
+  if (exhausted.some(Boolean) || p.ceiling > p.perRun) {
+    if (wait) {
+      const d = new Date(at);
+      const monthly = exhausted[1];
+      wait.limit = monthly
+        ? "Monthly spend"
+        : exhausted[3]
+          ? "Daily calls"
+          : exhausted[0]
+            ? "Daily spend"
+            : exhausted[2]
+              ? "News desk spend"
+              : "Mission";
+      wait.until = Date.UTC(
+        d.getUTCFullYear(),
+        d.getUTCMonth() + (monthly ? 1 : 0),
+        monthly ? 1 : d.getUTCDate() + 1,
+      );
+      if (rows.some((row, i) => exhausted[i] && row.reserved))
+        wait.until = Math.min(wait.until, at + 60000);
+    }
     return "Budget exhausted";
+  }
   await switchboard(db, cfg, {}, "worker", "Reserved AI budget");
   for (const [i, r] of rows.entries())
     await write(db, r, i === 3 ? 0 : p.ceiling, i === 3 ? 1 : 0);

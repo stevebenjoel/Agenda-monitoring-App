@@ -40,7 +40,23 @@ export function hosted(
   });
 }
 if (import.meta.main) {
-  if (process.argv.includes("--status")) {
+  if (process.argv.includes("--audit-indicators")) {
+    const c = config(process.env, false, true);
+    if (!c) throw Error("Hosted worker disabled");
+    try {
+      const { auditIndicators } = await import("./audit-indicators.mjs");
+      const report = await auditIndicators(
+        repository(connect(c).db, c.databaseId),
+      );
+      console.log(JSON.stringify(report, null, 2));
+      if (!report.complete) process.exitCode = 1;
+    } catch {
+      console.error(
+        "Indicator audit failed. Check bundle integrity, schema and worker read access.",
+      );
+      process.exitCode = 1;
+    }
+  } else if (process.argv.includes("--status")) {
     const c = config(process.env, false, true);
     if (!c) throw Error("Hosted worker disabled");
     try {

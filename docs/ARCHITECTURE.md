@@ -1,4 +1,10 @@
-# Local research architecture
+# Research architecture
+
+## Hosted path through Phase 47
+
+The production website and private worker use Appwrite records. The worker ingests approved feeds, meters draft attempts by story digest, indexes project leads and recomputes evidence from active source groups. Staff review and independent release gates are separate. The [research quality views](PHASE47.md) join existing records on demand. No new store or public data endpoint is required. The master specification’s relational and spatial architecture remains an open decision before fiscal data expansion.
+
+## Local research architecture
 
 ```text
 React operator console -> loopback Vite middleware -> SQLite missions

@@ -401,6 +401,43 @@
   },
   {
     "category": "Research & reports",
+    "id": "research-quality",
+    "path": "/admin",
+    "title": "Investigate AI rejections",
+    "question": "Why did the worker reject a news analysis?",
+    "answer": "A reply may change a number, misquote the source, omit a required field or propose an invalid goal. Older rejections can have a generic reason. A rejected reply may still incur a charge.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality.",
+      "Select Rejected and expand an item for its first failed check. Check the original in News inbox. Never lower evidence standards to clear the queue.",
+      "Select Draft to distinguish Other stories from indexed leads. Check missing entries in Project histories. Counts cover versions and the summaries describe one page. Administrators and auditors can see recorded costs."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "news-queue",
+    "path": "/admin",
+    "title": "Check analysis delays",
+    "question": "Why is my analysis waiting when there is money left?",
+    "answer": "Daily calls and spending limits apply separately. The worker reserves the maximum request cost. A shared limit can pause new news analysis until the next UTC day or month. Pending reservations may trigger an earlier check.",
+    "steps": [
+      "Open Research Director and Operations. Check the latest heartbeat, spending and call totals. Review interrupted reservations before reconciling usage.",
+      "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "refresh-audit",
+    "path": "/admin",
+    "title": "Audit indicator refreshes",
+    "question": "Does zero retries mean every indicator was refreshed?",
+    "answer": "Zero retries can occur before a full pass. Unscheduled codes have no worker job. Empty provider results do not count as zero values. Bundled data can remain visible during a refresh.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Refresh audit.",
+      "Compare provider totals and filter by refresh state. Open a code to verify its release, source and observation year. Check overdue jobs against the worker heartbeat in Operations."
+    ]
+  },
+  {
+    "category": "Research & reports",
     "id": "multilingual-news",
     "path": "/admin",
     "title": "Review multilingual news drafts",
@@ -408,7 +445,7 @@
     "answer": "When enabled, News AI identifies the source language and prepares an English reading copy. The worker can also choose French, Arabic, Portuguese or Swahili by country. Translations are drafts. They cannot verify a claim.",
     "steps": [
       "With staff access, open Administration, Research Director, News & sources and News inbox.",
-      "Read the original excerpt beside the draft. Check numbers, units, names and dates against the publisher.",
+      "Read the original excerpt beside the draft. Check signs, percentages, decimals, units, names and dates. Arabic and Western digits can match. A numeric match cannot prove a translation is correct.",
       "If drafts remain queued, check approved feed hosts, the paid AI switch and spending limits in Operations. Older stories require separate backlog activation."
     ]
   },
@@ -421,7 +458,7 @@
     "answer": "Exact counts with equivalent units, such as 30 families and 30 familles, can match for one project and period. Copied reports count together. Approximate quantities, conflicting values and distinct units need review.",
     "steps": [
       "In Research Director, open News & sources and choose a project for Evidence review.",
-      "Check source groups, reporting periods and original quotes. Resolve open conflicts with supporting evidence.",
+      "Follow Next review step for each claim. Check source groups, periods, location and original quotes. Resolve conflicts with supporting evidence. Operations groups reasons for withholding claims in the latest batch.",
       "Review the measurement and baseline before submitting it for independent publication review. A supported claim alone is insufficient."
     ]
   },

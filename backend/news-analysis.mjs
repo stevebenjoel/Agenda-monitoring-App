@@ -118,7 +118,7 @@ function messages(s, target) {
           "), category (Progress, Setback, Policy, Other or Unclear), stage (" +
           stages.join(", ") +
           "), stageQuote (short exact original phrase supporting stage, empty if Unknown), facts (object), goals (array).",
-        "Keep all digits, currencies, qualifiers and units. Distinguish promises from delivery. Return no facts or goals for Other. Use Unknown for unsupported stage.",
+        "Always include english, category, stage, language, facts and goals. Use {} and [] for missing facts and goals. Copy each number once per original occurrence, even repeated headline numbers. Preserve decimal and grouping punctuation, signs and percentages. Never convert digits to words or add numbers. Keep all digits, currencies, qualifiers and units. Distinguish promises from delivery. Return no facts or goals for Other. Use Unknown for unsupported stage.",
         "Facts keys: " +
           fields.join(", ") +
           ". Each is an array of up to three short verbatim continuous original quotes (max 140 characters each), including quantities and units where stated. Omit missing keys. Do not translate these quotes.",
@@ -135,24 +135,27 @@ function messages(s, target) {
     },
   ];
 }
-function requireValid(ok) {
-  if (!ok) throw Error("Invalid analysis");
+class InvalidDraft extends Error {}
+function requireValid(ok, reason = "Invalid structure") {
+  if (!ok) throw new InvalidDraft(reason);
 }
-function string(v, n) {
+function string(v, n, reason = "Invalid text") {
   requireValid(
     typeof v === "string" &&
       v.trim() &&
       v.length <= n &&
       !/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(v),
+    reason,
   );
   return v.trim();
 }
-function exact(v, allowed) {
+function exact(v, allowed, reason = "Invalid structure") {
   requireValid(
     v &&
       typeof v === "object" &&
       !Array.isArray(v) &&
       Object.keys(v).every((k) => allowed.includes(k)),
+    reason,
   );
 }
 function figures(text) {
@@ -160,7 +163,12 @@ function figures(text) {
     text
       .normalize("NFKC")
       .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16))
-      .match(/\p{Nd}+/gu) || []
+      .replace(/−/g, "-")
+      .replace(/٫/g, ".")
+      .replace(/٬/g, ",")
+      .replace(/٪/g, "%")
+      .replace(/(\p{Nd}) +(?=%)/gu, "$1")
+      .match(/[+-]?\p{Nd}+(?:[.,]\p{Nd}+)*%?/gu) || []
   )
     .sort()
     .join("|");
@@ -173,7 +181,13 @@ function wholeSpan(text, q) {
     const after = text.slice(offset + q.length);
     const left = /^\p{Nd}/u.test(q) && /\p{Nd}(?:[.,٬٫])?$/u.test(before);
     const right = /\p{Nd}$/u.test(q) && /^(?:[.,٬٫])?\p{Nd}/u.test(after);
-    if (!left && !right) return true;
+    if (
+      !left &&
+      !right &&
+      !(/^\p{Nd}/u.test(q) && /[−+-]$/u.test(before)) &&
+      !(/\p{Nd}$/u.test(q) && /^\s*[%٪]/u.test(after))
+    )
+      return true;
     offset = text.indexOf(q, offset + 1);
   }
   return false;
@@ -190,45 +204,89 @@ export function extract(s, r, target) {
     "goals",
   ]);
   const original = [s.title, s.summary === "-" ? "" : s.summary];
-  function quote(value) {
-    const q = string(value, 140);
-    requireValid(
-      original.some((t) => wholeSpan(t, q)) && /[\p{L}\p{N}]/u.test(q),
-    );
-    return q;
+  function quote(value, reason = "Quote mismatch") {
+    const q = string(value, 140, reason);
+    requireValid(/[\p{L}\p{N}]/u.test(q), reason);
+    for (const text of original) {
+      if (wholeSpan(text, q)) return q;
+      // Restore the original span for canonically equivalent accents.
+      const desired = q.normalize("NFD");
+      const offset = text.normalize("NFD").indexOf(desired);
+      if (offset >= 0) {
+        let n = 0,
+          span = "";
+        for (const ch of text) {
+          if (n >= offset && n < offset + desired.length) span += ch;
+          n += ch.normalize("NFD").length;
+        }
+        if (
+          span.normalize("NFD") === desired &&
+          span.length <= 140 &&
+          wholeSpan(text, span)
+        )
+          return span;
+      }
+    }
+    throw new InvalidDraft(reason);
   }
-  function translated(value) {
-    const v = string(value, 1800);
+  function translated(value, label) {
+    const v = string(value, 1800, label + " missing or invalid");
     requireValid(
-      figures(v) === figures(original.join(" ")) &&
-        !/https?:\/\/|<[^>]+>/i.test(v),
+      !/https?:\/\/|<[^>]+>/i.test(v),
+      label + " contains link or markup",
+    );
+    requireValid(
+      figures(v) === figures(original.join(" ")),
+      label + " number mismatch",
     );
     return v;
   }
   requireValid(
+    ["language", "english", "category", "stage", "facts", "goals"].every((k) =>
+      Object.hasOwn(r, k),
+    ),
+    "Missing required field",
+  );
+  requireValid(
     typeof r.language === "string" &&
       /^[a-z]{2,3}$/.test(r.language) &&
       Object.hasOwn(languages, target),
+    "Invalid language",
   );
-  const english = translated(r.english),
-    translation = target === "en" ? english : translated(r.translation);
+  const english = translated(r.english, "English"),
+    translation =
+      target === "en" ? english : translated(r.translation, "Translation");
   requireValid(
     ["Progress", "Setback", "Policy", "Other", "Unclear"].includes(
       r.category,
     ) && stages.includes(r.stage),
+    "Invalid category or stage",
   );
-  const stageQuote = r.stage === "Unknown" ? "" : quote(r.stageQuote);
-  exact(r.facts, fields);
+  const stageQuote =
+    r.stage === "Unknown" ? "" : quote(r.stageQuote, "Stage quote mismatch");
+  exact(r.facts, fields, "Invalid fact fields");
   const facts = {};
   for (const [name, values] of Object.entries(r.facts)) {
-    requireValid(Array.isArray(values) && values.length <= 3);
-    if (values.length) facts[name] = [...new Set(values.map(quote))];
+    requireValid(
+      Array.isArray(values) && values.length <= 3,
+      "Invalid fact list",
+    );
+    if (values.length)
+      facts[name] = [
+        ...new Set(
+          values.map((value) => quote(value, "Quote mismatch · " + name)),
+        ),
+      ];
   }
-  requireValid(Array.isArray(r.goals) && r.goals.length <= 3);
+  requireValid(
+    Array.isArray(r.goals) && r.goals.length <= 3,
+    "Invalid goal list",
+  );
   const other = r.category === "Other";
   if (other)
     requireValid(
       !Object.keys(facts).length && !r.goals.length && r.stage === "Unknown",
+      "Other has project claims",
     );
   const local = mapObjective(
     other ? "" : english,
@@ -236,10 +294,14 @@ export function extract(s, r, target) {
   );
   const links = new Map();
   for (const v of r.goals) {
-    exact(v, ["id", "quote"]);
+    exact(v, ["id", "quote"], "Invalid goal fields");
     const goal = framework.goals.find((g) => g.id === v.id);
-    requireValid(goal && !links.has(goal.id));
-    links.set(goal.id, { ...goal, quote: quote(v.quote), matches: [] });
+    requireValid(goal && !links.has(goal.id), "Unknown or duplicate goal");
+    links.set(goal.id, {
+      ...goal,
+      quote: quote(v.quote, "Goal quote mismatch"),
+      matches: [],
+    });
   }
   for (const v of local.links) {
     const goal = framework.goals[v.goal - 1];
@@ -264,7 +326,7 @@ export function extract(s, r, target) {
     version: framework.version,
     method: local.method,
   };
-  requireValid(JSON.stringify(result).length <= 12000);
+  requireValid(JSON.stringify(result).length <= 12000, "Draft size limit");
   return result;
 }
 async function eligible(db, row, cfg) {
@@ -357,8 +419,10 @@ export async function backlogTick(db, cfg, now) {
 }
 export async function analysisTick(db, cfg, send, clock) {
   if (!cfg) return;
-  const at = clock(),
-    [due] = await db.due("newsAnalyses", "wake", iso(at), 1);
+  const at = clock();
+  if (cfg.wait?.until > at) return;
+  delete cfg.wait;
+  const [due] = await db.due("newsAnalyses", "wake", iso(at), 1);
   if (!due) return;
   const id = due.$id,
     lease = randomUUID();
@@ -400,13 +464,14 @@ export async function analysisTick(db, cfg, send, clock) {
       });
       return;
     }
-    const status = await reserve(t, row, at, cfg.policy);
+    const wait = {};
+    const status = await reserve(t, row, at, cfg.policy, wait);
     if (status !== "Reserved") {
       await t.patch("newsAnalyses", id, {
         reason: status,
-        wake: status === "Budget exhausted" ? iso(at + 3600000) : never,
+        wake: wait.until ? iso(wait.until) : never,
       });
-      return;
+      return { wait };
     }
     await t.patch("newsAnalyses", id, {
       state: "Running",
@@ -418,6 +483,10 @@ export async function analysisTick(db, cfg, send, clock) {
     return { row, input, s, target };
   });
   if (!task) return;
+  if (task.wait) {
+    cfg.wait = task.wait;
+    return;
+  }
   let meter,
     body = "-",
     reason = "Unknown usage · review reservation";
@@ -438,13 +507,32 @@ export async function analysisTick(db, cfg, send, clock) {
       reason = meter.over ? "Metering overrun" : "Model output rejected";
       if (!meter.over) {
         body = JSON.stringify(
-          extract(task.s, JSON.parse(res.content), task.target),
+          extract(
+            task.s,
+            JSON.parse(
+              typeof res.content === "string"
+                ? (res.content
+                    .trim()
+                    .match(
+                      /^\x60\x60\x60(?:json)?\s*(\{[\s\S]*\})\s*\x60\x60\x60$/i,
+                    )?.[1] ?? res.content)
+                : "",
+            ),
+            task.target,
+          ),
         );
         reason = "Unverified · staff review required";
       }
     }
-  } catch {
-    /* Unknown provider usage stays reserved for administrator reconciliation. */
+  } catch (e) {
+    if (meter)
+      reason =
+        e instanceof InvalidDraft
+          ? e.message
+          : e instanceof SyntaxError
+            ? "Malformed JSON"
+            : "Invalid structure";
+    // Unknown provider usage stays reserved for administrator reconciliation.
   }
   await db.transaction(async (t) => {
     if (meter) await settle(t, id, meter);

@@ -47,6 +47,7 @@ type Claim = {
   score: number | null;
   components: Record<string, number>;
   withheld: string | null;
+  followUp?: string;
   band: string;
 };
 type Policy = RecordInfo & {
@@ -366,6 +367,11 @@ function Investigation({
         {c.score === null ? "Withheld" : c.score + "/100 · " + c.band}
       </h4>
       {c.withheld && <p className="reviewFlag">{c.withheld}</p>}
+      {c.followUp && (
+        <p>
+          <strong>Next review step</strong> · {c.followUp}
+        </p>
+      )}
       {c.variants.map((v, i) => (
         <div key={i} className="goalMatch">
           <strong dir="auto">{v.values.join(" · ")}</strong>

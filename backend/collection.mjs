@@ -161,6 +161,7 @@ export async function collectionStatus(db, now = Date.now()) {
     live: !!worker && !cfg.paused,
     lastSeen: worker?.seen ?? null,
     wdi: worker ? (JSON.parse(worker.limits).wdi ?? null) : null,
+    newsWait: worker ? (JSON.parse(worker.limits).newsWait ?? null) : null,
     evidence: worker ? (JSON.parse(worker.limits).screen ?? null) : null,
     analysis: worker
       ? JSON.parse(worker.limits).providers.includes("News AI")

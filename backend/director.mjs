@@ -376,6 +376,14 @@ export function director(
       errors: failures,
       limits: JSON.stringify({
         policy: policy ?? null,
+        ...(analysis?.wait?.until > now
+          ? {
+              newsWait: {
+                limit: analysis.wait.limit,
+                until: iso(analysis.wait.until),
+              },
+            }
+          : {}),
         ...(sweep.summary ? { screen: sweep.summary } : {}),
         ...(indicatorConfig?.bulk
           ? {

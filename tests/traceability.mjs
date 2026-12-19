@@ -67,6 +67,54 @@ function files(field, id, dir = "") {
   }
   return paths;
 }
+const sourceRoot = "docs/specifications/Agenda_2063_Monitor_";
+export function strategicCoverage(
+  entries,
+  text = readFileSync("docs/STRATEGIC_TRACEABILITY.md", "utf8"),
+) {
+  const original = readFileSync(
+    sourceRoot + "Recommended_Strategic_Direction_Codex_Prompt.md",
+    "utf8",
+  ).replaceAll("\r", "");
+  assert.equal(
+    hash(original),
+    "4b16c8cb364ca881e935ba9dd9c91831b87e0b674b535dec78fddf31439206d3",
+    "Strategic addendum changed",
+  );
+  const lines = original.trimEnd().split("\n");
+  const scopes = new Set(),
+    coverage = [];
+  let next = 1;
+  for (const line of text.split(/\r?\n/)) {
+    if (
+      !line.startsWith("|") ||
+      line.startsWith("|Scope|") ||
+      line.startsWith("|---")
+    )
+      continue;
+    const [, topic, range, anchors, phase, test, gap] = line.split("|");
+    const [start, end] = range.split("–").map(Number);
+    assert.equal(start, next, "Addendum gap at " + topic);
+    next = (end ?? start) + 1;
+    assert(next > start && gap.trim() && !scopes.has(topic));
+    scopes.add(topic);
+    assert.match(phase, /^(4[7-9]|5[0-7])(–5[0-7])?$/);
+    for (const id of anchors.split(", "))
+      assert(
+        entries.some(([k]) => k === id),
+        "Missing master ID " + id,
+      );
+    if (topic.startsWith("SD-"))
+      assert(lines[start - 1].startsWith("| " + topic + " |"));
+    assert.match(test, /^[\w.-]+\.mjs$/);
+    assert(existsSync("tests/" + test));
+    coverage.push({ topic, range, anchors, phase, test, gap });
+  }
+  assert.equal(next, lines.length + 1);
+  for (let i = 1; i <= 10; i++)
+    assert(scopes.has("SD-" + String(i).padStart(2, "0")));
+  return coverage;
+}
 export function verify(text, source) {
   const ids = new Set(),
     local = [],
@@ -135,15 +183,25 @@ export function verify(text, source) {
   );
   assert.equal(
     local.length,
-    91,
+    94,
     "Local feature count changed. Review feature IDs.",
   );
-  if (source !== undefined) compareSource(source, entries);
+  compareSource(
+    source ??
+      readFileSync(
+        sourceRoot + "Master_Codex_Implementation_Specification.md",
+        "utf8",
+      ),
+    entries,
+  );
+  const supplement = strategicCoverage(entries);
   return {
     features: local.length,
     requirements: entries.length,
     states,
-    source: source === undefined ? "pinned baseline" : "original handoff",
+    source: "original handoff",
+    strategicModules: 10,
+    supplement,
     checks,
   };
 }
@@ -154,6 +212,6 @@ if (import.meta.main) {
   );
   mkdirSync(".local", { recursive: true });
   writeFileSync(".local/traceability.json", JSON.stringify(result, null, 2));
-  const { checks, ...summary } = result;
+  const { checks, supplement, ...summary } = result;
   console.log(summary);
 }

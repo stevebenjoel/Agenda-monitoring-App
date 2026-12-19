@@ -1,3 +1,4 @@
+import { ResearchQuality } from "./ResearchQuality";
 import { useState, useEffect } from "react";
 import { countries } from "./atlasData";
 import { api, Form, type Run } from "./Portal";
@@ -112,6 +113,7 @@ export function News({
   return (
     <section className="portalCard library news">
       <h2>News & sources</h2>
+      <ResearchQuality />
       {review && <ReleaseList run={save} revision={refresh} />}
       <p>
         Private research leads. Reports have not been verified and do not affect

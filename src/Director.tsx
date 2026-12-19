@@ -102,7 +102,14 @@ export type Monitor = {
     policy: Policy | null;
     providers: string[];
     wdi?: string;
+    newsWait?: { limit: string; until: string };
     screen?: {
+      gaps?: {
+        period: number;
+        independence: number;
+        context: number;
+        confidence: number;
+      };
       checked: string;
       cases: number;
       supported: number;
@@ -692,6 +699,12 @@ export default function Director(props: Props) {
                 </p>
                 <small>Last mission · {a.current}</small>
                 <small>Live sources · {a.providers.join(", ") || "Off"}</small>
+                {a.newsWait && (
+                  <p>
+                    News queue waiting · {a.newsWait.limit} · next check{" "}
+                    {date(a.newsWait.until)}
+                  </p>
+                )}
                 {a.wdi && <small>World Bank · {a.wdi}</small>}
                 {a.screen && (
                   <p>
@@ -699,6 +712,15 @@ export default function Director(props: Props) {
                     {a.screen.cases} cases · {a.screen.supported} supported
                     claims · {a.screen.conflicts} open conflicts ·{" "}
                     {a.screen.withheld} withheld
+                    {a.screen.gaps && (
+                      <>
+                        {" "}
+                        · missing periods {a.screen.gaps.period} · insufficient
+                        independent sources {a.screen.gaps.independence} · time
+                        or place unconfirmed {a.screen.gaps.context} · below
+                        confidence threshold {a.screen.gaps.confidence}
+                      </>
+                    )}
                   </p>
                 )}
               </div>
