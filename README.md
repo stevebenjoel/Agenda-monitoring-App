@@ -1,5 +1,7 @@
 # Agenda 2063 Monitor
 
+The [implementation handoff](docs/specifications/README.md) contains the master specification and its strategic addendum. Read both alongside the [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md).
+
 [Phase 43 premium intelligence](docs/HOSTED_BILLING.md) adds regional comparisons for all 827 indicators, institutional licensing and usage monitoring. Apply [Appwrite schema v23](docs/APPWRITE_COOLIFY.md#schema-v23) before upgrading the gateway and worker.
 
 [Phase 42 indicator alerts](docs/HOSTED_NOTIFICATIONS.md) adds personalized statistical watches, multilingual inbox and email reports, and complete multi-indicator press releases.

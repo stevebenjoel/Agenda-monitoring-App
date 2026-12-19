@@ -1,5 +1,7 @@
 # Requirements traceability
 
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The matrix below tracks the original baseline. Its IDs and acceptance criteria remain in effect.
+
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
 ## Local implementation and verification scope
