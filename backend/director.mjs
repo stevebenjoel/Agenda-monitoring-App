@@ -3,7 +3,8 @@ import { dispatchTick } from "./dispatches.mjs";
 import { briefingTick } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
 import { newsCommand, newsTick } from "./news.mjs";
-import { analysisTick } from "./news-analysis.mjs";
+import { corroborationTick } from "./corroboration.mjs";
+import { analysisTick, backlogTick } from "./news-analysis.mjs";
 import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
@@ -359,6 +360,7 @@ export function director(
     agent = randomUUID(),
   } = {},
 ) {
+  const sweep = { next: 0 };
   let registered = false;
   let failures = 0,
     nextNews = 0,
@@ -374,6 +376,18 @@ export function director(
       errors: failures,
       limits: JSON.stringify({
         policy: policy ?? null,
+        ...(sweep.summary ? { screen: sweep.summary } : {}),
+        ...(indicatorConfig?.bulk
+          ? {
+              wdi: indicatorConfig.bulk.pending
+                ? "Downloading archive"
+                : indicatorConfig.bulk.failed
+                  ? "Archive retry pending"
+                  : indicatorConfig.bulk.archive
+                    ? "Bulk " + indicatorConfig.bulk.archive.release
+                    : "API",
+            }
+          : {}),
         email: !!email,
         providers: [
           ...providers,
@@ -568,8 +582,12 @@ export function director(
         nextNews = clock() + 30000;
         await newsTick(db, news, clock(), analysis);
       }
-      if (analysis) await analysisTick(db, analysis, send, clock);
+      if (analysis) {
+        await backlogTick(db, analysis, clock());
+        await analysisTick(db, analysis, send, clock);
+      }
       if (indicatorConfig) await registryTick(db, indicatorConfig, send, clock);
+      if (news) await corroborationTick(db, sweep, clock());
     } catch (e) {
       if (e.code === 409) return;
       failures++;

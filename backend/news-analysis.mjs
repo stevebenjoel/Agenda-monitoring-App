@@ -9,7 +9,12 @@ import {
   settle,
 } from "./spending.mjs";
 import { cleanUrl } from "./feeds.mjs";
-import { analysisId, indexFinding, storyDigest } from "./news-projects.mjs";
+import {
+  analysisId,
+  indexFinding,
+  storyDigest,
+  rows,
+} from "./news-projects.mjs";
 
 const never = "9999-12-31T00:00:00.000Z";
 const languages = {
@@ -55,7 +60,7 @@ export function analysisSettings(env, settings, feeds) {
   if (
     env.ARD_NEWS_AI_ENABLED !== "true" ||
     !settings ||
-    !Object.hasOwn(languages, target) ||
+    (target !== "auto" && !Object.hasOwn(languages, target)) ||
     [...hosts].some((h) => !h || !feeds?.hosts.has(h))
   )
     throw Error("Check news AI settings, language and approved feed hosts");
@@ -70,7 +75,13 @@ export function analysisSettings(env, settings, feeds) {
   );
   if (policy.ceiling > policy.perRun)
     throw Error("News analysis exceeds the mission spending limit");
-  return { ...settings, policy, hosts, target };
+  return {
+    ...settings,
+    policy,
+    hosts,
+    target,
+    backlog: env.ARD_NEWS_BACKLOG === "true" ? { next: 0 } : null,
+  };
 }
 export const permits = (cfg, src) =>
   !!cfg &&
@@ -263,6 +274,87 @@ async function eligible(db, row, cfg) {
   if (hash === s.digest && permits(cfg, await db.get("newsSources", s.source)))
     return s;
 }
+// Editorial reading languages. Source language is still identified from the text.
+export function readingLanguage(country, target) {
+  if (target !== "auto") return target;
+  if ("AGO CPV GNB MOZ STP".split(" ").includes(country)) return "pt";
+  if ("DZA EGY LBY MAR MRT SDN SOM TUN ESH".split(" ").includes(country))
+    return "ar";
+  if ("KEN TZA UGA".split(" ").includes(country)) return "sw";
+  if (
+    "BEN BFA BDI CMR CAF TCD COM CIV COD COG DJI GAB GIN MDG MLI NER RWA SEN SYC TGO"
+      .split(" ")
+      .includes(country)
+  )
+    return "fr";
+  return "en";
+}
+
+// Bounded, restart-safe sweep of stories collected before AI was enabled.
+// An existing reservation, failed draft or completed job is never replayed.
+export async function backlogTick(db, cfg, now) {
+  const sweep = cfg?.backlog;
+  if (!sweep || sweep.next > now) return;
+  sweep.next = now + 60000;
+  const gate = await controls(db);
+  if (gate.paused || !gate.paid) return;
+  let page;
+  try {
+    page = await db.list("newsStories", {}, 20, "$createdAt", sweep.after);
+  } catch (e) {
+    if (e.code === 404 && sweep.after) {
+      sweep.after = undefined;
+      return;
+    }
+    throw e;
+  }
+  const [prior, sources] = await Promise.all([
+    rows(db, "newsAnalyses", page.map(analysisId)),
+    rows(
+      db,
+      "newsSources",
+      page.map((s) => s.source),
+    ),
+  ]);
+  const candidates = page.filter(
+    (s) =>
+      !prior.has(analysisId(s)) &&
+      permits(cfg, sources.get(s.source)) &&
+      storyDigest(s) === s.digest,
+  );
+  if (candidates.length)
+    await db.transaction(async (t) => {
+      const current = await controls(t);
+      if (current.paused || !current.paid) return;
+      const live = await rows(
+        t,
+        "newsStories",
+        candidates.map((s) => s.$id),
+      );
+      const approved = await rows(
+        t,
+        "newsSources",
+        candidates.map((s) => s.source),
+      );
+      const existing = await rows(
+        t,
+        "newsAnalyses",
+        candidates.map(analysisId),
+      );
+      for (const s of candidates) {
+        const story = live.get(s.$id);
+        if (
+          story?.digest === s.digest &&
+          story.source === s.source &&
+          permits(cfg, approved.get(s.source)) &&
+          !existing.has(analysisId(s))
+        )
+          await enqueueAnalysis(t, s, now);
+      }
+    });
+  sweep.after = page.length === 20 ? page.at(-1).$id : undefined;
+  if (!sweep.after) sweep.next = now + 6 * 3600000;
+}
 export async function analysisTick(db, cfg, send, clock) {
   if (!cfg) return;
   const at = clock(),
@@ -298,7 +390,8 @@ export async function analysisTick(db, cfg, send, clock) {
       });
       return;
     }
-    const input = messages(s, cfg.target);
+    const target = readingLanguage(s.country, cfg.target);
+    const input = messages(s, target);
     if (Buffer.byteLength(JSON.stringify(input)) > cfg.policy.contextBytes) {
       await t.patch("newsAnalyses", id, {
         state: "Blocked",
@@ -322,7 +415,7 @@ export async function analysisTick(db, cfg, send, clock) {
       wake: iso(at + 90000),
       model: cfg.policy.model,
     });
-    return { row, input, s };
+    return { row, input, s, target };
   });
   if (!task) return;
   let meter,
@@ -345,7 +438,7 @@ export async function analysisTick(db, cfg, send, clock) {
       reason = meter.over ? "Metering overrun" : "Model output rejected";
       if (!meter.over) {
         body = JSON.stringify(
-          extract(task.s, JSON.parse(res.content), cfg.target),
+          extract(task.s, JSON.parse(res.content), task.target),
         );
         reason = "Unverified · staff review required";
       }

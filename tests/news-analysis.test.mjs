@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { fixture } from "./hosted-fixture.mjs";
 import { newsTick, newsView } from "../backend/news.mjs";
 import {
+  backlogTick,
+  readingLanguage,
   analysisSettings,
   analysisTick,
   extract,
@@ -48,6 +50,44 @@ async function setup() {
   const enable = () => f.act({ action: "ai", value: true });
   return { ...f, inbox, suspend, enable };
 }
+test("historical analysis is explicit, metered, translated by country and never replays completed stories", async () => {
+  const f = await setup();
+  await newsTick(f.db, news, f.clock());
+  const cfg = analysisSettings(
+    { ...env, ARD_NEWS_BACKLOG: "true", ARD_NEWS_TRANSLATION: "auto" },
+    settings,
+    news,
+  );
+  assert.deepEqual(
+    ["SEN", "EGY", "TZA", "AGO", "GHA"].map((c) => readingLanguage(c, "auto")),
+    ["fr", "ar", "sw", "pt", "en"],
+  );
+  await backlogTick(f.db, cfg, f.clock());
+  assert.equal(await f.db.count("newsAnalyses"), 0);
+  await f.enable();
+  f.advance(61000);
+  await Promise.all([
+    backlogTick(f.db, cfg, f.clock()),
+    backlogTick(f.db, { ...cfg, backlog: { next: 0 } }, f.clock()),
+  ]);
+  assert.equal(await f.db.count("newsAnalyses"), 1);
+  await analysisTick(
+    f.db,
+    cfg,
+    async () =>
+      answer({
+        ...result,
+        translation:
+          "Projet solaire au Sénégal. Énergie locale a installé 12 panneaux à Dakar pour 30 familles.",
+      }),
+    f.clock,
+  );
+  const record = await f.inbox();
+  assert.equal(record.analysis.draft.target, "fr");
+  f.advance(7 * 3600000);
+  await backlogTick(f.db, cfg, f.clock());
+  assert.equal(await f.db.count("newsAnalyses"), 1);
+});
 test("language settings preserve original numeric claims across all five translation targets", async () => {
   const f = await setup();
   await newsTick(f.db, news, f.clock());

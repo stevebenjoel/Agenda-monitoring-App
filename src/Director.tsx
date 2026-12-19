@@ -101,6 +101,14 @@ export type Monitor = {
     current: string;
     policy: Policy | null;
     providers: string[];
+    wdi?: string;
+    screen?: {
+      checked: string;
+      cases: number;
+      supported: number;
+      conflicts: number;
+      withheld: number;
+    };
   }[];
   budgets: {
     period: string;
@@ -684,6 +692,15 @@ export default function Director(props: Props) {
                 </p>
                 <small>Last mission · {a.current}</small>
                 <small>Live sources · {a.providers.join(", ") || "Off"}</small>
+                {a.wdi && <small>World Bank · {a.wdi}</small>}
+                {a.screen && (
+                  <p>
+                    Latest evidence check · {date(a.screen.checked)} ·{" "}
+                    {a.screen.cases} cases · {a.screen.supported} supported
+                    claims · {a.screen.conflicts} open conflicts ·{" "}
+                    {a.screen.withheld} withheld
+                  </p>
+                )}
               </div>
             ))}
           </section>

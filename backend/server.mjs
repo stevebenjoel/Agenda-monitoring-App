@@ -7,7 +7,7 @@ import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
 import { pressFeed } from "./press.mjs";
 import { credential, announcements } from "./honours.mjs";
-import { rss } from "./dispatches.mjs";
+import { rss, bulletinRss } from "./dispatches.mjs";
 import { libraryPath, downloadHeaders } from "./publications.mjs";
 
 const cookieName = "__Host-agenda";
@@ -204,14 +204,17 @@ export function server(
       }
       if (
         read &&
-        (path === "/api/dispatches" || path === "/api/headlines.xml")
+        (path === "/api/dispatches" ||
+          path === "/api/headlines.xml" ||
+          path === "/api/intelligence.xml")
       ) {
         limit("dispatches", 180);
+        const verified = path === "/api/intelligence.xml";
         if (!app)
           return respond(
             200,
             path.endsWith(".xml")
-              ? Buffer.from(rss([], ""))
+              ? Buffer.from(verified ? bulletinRss([], "") : rss([], ""))
               : { offline: true, news: [], items: [] },
             path.endsWith(".xml")
               ? { "Content-Type": "application/rss+xml; charset=utf-8" }
@@ -224,9 +227,17 @@ export function server(
           });
         const data = await dispatches;
         return path.endsWith(".xml")
-          ? respond(200, Buffer.from(rss(data.news, c.origin)), {
-              "Content-Type": "application/rss+xml; charset=utf-8",
-            })
+          ? respond(
+              200,
+              Buffer.from(
+                verified
+                  ? bulletinRss(data.items, c.origin)
+                  : rss(data.news, c.origin),
+              ),
+              {
+                "Content-Type": "application/rss+xml; charset=utf-8",
+              },
+            )
           : respond(200, data);
       }
       const press = path.match(

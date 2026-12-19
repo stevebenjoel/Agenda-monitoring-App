@@ -2,6 +2,8 @@
 
 Deploy the same Git revision to two Coolify applications. Keep the public app on the existing web target and domain. The private worker runs continuously without a public domain. This phase uses the existing 70 tables. No migration is needed on a current database.
 
+See [Phase 46](PHASE46.md) for the archive download host, recovery, multilingual backlog controls and verified RSS feed.
+
 ## Start one worker
 
 1. Create or select a separate private Dockerfile application from this repository. Use the root Dockerfile and build target `worker`. It starts `node backend/worker.mjs --au55` and checks internal readiness on port 8080. If using the default web image instead, override its start command with that same command and set the health check to `/ready`. Never change the web application's start command.

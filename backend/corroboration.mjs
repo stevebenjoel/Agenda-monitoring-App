@@ -154,6 +154,23 @@ function validatePolicy(x) {
 function credibility(r) {
   return criteria.slice(0, 4).filter((k) => r.checks.includes(k)).length * 25;
 }
+// Exact counts only. Preserve quoted evidence and separate periods, units and publisher groups.
+const synonyms = new Map(
+  [
+    ["households", "ménages", "kaya"],
+    ["families", "familles", "famílias", "familias", "أسر", "أسرة"],
+    ["people", "personnes", "pessoas", "personas", "watu", "أشخاص"],
+    ["students", "élèves", "estudantes", "wanafunzi", "طلاب"],
+    ["schools", "écoles", "escolas", "shule", "مدارس"],
+    ["panels", "panneaux", "painéis", "ألواح"],
+  ].flatMap((words) => words.map((word) => [word, words[0]])),
+);
+export function countKey(field, value) {
+  if (!["output", "beneficiaries"].includes(field)) return value;
+  const m = /^(0|[1-9]\d{0,11}) ([\p{L}\p{M}]+)$/u.exec(value);
+  const unit = m && synonyms.get(m[2].toLowerCase());
+  return unit ? m[1] + " " + unit : value;
+}
 function claimsFor(reports, caseId) {
   const claims = new Map();
   for (const r of reports) {
@@ -175,6 +192,20 @@ function claimsFor(reports, caseId) {
     }
   }
   return [...claims.values()].map((c) => {
+    // Keep prior single-language bindings intact. Only fold equivalent variants across reports.
+    const forms = new Map();
+    for (const a of c.accounts)
+      if (a.values.length === 1) {
+        const raw = a.values[0],
+          key = countKey(c.field, raw);
+        if (!forms.has(key)) forms.set(key, new Set());
+        forms.get(key).add(raw);
+      }
+    for (const a of c.accounts)
+      if (a.values.length === 1) {
+        const key = countKey(c.field, a.values[0]);
+        if (forms.get(key).size > 1) a.values = [key];
+      }
     c.pending = claims.has(c.field + " Unassigned");
     const refs = c.accounts
       .map(({ report: r, values }) => [
@@ -330,6 +361,46 @@ function prepare(p, ratings) {
     ratings,
     claims: claimsFor(reports, caseId),
   };
+}
+// Recompute from live reports and ratings. This transient count is never a release authorization.
+export async function corroborationTick(db, sweep, now) {
+  if (now < sweep.next) return;
+  sweep.next = now + 60000;
+  let page;
+  try {
+    page = await db.list("newsFindings", {}, 15, "$createdAt", sweep.after);
+  } catch (e) {
+    if (e.code === 404 && sweep.after) {
+      sweep.after = undefined;
+      return;
+    }
+    throw e;
+  }
+  const ids = unique(page.map((r) => r.caseId));
+  const views = ids.length
+    ? await portfolioEvidence(db, ids, { permissions: [] })
+    : [];
+  const summary = {
+    checked: iso(now),
+    cases: views.length,
+    supported: 0,
+    conflicts: 0,
+    withheld: 0,
+  };
+  for (const v of views)
+    for (const c of v.claims) {
+      if (c.conflicting && c.decision?.status !== "Resolved")
+        summary.conflicts++;
+      else if (
+        c.score !== null &&
+        c.score >= v.policy.thresholds[2] &&
+        c.components.context === 100
+      )
+        summary.supported++;
+      else summary.withheld++;
+    }
+  sweep.summary = summary;
+  sweep.after = page.length === 15 ? page.at(-1).$id : undefined;
 }
 export async function evidenceView(db, caseId, actor) {
   const data = await load(db, caseId);

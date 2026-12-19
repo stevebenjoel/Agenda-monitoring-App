@@ -31,6 +31,8 @@ For higher-first comparisons the gap equals max(0, benchmark − value). Lower-f
 
 These numerical rankings are separate from project delivery, awards and official AU targets. No new environment variables or migration are needed beyond Phase 37. The bundled snapshot supports exploration without a hosted connection.
 
+See [Phase 46](PHASE46.md) for the AU55 worker’s validated World Bank archive fallback and retry schedule.
+
 ## Coolify activation
 
 The [Phase 45 worker](PHASE45.md) enables both providers by default in AU55 mode. The blank-provider behavior below applies to manual mode.

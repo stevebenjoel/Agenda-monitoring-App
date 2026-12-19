@@ -96,11 +96,11 @@
     "path": "/indicators",
     "title": "Check automatic indicator updates",
     "question": "How often are statistics refreshed?",
-    "answer": "The AU55 worker checks World Bank and United Nations series on a rolling schedule. The default interval is seven days after a successful check. Publisher reporting years vary. Data stays available from the last usable version if a download fails.",
+    "answer": "The AU55 worker checks both providers on a rolling schedule. If the World Bank API fails or offers an older release, the worker can use a validated bulk archive. UN checks continue during the download. Failed checks retain the previous usable figures.",
     "steps": [
-      "Open Indicators and select a series. Use View observations to see its origin, date and status.",
-      "Compare the observation year with the update date. Worker identifies a saved refresh. Snapshot identifies the bundled release.",
-      "If a series stays on Retry or Unscheduled, give the administrator its code and displayed status."
+      "Select a series under Indicators and open View observations. Check the observation year separately from the worker update date.",
+      "Look for Refresh source and the World Bank release date. WDI bulk means the series came from a checked archive.",
+      "Retry shows consecutive failures and the earliest next attempt. A validated archive can allow earlier recovery. Report persistent failures with the series code."
     ]
   },
   {
@@ -160,11 +160,11 @@
     "path": "/intelligence",
     "title": "Check an intelligence finding",
     "question": "How does a news item become evidence?",
-    "answer": "RSS and Atom headlines are private leads. A search result can mention multiple countries, repeat another story or contain an error. Staff review the publisher, corroboration and conflicting claims before releasing findings. Collecting a headline never awards points.",
+    "answer": "News starts as a private lead. Staff assess publisher independence, timing and original evidence. Conflicting claims and incomplete reporting periods can prevent scoring. A separate publication review is required for verified bulletins.",
     "steps": [
-      "Open Intelligence and select a geography and period where available.",
-      "Open a released finding and compare dates and original sources. An empty public feed does not tell you whether the private inbox has new leads.",
-      "Check the national indicator separately. A country trend alone cannot establish the impact of one project."
+      "Open Intelligence and select a country and reporting period.",
+      "Read Research bulletins and follow the source reference. A headline alone does not establish delivery.",
+      "Check project targets separately from national indicator trends."
     ]
   },
   {
@@ -392,11 +392,50 @@
     "path": "/admin",
     "title": "Verify the private collection worker",
     "question": "How can administrators tell whether the worker is running?",
-    "answer": "The public website and the private worker run separately. An active worker reports a recent heartbeat. Verify that it also records successful feed checks and statistical jobs. A healthy website alone cannot confirm those tasks.",
+    "answer": "In Operations, a recent heartbeat shows which services the worker runs. World Bank status distinguishes API checks, archive transfers and archive retries. The latest evidence check covers a batch of projects. Its counts do not represent all publications.",
     "steps": [
-      "Open Administration and select Research Director, then Operations. Look for a recent worker with News and Indicator registry enabled.",
-      "Check for a paused director or a stale heartbeat. Open News & sources and refresh the list to see successful checks.",
-      "If no heartbeat appears, ask the deployment operator to check the private worker’s readiness and Appwrite access. Never paste keys into a support request."
+      "Sign in with staff access. Open Administration, Research Director and Operations. Confirm a recent heartbeat with News and Indicator registry.",
+      "Check World Bank status and the timestamp of the latest evidence check. Allow time for downloads and scheduled work.",
+      "Open News & sources to inspect feed coverage. Ask the operator to check worker logs if the heartbeat is stale or archive retries persist."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "multilingual-news",
+    "path": "/admin",
+    "title": "Review multilingual news drafts",
+    "question": "How does the worker translate news from different countries?",
+    "answer": "When enabled, News AI identifies the source language and prepares an English reading copy. The worker can also choose French, Arabic, Portuguese or Swahili by country. Translations are drafts. They cannot verify a claim.",
+    "steps": [
+      "With staff access, open Administration, Research Director, News & sources and News inbox.",
+      "Read the original excerpt beside the draft. Check numbers, units, names and dates against the publisher.",
+      "If drafts remain queued, check approved feed hosts, the paid AI switch and spending limits in Operations. Older stories require separate backlog activation."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "corroboration",
+    "path": "/admin",
+    "title": "Review corroborated claims",
+    "question": "Can different languages describe the same delivery?",
+    "answer": "Exact counts with equivalent units, such as 30 families and 30 familles, can match for one project and period. Copied reports count together. Approximate quantities, conflicting values and distinct units need review.",
+    "steps": [
+      "In Research Director, open News & sources and choose a project for Evidence review.",
+      "Check source groups, reporting periods and original quotes. Resolve open conflicts with supporting evidence.",
+      "Review the measurement and baseline before submitting it for independent publication review. A supported claim alone is insufficient."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "bulletins",
+    "path": "/intelligence",
+    "title": "Subscribe to verified intelligence",
+    "question": "How can I follow verified bulletins separately from headlines?",
+    "answer": "The Verified intelligence RSS feed contains independently released project measurements. The worker rechecks supporting evidence before publication. Withdrawn and outdated releases disappear from the current feed. Your reader may keep older copies.",
+    "steps": [
+      "Open Intelligence and find Research bulletins.",
+      "Copy the Verified intelligence RSS link into your feed reader. It covers all countries regardless of page filters.",
+      "Check the reporting period and linked reference before citing a bulletin. An empty feed means no current eligible releases."
     ]
   }
 ]

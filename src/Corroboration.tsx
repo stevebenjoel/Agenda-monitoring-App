@@ -520,8 +520,9 @@ export function Corroboration({
         <>
           <h3 dir="auto">{data.title}</h3>
           <p>
-            Internal evidence confidence only. These scores do not verify a
-            project or change its impact assessment.
+            Exact counts with equivalent translated units can agree. Review the
+            original quotes and independent source groups. These scores do not
+            verify a project or change its impact assessment.
           </p>
           <div className="queueCounts">
             {[

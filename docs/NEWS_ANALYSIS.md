@@ -2,6 +2,8 @@
 
 Open **Administration → Research Director → News & sources → News inbox**. Use Refresh list after a worker tick. Compare draft translations against the original headline and excerpt. Inspect the exact source phrases under each proposed finding and the record fingerprint. Collection scope can differ from the place mentioned in a story.
 
+See [Phase 46](PHASE46.md) for automatic reading languages and the optional historical sweep.
+
 ## Deployment sequence
 
 1. Preserve a backup and its matching release. Run the [schema migration](APPWRITE_COOLIFY.md) with a separate provisioning key and check schema v21 before switching the gateway and worker. The private `newsAnalyses` table feeds [project histories](NEWS_PROJECTS.md). Upgrading from v11 also adds the two [news collection](NEWS_COLLECTION.md) tables. Existing archive checks require matching manifests.

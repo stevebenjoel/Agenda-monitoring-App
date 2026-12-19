@@ -176,32 +176,35 @@ export async function releaseSelection(t, actor, x, now) {
   else await t.add("publicSelections", x.id, row);
 }
 export async function dispatchTick(db, now) {
-  const [job] = await db.due("publicSelections", "wake", iso(now), 1);
-  if (!job || job.state !== "Queued") return;
-  const item = (await measures(db, [job])).get(job.$id);
-  await db.transaction(async (t) => {
-    const row = await t.get("publicSelections", job.$id);
-    if (
-      row?.version !== job.version ||
-      row.state !== "Queued" ||
-      (await controls(t)).paused
-    )
-      return;
-    const version = row.version + 1;
-    const ok = item?.binding === row.binding;
-    await t.add("events", key("public-selection", job.$id, version), {
-      actor: "worker",
-      subject: job.$id,
-      action: ok ? "Published research bulletin" : "Skipped stale bulletin",
+  const jobs = await db.due("publicSelections", "wake", iso(now), 5);
+  for (const job of jobs) {
+    if (job.state !== "Queued" || job.kind !== "Indicator") continue;
+    await db.transaction(async (t) => {
+      const row = await t.get("publicSelections", job.$id);
+      if (
+        row?.version !== job.version ||
+        row.state !== "Queued" ||
+        (await controls(t)).paused
+      )
+        return;
+      // Re-evaluate independence, conflicts, identity and reviewer separation at release.
+      const item = (await measures(t, [row])).get(row.$id);
+      const version = row.version + 1;
+      const ok = item?.binding === row.binding;
+      await t.add("events", key("public-selection", job.$id, version), {
+        actor: "worker",
+        subject: job.$id,
+        action: ok ? "Published research bulletin" : "Skipped stale bulletin",
+      });
+      await t.patch("publicSelections", job.$id, {
+        version,
+        state: ok ? "Public" : "Stale",
+        body: ok ? JSON.stringify(item.data) : "-",
+        updated: iso(now),
+        wake: never,
+      });
     });
-    await t.patch("publicSelections", job.$id, {
-      version,
-      state: ok ? "Public" : "Stale",
-      body: ok ? JSON.stringify(item.data) : "-",
-      updated: iso(now),
-      wake: never,
-    });
-  });
+  }
 }
 export async function selectionList(db, actor) {
   if (!actor.permissions.includes("review"))
@@ -285,6 +288,36 @@ const escape = (s) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+// Accept the revalidated public desk only. Never query private drafts from a public feed.
+export function bulletinRss(items, origin) {
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Agenda 2063 Monitor · Verified intelligence</title><link>' +
+    escape(origin) +
+    "/intelligence</link><description>Independently reviewed project measurements</description>" +
+    items
+      .map(
+        (r) =>
+          "<item><title>" +
+          escape(r.title + " · " + r.period) +
+          '</title><guid isPermaLink="false">' +
+          escape(r.id) +
+          "</guid><link>" +
+          escape(r.reference) +
+          "</link><category>" +
+          escape(r.country) +
+          "</category><description>" +
+          escape(
+            (r.correction ? "Corrected after independent review. " : "") +
+              r.text,
+          ) +
+          "</description><pubDate>" +
+          new Date(r.released).toUTCString() +
+          "</pubDate></item>",
+      )
+      .join("") +
+    "</channel></rss>"
+  );
+}
 export function rss(news, origin) {
   return (
     '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Agenda 2063 Monitor</title><link>' +

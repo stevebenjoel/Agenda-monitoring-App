@@ -10,6 +10,10 @@ export type Series = {
   code: string;
   values: Record<string, Record<number, number>>;
   updated?: string;
+  release?: string;
+  method?: string;
+  attempts?: number;
+  nextRetry?: string;
   unit: string;
   origin: string;
   state: string;

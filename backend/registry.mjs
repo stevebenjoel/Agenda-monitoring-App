@@ -41,6 +41,9 @@ export async function registry(db, code) {
       revision: job.digest,
       updated: job.updated,
       state: job.state,
+      ...(job.state === "Retry"
+        ? { nextRetry: job.wake, attempts: job.attempts }
+        : {}),
       origin: "Worker",
     };
   }
@@ -54,6 +57,9 @@ export async function registry(db, code) {
     revision: hash(seed[code] ?? code),
     origin: seed[code] ? "Snapshot" : "No snapshot",
     state: job?.state ?? "Unscheduled",
+    ...(job?.state === "Retry"
+      ? { nextRetry: job.wake, attempts: job.attempts }
+      : {}),
   };
 }
 
@@ -92,6 +98,7 @@ async function readSeries(metric, send, now, world, timeout, strict = false) {
   );
   const signal = AbortSignal.timeout(timeout);
   const rows = [];
+  let release;
   let pages = 1,
     total,
     bytes = 0;
@@ -123,6 +130,9 @@ async function readSeries(metric, send, now, world, timeout, strict = false) {
     if (strict && (!meta.lastupdated || String(meta.sourceid) !== "2"))
       throw Error("Missing WDI release metadata");
     if (!un && meta.lastupdated) {
+      if (release && release !== meta.lastupdated)
+        throw Error("Inconsistent WDI release");
+      release = meta.lastupdated;
       const floor = provenance.inputs.WDI.updated;
       if (
         !Number.isFinite(Date.parse(meta.lastupdated)) ||
@@ -154,7 +164,10 @@ async function readSeries(metric, send, now, world, timeout, strict = false) {
     if (!wdiCodes.every((c) => codes.has(c)))
       throw Error("Incomplete WDI coverage");
   }
-  return normalize(metric, rows, year);
+  const result = normalize(metric, rows, year);
+  return strict
+    ? { ...result, release, method: world ? "WDI worldwide" : "WDI regional" }
+    : result;
 }
 
 export function registrySettings(env) {
@@ -190,25 +203,59 @@ export async function registryTick(db, config, send, clock) {
   const now = clock();
   if (now < config.next) return;
   config.next = now + 15000;
+  const bulk = config.bulk;
+  if (bulk?.archive && config.activeArchive !== bulk.archive) {
+    config.activeArchive = bulk.archive;
+    config.due = [];
+  }
   // Rebuild the due queue from persisted checkpoints after restart or idle time.
   if (!config.due?.length) {
     const jobs = new Map(
-      (await db.list("indicatorJobs")).map((x) => [x.$id, x.wake]),
+      (await db.list("indicatorJobs")).map((j) => [j.$id, j]),
     );
-    config.due = config.queue.filter(
-      (m) => !jobs.has(m.code) || jobs.get(m.code) <= iso(now),
-    );
+    const retry = (m) => jobs.get(m.code)?.state === "Retry";
+    const recover = bulk?.archive && config.recovered !== bulk.archive;
+    if (recover) config.recovered = bulk.archive;
+    if (
+      bulk &&
+      !bulk.archive &&
+      config.queue.some((m) => m.provider === "WDI" && retry(m))
+    )
+      bulk.start(send, now);
+    config.due = config.queue
+      .filter((m) => {
+        const j = jobs.get(m.code);
+        return (
+          !j ||
+          j.wake <= iso(now) ||
+          (recover && m.provider === "WDI" && retry(m))
+        );
+      })
+      .map((m) => ({
+        ...m,
+        recover: !!recover && m.provider === "WDI" && retry(m),
+      }))
+      .sort((a, b) => Number(b.recover) - Number(a.recover));
     if (!config.due.length) {
       config.next = now + 300000;
       return;
     }
   }
-  const metric = config.due.shift(),
+  // Let UN work continue while the single bulk transfer runs.
+  const waiting = bulk && (bulk.pending || (bulk.failed && now < bulk.next));
+  const i = waiting ? config.due.findIndex((m) => m.provider !== "WDI") : 0;
+  if (i < 0) return;
+  const metric = config.due.splice(i, 1)[0],
     id = metric.code,
     lease = randomUUID();
   const claimed = await db.transaction(async (t) => {
     const job = await t.get("indicatorJobs", id);
-    if (job && job.wake > iso(now)) return false;
+    if (
+      job &&
+      job.wake > iso(now) &&
+      !(metric.recover && job.state === "Retry")
+    )
+      return false;
     const claim = { wake: iso(now + 120000), state: "Refreshing", lease };
     if (job) await t.patch("indicatorJobs", id, claim);
     else
@@ -218,12 +265,41 @@ export async function registryTick(db, config, send, clock) {
         digest: "-",
         attempts: 0,
       });
-    return true;
+    return job ?? {};
   });
   if (!claimed) return;
   let body, state;
   try {
-    const result = await pull(metric, send, now, config.worldFallback);
+    let result;
+    if (bulk && metric.provider === "WDI") {
+      if (bulk.archive && !bulk.failed && now < bulk.next)
+        result = bulk.archive.entries.get(id);
+      else {
+        try {
+          result = await pull(metric, send, now, true);
+        } catch (error) {
+          bulk.start(send, now);
+          console.warn(
+            "WDI refresh",
+            id,
+            error.transport
+              ? "transport"
+              : error.message === "Stale publisher release"
+                ? "older API release"
+                : "invalid provider response",
+          );
+          throw error;
+        }
+      }
+      if (result?.method === "WDI bulk")
+        result = { ...result, archive: bulk.archive.sha256 };
+      if (!result) throw Error("Missing archive entry");
+      if (result.release && claimed.updated && claimed.updated !== "-") {
+        const previous = await registry(db, id);
+        if (previous.release && result.release < previous.release)
+          throw Error("Provider release regression");
+      }
+    } else result = await pull(metric, send, now, config.worldFallback);
     state = Object.keys(result.values).length ? "Current" : "No observations";
     if (state === "Current") {
       body = JSON.stringify(result);
@@ -238,7 +314,11 @@ export async function registryTick(db, config, send, clock) {
     if (job.lease !== lease) return;
     const attempts = state === "Retry" ? Math.min(8, job.attempts + 1) : 0;
     const delay = attempts
-      ? Math.min(config.hours, 2 ** (attempts - 1))
+      ? Math.min(
+          config.hours,
+          2 ** (attempts - 1) *
+            (bulk ? 1 + parseInt(hash(id).slice(0, 2), 16) / 1024 : 1),
+        )
       : config.hours;
     const patch = {
       state,

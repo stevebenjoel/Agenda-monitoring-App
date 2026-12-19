@@ -4,7 +4,24 @@ import { once } from "node:events";
 import assert from "node:assert/strict";
 import { dispatchFixture } from "./dispatch-fixture.mjs";
 import { rss, dispatchTick } from "../backend/dispatches.mjs";
+import { countKey, corroborationTick } from "../backend/corroboration.mjs";
 import { newsView } from "../backend/news.mjs";
+test("multilingual counts keep units and qualifiers separate, and screening does not publish", async () => {
+  assert.equal(countKey("beneficiaries", "30 familles"), "30 families");
+  assert.equal(countKey("beneficiaries", "30 أسر"), "30 families");
+  assert.equal(countKey("output", "30 escolas"), "30 schools");
+  assert.equal(
+    countKey("beneficiaries", "about 30 familles"),
+    "about 30 familles",
+  );
+  assert.equal(countKey("investment", "30 familles"), "30 familles");
+  const f = await dispatchFixture(),
+    sweep = { next: 0 };
+  await corroborationTick(f.db, sweep, f.clock());
+  assert.equal(sweep.summary.cases, 1);
+  assert(sweep.summary.supported > 0);
+  assert.equal((await f.desk()).items.length, 0);
+});
 test("release requires permission, current consent and independent benchmark review", async () => {
   const f = await dispatchFixture();
   assert.equal((await f.desk()).items.length, 0);
@@ -90,6 +107,12 @@ test("anonymous JSON and RSS follow current releases and never set session cooki
   try {
     c.origin += ":" + http.address().port;
     const fetchFeed = () => fetch(c.origin + "/api/headlines.xml");
+    const bulletins = await fetch(c.origin + "/api/intelligence.xml");
+    assert.equal(bulletins.status, 200);
+    const xml = await bulletins.text();
+    assert.match(xml, /<item>/);
+    assert.match(xml, /50 out of 100/);
+    assert.doesNotMatch(xml, /Private|editor|digest|newsStories|EN-01/);
     const feed = await fetchFeed();
     assert.equal(feed.status, 200);
     assert.match(feed.headers.get("content-type"), /rss\+xml/);

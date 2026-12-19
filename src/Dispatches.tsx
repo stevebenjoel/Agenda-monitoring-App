@@ -357,6 +357,7 @@ export default function Dispatches({ profile }: { profile?: string }) {
       </section>
       <div className="deskLine">
         <h2>Research bulletins</h2>
+        <a href="/api/intelligence.xml">Verified intelligence RSS</a>
         <a href="/library">Research library →</a>
       </div>
       {!articles.length && <p>No bulletins released for this scope.</p>}

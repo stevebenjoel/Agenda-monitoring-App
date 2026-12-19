@@ -293,6 +293,18 @@ export default function Registry() {
                 </span>
                 {data.unit ? " · " + data.unit : ""}
               </p>
+              {data.method && (
+                <p>
+                  Refresh source · {data.method} · Released {data.release}
+                </p>
+              )}
+              {data.nextRetry && (
+                <p>
+                  Retry after {new Date(data.nextRetry).toUTCString()} ·
+                  Consecutive failures {data.attempts}. Earlier observations
+                  remain available where recorded.
+                </p>
+              )}
               {count === 0 ? (
                 <p>
                   No observations for this selection. Missing data is never

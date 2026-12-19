@@ -1,3 +1,4 @@
+import { bulkCache } from "./wdi-bulk.mjs";
 import { members } from "../data/members.mjs";
 import { cleanUrl, newsSettings } from "./feeds.mjs";
 import { registrySettings, indicatorCount } from "./registry.mjs";
@@ -75,7 +76,11 @@ export function collectionSettings(env) {
     ...env,
     ARD_REGISTRY_SOURCES: env.ARD_REGISTRY_SOURCES || "WDI,UN",
   });
-  registry.worldFallback = true;
+  if (registry) {
+    registry.worldFallback = true;
+    if (registry.queue.some((m) => m.provider === "WDI"))
+      registry.bulk = bulkCache();
+  }
   if (news) {
     news.bootstrap = async (db, now) => {
       const enabled = feeds.filter((f) =>
@@ -155,6 +160,11 @@ export async function collectionStatus(db, now = Date.now()) {
     paused: cfg.paused,
     live: !!worker && !cfg.paused,
     lastSeen: worker?.seen ?? null,
+    wdi: worker ? (JSON.parse(worker.limits).wdi ?? null) : null,
+    evidence: worker ? (JSON.parse(worker.limits).screen ?? null) : null,
+    analysis: worker
+      ? JSON.parse(worker.limits).providers.includes("News AI")
+      : false,
     indicators: {
       total: indicatorCount,
       jobs: jobs.length,
