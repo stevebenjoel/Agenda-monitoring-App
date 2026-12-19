@@ -58,6 +58,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
       - run: docker build -t agenda-web:test .
+      - name: Verify private collection worker image
+        run: |
+          docker build --target worker -t agenda-worker:test .
+          docker run --rm --network none --read-only --cap-drop ALL agenda-worker:test node -e "import('./backend/worker.mjs')"
+          if timeout 20 docker run --rm --network none --read-only --cap-drop ALL agenda-worker:test node backend/worker.mjs --au55 --once >worker-check.log 2>&1; then exit 1; fi
+          grep -F "AU55 requires BACKEND_MODE=appwrite" worker-check.log
       - name: Verify isolated backup image fails closed without credentials
         run: |
           docker build --target backups -t agenda-backups:test .

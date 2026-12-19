@@ -33,6 +33,8 @@ These numerical rankings are separate from project delivery, awards and official
 
 ## Coolify activation
 
+The [Phase 45 worker](PHASE45.md) enables both providers by default in AU55 mode. The blank-provider behavior below applies to manual mode.
+
 1. Back up the project with its matching build. Follow [Appwrite and Coolify](APPWRITE_COOLIFY.md) to plan, apply and check schema v21 in a migration environment. Deploy the same version to the gateway, worker and backup process. No new provider keys are required.
 2. Set worker-only `ARD_REGISTRY_SOURCES=WDI,UN` or choose a single provider. Blank disables collection. Optionally set `ARD_REGISTRY_HOURS` to a whole number from 12 through 720. The default is 168 hours after each successful check. Allow HTTPS to api.worldbank.org and unstats.un.org. These settings are separate from mission retrieval switches.
 3. Start the existing hosted worker and check that the director is unpaused. It attempts at most one series every 15 seconds per process, cycling through goals. A full first pass takes at least 3.5 hours. Private indicatorJobs rows hold leases, attempts and next check times. Successful results replace the indicatorChunks rows transactionally. Transient failures retry after one hour with exponential backoff up to the configured interval. Empty results retain the previous data. Pausing collection preserves existing series.

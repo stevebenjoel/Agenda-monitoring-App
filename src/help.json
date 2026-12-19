@@ -83,11 +83,24 @@
     "path": "/indicators",
     "title": "Verify a statistic before citing it",
     "question": "How recent and reliable is an indicator value?",
-    "answer": "The December build contains 680,050 observations. The World Bank archive was updated on 18 December 2026. UN data was retrieved on 19 December 2026. Integrity checks cover source files, series, geography, years, units and selected value ranges. Provider estimates may change. An update date does not establish when a value was measured.",
+    "answer": "The December build contains 680,050 observations. The World Bank archive was updated on 18 December 2026. UN data was retrieved on 19 December 2026. Integrity checks cover source files, series, geography, years, units and selected value ranges. Provider estimates may change. An update date does not establish when a value was measured. Scheduled checks can keep an earlier release when newer data cannot be validated.",
     "steps": [
       "Choose Indicators and select one series and country. Record the provider, code, unit and observation year.",
-      "Check Snapshot or Worker and the date. Retry means the last refresh failed. Use the observation year to judge age.",
+      "Check the origin and status. Unscheduled means no check is recorded. Retry means the worker could not validate a refresh. Check the observation year before drawing conclusions.",
       "Follow the provider link and compare the same geography, period and definition. If figures differ, check revisions before citing either value."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "collection",
+    "path": "/indicators",
+    "title": "Check automatic indicator updates",
+    "question": "How often are statistics refreshed?",
+    "answer": "The AU55 worker checks World Bank and United Nations series on a rolling schedule. The default interval is seven days after a successful check. Publisher reporting years vary. Data stays available from the last usable version if a download fails.",
+    "steps": [
+      "Open Indicators and select a series. Use View observations to see its origin, date and status.",
+      "Compare the observation year with the update date. Worker identifies a saved refresh. Snapshot identifies the bundled release.",
+      "If a series stays on Retry or Unscheduled, give the administrator its code and displayed status."
     ]
   },
   {
@@ -147,10 +160,10 @@
     "path": "/intelligence",
     "title": "Check an intelligence finding",
     "question": "How does a news item become evidence?",
-    "answer": "News can identify a potential project or claim. The research process checks sources, duplicated coverage and conflicting claims before verified findings can inform published project results.",
+    "answer": "RSS and Atom headlines are private leads. A search result can mention multiple countries, repeat another story or contain an error. Staff review the publisher, corroboration and conflicting claims before releasing findings. Collecting a headline never awards points.",
     "steps": [
       "Open Intelligence and select a geography and period where available.",
-      "Follow a published finding to its evidence and compare dates, sources and project stages.",
+      "Open a released finding and compare dates and original sources. An empty public feed does not tell you whether the private inbox has new leads.",
       "Check the national indicator separately. A country trend alone cannot establish the impact of one project."
     ]
   },
@@ -358,6 +371,32 @@
       "Sign in with the account assigned to your review or administration role.",
       "Open Administration and check the available queues. Review source material and record reasons for decisions.",
       "If an expected tool is missing, ask the project administrator to check your role."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "discovery",
+    "path": "/admin",
+    "title": "Review RSS and Atom coverage",
+    "question": "Does a successful country feed mean a development has been verified?",
+    "answer": "No. The AU55 profile schedules one RSS search for each member and three regional feeds. A successful check can return no new stories. Search locations are clues for review. Suggested publishers require separate approval.",
+    "steps": [
+      "With staff access, open Administration, Research Director and News & sources. Expand the 24-hour coverage count to see gaps.",
+      "Choose Source registry, set Country filter and check the latest result. Use Refresh list after a polling cycle. Global sources do not count toward national coverage.",
+      "Open News inbox and compare each lead with the original publisher. Administrators can review Pending sources and check permissions before approval."
+    ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "worker",
+    "path": "/admin",
+    "title": "Verify the private collection worker",
+    "question": "How can administrators tell whether the worker is running?",
+    "answer": "The public website and the private worker run separately. An active worker reports a recent heartbeat. Verify that it also records successful feed checks and statistical jobs. A healthy website alone cannot confirm those tasks.",
+    "steps": [
+      "Open Administration and select Research Director, then Operations. Look for a recent worker with News and Indicator registry enabled.",
+      "Check for a paused director or a stale heartbeat. Open News & sources and refresh the list to see successful checks.",
+      "If no heartbeat appears, ask the deployment operator to check the private worker’s readiness and Appwrite access. Never paste keys into a support request."
     ]
   }
 ]

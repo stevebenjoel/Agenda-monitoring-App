@@ -252,6 +252,10 @@ try {
   for (const topic of [
     "overview",
     "verification",
+    "collection",
+    "discovery",
+    "intelligence",
+    "worker",
     "rankings",
     "gaps",
     "profiles",

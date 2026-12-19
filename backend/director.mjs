@@ -359,6 +359,7 @@ export function director(
     agent = randomUUID(),
   } = {},
 ) {
+  let registered = false;
   let failures = 0,
     nextNews = 0,
     lastBeat = 0;
@@ -537,6 +538,10 @@ export function director(
       if (cfg.paused) {
         await heartbeat("Paused");
         return;
+      }
+      if (!registered && news?.bootstrap) {
+        registered = await news.bootstrap(db, at);
+        if (!registered) return;
       }
       await schedule(db, at);
       const [legacy] = await db.list(

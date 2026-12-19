@@ -16,6 +16,8 @@
     "test:deployment": "node tests/deployment.mjs",
     "worker": "node research/worker.mjs",
     "worker:hosted": "node backend/worker.mjs",
+    "worker:au55": "node backend/worker.mjs --au55",
+    "worker:status": "node backend/worker.mjs --status",
     "check:web": "node backend/runtime-check.mjs web",
     "check:worker": "node backend/runtime-check.mjs worker",
     "preflight": "node backend/preflight.mjs",

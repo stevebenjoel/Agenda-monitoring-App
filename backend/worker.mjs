@@ -10,11 +10,19 @@ import { newsSettings } from "./feeds.mjs";
 import { analysisSettings } from "./news-analysis.mjs";
 import { registrySettings } from "./registry.mjs";
 import { backfill } from "./news-projects.mjs";
-export function hosted(env, make = connect) {
+import { collectionSettings, collectionStatus } from "./collection.mjs";
+export function hosted(
+  env,
+  make = connect,
+  au55 = env.ARD_AU55_ENABLED === "true",
+) {
   const c = config(env, false, true);
+  if (!c && au55) throw Error("AU55 requires BACKEND_MODE=appwrite");
   if (!c) return null;
   const settings = limits(env);
-  const news = newsSettings(env);
+  const { news, registry } = au55
+    ? collectionSettings(env)
+    : { news: newsSettings(env), registry: registrySettings(env) };
   const providers = [
     ...(env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
     ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
@@ -23,7 +31,7 @@ export function hosted(env, make = connect) {
   return director(repository(sdk.db, c.databaseId), {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
-    registry: registrySettings(env),
+    registry,
     news,
     analysis: analysisSettings(env, settings, news),
     settings,
@@ -32,7 +40,22 @@ export function hosted(env, make = connect) {
   });
 }
 if (import.meta.main) {
-  if (process.argv.includes("--index-news")) {
+  if (process.argv.includes("--status")) {
+    const c = config(process.env, false, true);
+    if (!c) throw Error("Hosted worker disabled");
+    try {
+      const summary = await collectionStatus(
+        repository(connect(c).db, c.databaseId),
+      );
+      console.log(JSON.stringify(summary, null, 2));
+      if (!summary.live) process.exitCode = 1;
+    } catch {
+      console.error(
+        "Unable to read collection status. Check worker access and schema.",
+      );
+      process.exitCode = 1;
+    }
+  } else if (process.argv.includes("--index-news")) {
     const c = config(process.env, false, true);
     if (!c) throw Error("Hosted worker disabled");
     try {
@@ -43,7 +66,12 @@ if (import.meta.main) {
       process.exitCode = 1;
     }
   } else {
-    const worker = hosted(process.env);
+    const worker = hosted(
+      process.env,
+      connect,
+      process.argv.includes("--au55") ||
+        process.env.ARD_AU55_ENABLED === "true",
+    );
     if (process.argv.includes("--once")) {
       if (worker) await worker.tick();
       else console.log("Hosted worker disabled. No connection attempted.");

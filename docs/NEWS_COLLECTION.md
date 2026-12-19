@@ -2,6 +2,8 @@
 
 This guide describes collection alone. Apply the current v21 schema and see [Phase 25](NEWS_ANALYSIS.md) to enable optional translation and analysis separately.
 
+See [Phase 45](PHASE45.md) for the private AU55 worker and its built-in feeds. The steps below cover manual configuration.
+
 ## Activate on Coolify
 
 1. Back up the existing project and retain its matching application version for recovery. The archive reader checks the exact manifest. In a separate migration process with the schema key, run `pnpm schema:plan`, `pnpm schema:apply` and `pnpm schema:check`. Schema v12 adds two private tables to v11. Use the same release for web, worker and subsequent backups. Test a fresh backup after migration.

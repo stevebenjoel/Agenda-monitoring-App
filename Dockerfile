@@ -22,6 +22,11 @@ COPY --from=build /app/src/atlas.json /app/src/atlasData.ts /app/src/study.ts /a
 USER node
 RUN node backend/check-catalogue.mjs
 
+# Private service. The web image remains the default target.
+FROM runtime AS worker
+HEALTHCHECK --start-period=120s --interval=30s --timeout=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+CMD ["node","backend/worker.mjs","--au55"]
+
 FROM runtime AS backups
 HEALTHCHECK NONE
 CMD ["node","backend/recovery.mjs","schedule"]

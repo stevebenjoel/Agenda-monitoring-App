@@ -21,7 +21,7 @@ function check(ok) {
       "Check country, publisher, public HTTPS URL, approval and current source status.",
     );
 }
-function source({ kind, name, url }, country, parent, now) {
+export function source({ kind, name, url }, country, parent, now) {
   return {
     name,
     country,

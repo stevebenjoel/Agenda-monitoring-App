@@ -57,40 +57,60 @@ export async function registry(db, code) {
   };
 }
 
-export async function pull(metric, send, now) {
+export async function pull(metric, send, now, fallback = false) {
+  if (!fallback || metric.provider !== "WDI")
+    return readSeries(metric, send, now, false, 45000);
+  try {
+    return await readSeries(metric, send, now, false, 18000, true);
+  } catch (e) {
+    if (!e.transport) throw e;
+    return readSeries(metric, send, now, true, 27000, true);
+  }
+}
+async function readSeries(metric, send, now, world, timeout, strict = false) {
   const year = new Date(now).getUTCFullYear();
   const un = metric.provider === "UN";
   const url = un
     ? new URL("https://unstats.un.org/SDGAPI/v1/sdg/Series/Data")
     : new URL(
         "https://api.worldbank.org/v2/country/" +
-          wdiCodes.join(";") +
+          (world ? "all" : wdiCodes.join(";")) +
           "/indicator/" +
           metric.code,
       );
   url.search = new URLSearchParams(
     un
       ? { seriesCode: metric.code, pageSize: "5000" }
-      : {
-          format: "json",
-          source: "2",
-          date: start + ":" + year,
-          per_page: "2000",
-        },
+      : world
+        ? { format: "json", per_page: "20000" }
+        : {
+            format: "json",
+            source: "2",
+            date: start + ":" + year,
+            per_page: "2000",
+          },
   );
-  const signal = AbortSignal.timeout(45000);
+  const signal = AbortSignal.timeout(timeout);
   const rows = [];
   let pages = 1,
     total,
     bytes = 0;
   for (let page = 1; page <= pages; page++) {
-    url.searchParams.set("page", String(page));
-    const r = await send(url.href, {
-      signal,
-      redirect: "error",
-      headers: { Accept: "application/json" },
-    });
-    if (!r.ok) throw Error("Source unavailable");
+    if (!world || page > 1) url.searchParams.set("page", String(page));
+    let r;
+    try {
+      r = await send(url.href, {
+        signal,
+        redirect: "error",
+        headers: { Accept: "application/json" },
+      });
+      if (!r.ok) throw Error("Source unavailable");
+    } catch (e) {
+      throw Object.assign(new Error("Provider transport failed"), {
+        transport: true,
+        cause: e,
+      });
+    }
     const chunks = [];
     for await (const chunk of r.body) {
       bytes += chunk.length;
@@ -100,6 +120,8 @@ export async function pull(metric, send, now) {
     const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const meta = un ? payload : payload[0];
     const data = un ? payload.data : payload[1];
+    if (strict && (!meta.lastupdated || String(meta.sourceid) !== "2"))
+      throw Error("Missing WDI release metadata");
     if (!un && meta.lastupdated) {
       const floor = provenance.inputs.WDI.updated;
       if (
@@ -127,6 +149,11 @@ export async function pull(metric, send, now) {
     rows.push(...data);
   }
   if (rows.length !== total) throw Error("Incomplete series");
+  if (strict) {
+    const codes = new Set(rows.map((r) => r.countryiso3code));
+    if (!wdiCodes.every((c) => codes.has(c)))
+      throw Error("Incomplete WDI coverage");
+  }
   return normalize(metric, rows, year);
 }
 
@@ -196,7 +223,7 @@ export async function registryTick(db, config, send, clock) {
   if (!claimed) return;
   let body, state;
   try {
-    const result = await pull(metric, send, now);
+    const result = await pull(metric, send, now, config.worldFallback);
     state = Object.keys(result.values).length ? "Current" : "No observations";
     if (state === "Current") {
       body = JSON.stringify(result);
