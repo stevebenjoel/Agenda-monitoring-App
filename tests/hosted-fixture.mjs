@@ -8,7 +8,7 @@ import {
   monitor,
 } from "../backend/director.mjs";
 export function fixture() {
-  let now = Date.UTC(2026, 11, 16),
+  let now = Date.UTC(2026, 11, 20),
     rows = new Map(tables.map((t) => [t.tableId, new Map()]));
   let lock = Promise.resolve();
   const db = {

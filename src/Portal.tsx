@@ -30,7 +30,7 @@ import {
   scaleFor,
   type Series,
 } from "./indicatorAnalysis";
-import directory from "./portfolio.json";
+import fixtures from "./portfolio.json";
 import framework from "./publicFramework.json";
 import { FrameworkView } from "./Framework";
 import "./style.css";
@@ -39,7 +39,11 @@ const Registry = lazy(() => import("./Registry"));
 const Help = lazy(() => import("./Help"));
 const IndicatorAtlas = lazy(() => import("./IndicatorAtlas"));
 const Atlas = lazy(() => import("./Atlas"));
-const Workspace = lazy(() => import("./main"));
+const sandbox = import.meta.env.DEV || import.meta.env.MODE === "sandbox";
+const directory: typeof fixtures = sandbox
+  ? fixtures
+  : { entries: [], title: "", published: "" };
+const Workspace = sandbox ? lazy(() => import("./main")) : null;
 const Dashboard = lazy(() => import("./Dashboard"));
 const HostedImpact = lazy(() => import("./HostedImpact"));
 const HostedAwards = lazy(() => import("./HostedAwards"));
@@ -521,7 +525,7 @@ function Directory({
       </div>
       <p>
         {rows.length} results ·{" "}
-        {records
+        {!sandbox || records
           ? "Public evidence reviewed for release"
           : "Fictional records for demonstration only"}
       </p>
@@ -581,7 +585,7 @@ function Profile({
     <div className="columns">
       <section className="portalCard">
         <div className="eyebrow">
-          {x.evidence || x.bulletinOnly
+          {!sandbox || x.evidence || x.bulletinOnly
             ? "Published institutional record"
             : "Fictional directory record"}
         </div>
@@ -766,7 +770,7 @@ function Profile({
                     <label>
                       {owner
                         ? "Proposed public description"
-                        : x.evidence
+                        : !sandbox || x.evidence
                           ? "Describe your affiliation"
                           : "Describe your fictional affiliation"}
                       <textarea
@@ -841,7 +845,7 @@ function Login({
             : "Create a local account"
           : "Sign in"}
       </h2>
-      {site.backend ? (
+      {!sandbox || site.backend ? (
         <p>Use your email address for verification and account recovery.</p>
       ) : (
         <p>
@@ -1215,7 +1219,7 @@ const topics: Record<string, [string, string, string]> = {
   ],
   methodology: [
     "Methodology",
-    "The atlas shows World Bank and United Nations observations in the units specified for each series. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change.",
+    "The atlas shows World Bank and United Nations observations in the units specified for each series. Continental summaries are unweighted medians across members with observations. Missing values stay unreported. Compare the same reporting countries when measuring change. The monitor ranks comparable observations within a year by the direction assigned to each series. Youth literacy parity uses distance from 1. Descriptive indicators have no rank or target gap.",
     "Institutional impact assessments require reviewed evidence across outcomes, alignment, inclusion, sustainability, transparency and scalability. Public votes never change an impact score.",
   ],
   awards: [
@@ -1226,7 +1230,7 @@ const topics: Record<string, [string, string, string]> = {
   about: [
     "About the monitor",
     "Agenda 2063 Monitor is an independent development intelligence project. It has no official African Union mandate. Framework summaries link to African Union publications.",
-    "The atlas uses bundled observations and published updates when available. Hosted profiles show evidence cleared for publication. The offline preview uses fictional institutions.",
+    "The atlas uses bundled observations and published updates when available. Hosted profiles show evidence cleared for publication. When hosted records are unavailable the directory stays empty.",
   ],
   privacy: [
     "Privacy and access",
@@ -1343,11 +1347,11 @@ function Portal() {
                                 : "My account"
                           : section === "institutions"
                             ? slug
-                              ? item?.name
+                              ? (item?.name ?? "Institution profile")
                               : "Institution directory"
                             : section === "projects"
                               ? slug
-                                ? item?.project
+                                ? (item?.project ?? "Project profile")
                                 : "Project directory"
                               : section === "framework"
                                 ? "Agenda 2063 framework"
@@ -1368,6 +1372,7 @@ function Portal() {
       .then(set)
       .catch(async () => {
         down(true);
+        if (!sandbox) return;
         try {
           const health = await fetch("/health", { cache: "no-store" });
           if (health.ok && (await health.json()).backend === "offline")
@@ -1457,7 +1462,7 @@ function Portal() {
       wait(false);
     }
   };
-  if (consoleRoute && me?.permissions.includes("workspace"))
+  if (Workspace && consoleRoute && me?.permissions.includes("workspace"))
     return (
       <Suspense fallback={<p>Opening workspace…</p>}>
         <Workspace />
@@ -1838,7 +1843,7 @@ function Portal() {
             <a className="wordmark" href="/">
               <Brand />
             </a>
-            <small>Independent project · Preview edition</small>
+            <small>Independent project</small>
           </div>
           <nav aria-label="Footer">
             {[

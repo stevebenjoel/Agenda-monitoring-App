@@ -18,7 +18,7 @@ COPY --from=runtime-deps /app/node_modules ./node_modules
 COPY --from=build /app/backend ./backend
 COPY --from=build /app/research ./research
 COPY --from=build /app/data ./data
-COPY --from=build /app/src/atlas.json /app/src/atlasData.ts /app/src/study.ts ./src/
+COPY --from=build /app/src/atlas.json /app/src/atlasData.ts /app/src/study.ts /app/src/indicatorPolicy.json ./src/
 USER node
 RUN node backend/check-catalogue.mjs
 

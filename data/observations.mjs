@@ -61,6 +61,20 @@ export const wdiCodes = members.flatMap((m) =>
   m.seriesCode ? [m.seriesCode] : [],
 );
 export const start = 2000;
+// Only enforce bounds where the definition requires them. Gross enrolment and many economic percentages can exceed 100.
+export function validateObservation(code, v) {
+  if (!Number.isFinite(v)) throw Error("Non-finite observation");
+  if (
+    /^(EG\.(CFT|ELC)\.ACCS|IT\.NET\.USER|SH\.(H2O|STA\.(BASS|SMSS|ODFC|HYGN)|IMM|ANM))\./.test(
+      code,
+    ) &&
+    (v < 0 || v > 100)
+  )
+    throw Error("Invalid coverage " + code);
+  if (code === "SG_NHR_CMPLNC" && ![0, 1, 2].includes(v))
+    throw Error("Invalid compliance class");
+  if (code === "SP.POP.TOTL" && v < 0) throw Error("Negative population");
+}
 export function normalize(metric, rows, end) {
   const values = {};
   let unit = "";
@@ -104,6 +118,7 @@ export function normalize(metric, rows, end) {
       throw Error("Invalid value");
     const series = (values[country] ??= {});
     if (Object.hasOwn(series, year)) throw Error("Ambiguous observation");
+    validateObservation(metric.code, Number(row.value));
     series[year] = Number(row.value);
   }
   return { values, unit };

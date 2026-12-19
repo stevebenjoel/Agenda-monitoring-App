@@ -1,5 +1,5 @@
 import atlas from "../src/atlas.json" with { type: "json" };
-import { classify } from "../research/plan.mjs";
+import { classify } from "../research/classify.mjs";
 import { mapObjective } from "../research/framework.mjs";
 import {
   target,
@@ -34,7 +34,7 @@ export function design(m, options) {
   const topic =
     matches.length === 1
       ? connectors.find((c) => c.code === matches[0].code)?.topic
-      : classify(m.objective)?.[0];
+      : (classify(m.objective) ?? undefined);
   const scope = {
     country: options.country,
     region: m.region,

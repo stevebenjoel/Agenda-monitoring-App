@@ -1,54 +1,27 @@
 // Entirely fictional observations. IDs identify local records, never external citations.
-export const topics = [
-  [
-    "Rural broadband rollout",
+import { vocabulary } from "./classify.mjs";
+const fixtures = {
+  "Rural broadband rollout": ["West Africa", "households connected", 120, 120],
+  "Solar energy access": ["East Africa", "solar installations", 86, 72],
+  "Agricultural processing": [
     "West Africa",
-    "broadband telecom telecommunications internet connectivity digital network fibre households",
-    "households connected",
-    120,
-    120,
-  ],
-  [
-    "Solar energy access",
-    "East Africa",
-    "electricity solar energy renewable power grid electrification",
-    "solar installations",
-    86,
-    72,
-  ],
-  [
-    "Agricultural processing",
-    "West Africa",
-    "agriculture agricultural processing crops food farming farms agro industry",
     "operational facilities",
     14,
     null,
   ],
-  [
-    "Primary healthcare access",
-    "Southern Africa",
-    "healthcare health clinics medical hospitals primary care",
-    "clinics opened",
-    23,
-    23,
-  ],
-  [
-    "School connectivity",
-    "North Africa",
-    "education school schools classroom student learning digital connectivity",
-    "schools connected",
-    51,
-    51,
-  ],
-  [
-    "Regional trade corridors",
+  "Primary healthcare access": ["Southern Africa", "clinics opened", 23, 23],
+  "School connectivity": ["North Africa", "schools connected", 51, 51],
+  "Regional trade corridors": [
     "Central Africa",
-    "trade transport roads infrastructure regional logistics corridor corridors",
     "kilometres completed",
     null,
     null,
   ],
-];
+};
+export const topics = vocabulary.map(([name, terms]) => {
+  const [region, ...values] = fixtures[name];
+  return [name, region, terms, ...values];
+});
 export const sources = [
   {
     id: "press",

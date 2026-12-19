@@ -141,7 +141,7 @@ function Trend({
   );
 }
 export default function Atlas({
-  data: local,
+  data: input,
   initial = "NGA",
   initialMetric = 0,
   initialTab = 0,
@@ -151,6 +151,10 @@ export default function Atlas({
   initialMetric?: number;
   initialTab?: number;
 }) {
+  const local =
+    import.meta.env.DEV || import.meta.env.MODE === "sandbox"
+      ? input
+      : undefined;
   const data = local ?? {
     projects: [],
     institutions: [],

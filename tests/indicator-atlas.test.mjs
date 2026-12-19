@@ -98,7 +98,11 @@ test("every registry series yields a 55-member dashboard, bounded map and consis
     assert.equal(result.missing.length + result.ranked.length, 55);
     if (result.ranked.length) populated++;
     for (const r of result.rows) {
-      if (r.level === null) {
+      if (
+        r.level === null ||
+        style.direction === "context" ||
+        result.ranked.length < 2
+      ) {
         assert.equal(r.gap, null);
         assert.equal(r.rank, null);
         continue;

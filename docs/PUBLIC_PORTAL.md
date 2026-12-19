@@ -1,6 +1,6 @@
 # Phase 8 public site and local access
 
-Open [the website](http://127.0.0.1:5173/) after starting the local preview. The atlas and framework use bundled public snapshots. The six sample institutions and their projects are fictional. Directory entries come from an explicit fixture snapshot. New discoveries, raw evidence, ballots and private research never automatically appear on public pages.
+Open [the website](http://127.0.0.1:5173/) after starting the local preview. The atlas and framework use bundled public snapshots. Only the isolated sandbox uses six fictional institutions and their projects. The production bundle excludes fixtures and displays an outage message when the service is unavailable. New discoveries, raw evidence, ballots and private research never automatically appear on public pages.
 
 ## Set up the local operator
 

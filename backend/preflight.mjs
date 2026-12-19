@@ -12,7 +12,9 @@ export function scan(text, label) {
     "Potential secret in " + label,
   );
 }
+import { verifyData } from "./verify-data.mjs";
 export async function preflight() {
+  verifyData();
   assert(
     Number(process.versions.node.split(".")[0]) >= 24,
     "Use Node 24 or newer",
@@ -70,6 +72,13 @@ export async function preflight() {
   for (const name of assets) {
     assert(/^[\w-]+\.(css|js|png)$/.test(name), "Unexpected public asset");
     const bytes = await readFile("dist/assets/" + name);
+    if (name.endsWith(".js"))
+      assert(
+        !/Riverlight Networks|Sunridge|Synthetic project evidence|Show synthetic projects/i.test(
+          bytes.toString(),
+        ),
+        "Sandbox content in " + name,
+      );
     const length = gzipSync(bytes).length;
     assert(length <= 200000, "Individual compressed bundle exceeds 200 kB");
     total += bytes.length;

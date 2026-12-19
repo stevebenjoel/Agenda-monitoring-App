@@ -14,7 +14,17 @@ export type Series = {
   origin: string;
   state: string;
 };
-export type Direction = "higher" | "lower";
+import policy from "./indicatorPolicy.json" with { type: "json" };
+export type Direction = keyof typeof policy;
+const methods = new Map<string, Direction>();
+for (const direction of Object.keys(policy) as Direction[])
+  for (const code of policy[direction]) methods.set(code, direction);
+export const labels = {
+  higher: "Higher first",
+  lower: "Lower first",
+  parity: "Closest to parity (1)",
+  context: "Descriptive only",
+};
 type Member = { code: string; name: string; region: string };
 const number = new Intl.NumberFormat("en", { maximumSignificantDigits: 7 });
 export function display(v: number | null, suffix = "") {
@@ -24,11 +34,7 @@ export function describe(m: Pick<Metric, "code" | "name">, unit: string) {
   // Relative changes allow comparisons without ranking different national currencies by face value.
   const relative = /\bLCU\b|local currency/i.test(m.name);
   const percent = m.name.includes("%") || unit === "PERCENT";
-  const lower =
-    /mortality|unemployment|homicide|poverty (headcount|gap)|deaths|undernourishment|prevalence of (stunting|wasting)|out of school|incidence of (tuberculosis|malaria)|particulate matter exposure/i.test(
-      m.name,
-    );
-  const direction: Direction = lower ? "lower" : "higher";
+  const direction = methods.get(m.code) ?? "context";
   return {
     relative,
     direction,
@@ -80,29 +86,49 @@ export function analyze<T extends Member>(
       gap: null as number | null,
     };
   });
-  const sign = direction === "higher" ? 1 : -1;
-  const ranked = rows
-    .filter((r) => r.level !== null)
-    .sort(
-      (a, b) =>
-        sign * (b.level! - a.level!) ||
-        a.member.name.localeCompare(b.member.name, "en"),
-    );
-  const n = ranked.length;
+  const ranked = rows.filter((r) => r.level !== null);
+  const levels = ranked.map((r) => r.level!).sort((a, b) => a - b);
+  const n = levels.length;
   const median = n
-    ? (ranked[Math.floor(n / 2)].level! +
-        ranked[Math.floor((n - 1) / 2)].level!) /
-      2
+    ? (levels[Math.floor(n / 2)] + levels[Math.floor((n - 1) / 2)]) / 2
     : null;
-  const benchmark = target === undefined ? median : target;
-  for (const [i, row] of ranked.entries()) {
-    row.rank =
-      i && row.level === ranked[i - 1].level ? ranked[i - 1].rank : i + 1;
-    row.gap =
-      benchmark === null ? null : Math.max(0, sign * (benchmark - row.level!));
-  }
+  const comparable = n >= 2 && direction !== "context";
+  const benchmark = !comparable
+    ? null
+    : direction === "parity"
+      ? 1
+      : target === undefined
+        ? median
+        : target;
+  // Reduce floating-point noise for symmetric distances from parity.
+  const distance = (v: number) => Number(Math.abs(v - 1).toFixed(12));
+  const order = (v: number) =>
+    !comparable
+      ? 0
+      : direction === "parity"
+        ? distance(v)
+        : direction === "lower"
+          ? v
+          : -v;
+  ranked.sort(
+    (a, b) =>
+      order(a.level!) - order(b.level!) ||
+      a.member.name.localeCompare(b.member.name, "en"),
+  );
+  if (comparable)
+    for (const [i, row] of ranked.entries()) {
+      row.rank =
+        i && order(row.level!) === order(ranked[i - 1].level!)
+          ? ranked[i - 1].rank
+          : i + 1;
+      row.gap =
+        benchmark === null
+          ? null
+          : Math.max(0, order(row.level!) - order(benchmark));
+    }
   return {
     rows,
+    comparable,
     ranked,
     median,
     benchmark,

@@ -74,8 +74,8 @@ jobs:
           curl --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8080/health -o "$RUNNER_TEMP/health.json"
           grep -F '"backend":"offline"' "$RUNNER_TEMP/health.json"
           curl -fsS http://127.0.0.1:8080/institutions | grep 'id="root"'
-          curl -fsS http://127.0.0.1:8080/api/library/preview/pdf -o /dev/null
-          curl -fsS http://127.0.0.1:8080/api/library/preview/pptx -o /dev/null
+          curl -fsS http://127.0.0.1:8080/api/library | grep -F '"items":[]'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/library/preview/pdf)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/site)" = 503
           uid=$(docker exec agenda-test id -u)
           test "$uid" -gt 0

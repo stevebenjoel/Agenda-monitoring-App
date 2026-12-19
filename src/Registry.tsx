@@ -4,7 +4,7 @@ import { countries } from "./atlasData";
 import "./registry.css";
 
 import { useResource, providers, type Catalog } from "./registryClient";
-import type { Series } from "./indicatorAnalysis";
+import { describe, labels, type Series } from "./indicatorAnalysis";
 const params = new URLSearchParams(location.search);
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 8 });
 export default function Registry() {
@@ -284,7 +284,13 @@ export default function Registry() {
           ) : (
             <>
               <p role="status">
-                {data.origin} {data.updated?.slice(0, 10)} · {data.state}
+                {data.origin} {data.updated?.slice(0, 10)} · {data.state} ·{" "}
+                {labels[describe(metric, data.unit).direction]}
+                <span>
+                  {" "}
+                  · Check the observation year separately from the source
+                  update. Provider figures may include estimates or revisions.
+                </span>
                 {data.unit ? " · " + data.unit : ""}
               </p>
               {count === 0 ? (

@@ -5,10 +5,10 @@
     "path": "/",
     "title": "Explore the monitor",
     "question": "Is this an official African Union website?",
-    "answer": "Agenda 2063 Monitor is an independent project. The green and gold Africa logo identifies the monitor. The site links to African Union publications and distinguishes public evidence from sample material.",
+    "answer": "Agenda 2063 Monitor is an independent project. The green and gold Africa logo identifies the Monitor. The site links to African Union publications and identifies statistical providers.",
     "steps": [
-      "Select the Agenda 2063 Monitor logo in the header or footer to return home. Pick a development indicator on the map.",
-      "Open a country to inspect the reporting year and source. Check for preview labels before citing a profile.",
+      "Select the Agenda 2063 Monitor logo to return home. Pick an indicator on the map.",
+      "Inspect the reporting year and source for a country. Check the publication evidence before citing an institution.",
       "Use Framework to find the original Agenda 2063 publications."
     ]
   },
@@ -44,11 +44,11 @@
     "path": "/indicators",
     "title": "Find any development indicator",
     "question": "Why do I only see electricity, internet and drinking water?",
-    "answer": "The access comparison archive covers three measures. Open Indicators in the main menu for the complete catalogue of 827 indicators. Clear filters if the match count looks low.",
+    "answer": "The access comparison archive covers three measures. Open Indicators in the main menu for the complete catalogue of 827 indicators. Clear filters if the match count looks low. The December 2026 snapshot includes observations for 822 of those series.",
     "steps": [
       "Open Indicators and clear the search, source, aspiration and goal filters. Uncheck Only series with a bundled snapshot.",
       "Search for a name or a code such as SP.POP.TOTL for total population.",
-      "Choose a member state and select Annual history. Use View observations to jump to the figures."
+      "Select a member and Annual history. Check the provider, date and comparison rule under View observations."
     ]
   },
   {
@@ -70,11 +70,24 @@
     "path": "/indicators",
     "title": "Investigate a missing observation",
     "question": "Does “No data” mean zero?",
-    "answer": "No. It means the selected series has no reported observation for that place and period. A reported zero is a measurement. A grey map area can also be outside the active regional filter.",
+    "answer": "No. It means the selected series has no reported observation for that place and period. A reported zero is a measurement. A grey map area can also be outside the active regional filter. The five donor aid series without AU observations remain searchable and unranked.",
     "steps": [
       "Check the series code and unit, then clear the year to review annual history for the country.",
       "Look for nearby reporting years and check the data origin and update information.",
-      "Follow the World Bank or United Nations source link to check coverage. Leave missing values unreported."
+      "Check coverage at the provider link. Keep missing cells blank when exporting or comparing figures."
+    ]
+  },
+  {
+    "category": "Data & maps",
+    "id": "verification",
+    "path": "/indicators",
+    "title": "Verify a statistic before citing it",
+    "question": "How recent and reliable is an indicator value?",
+    "answer": "The December build contains 680,050 observations. The World Bank archive was updated on 18 December 2026. UN data was retrieved on 19 December 2026. Integrity checks cover source files, series, geography, years, units and selected value ranges. Provider estimates may change. An update date does not establish when a value was measured.",
+    "steps": [
+      "Choose Indicators and select one series and country. Record the provider, code, unit and observation year.",
+      "Check Snapshot or Worker and the date. Retry means the last refresh failed. Use the observation year to judge age.",
+      "Follow the provider link and compare the same geography, period and definition. If figures differ, check revisions before citing either value."
     ]
   },
   {
@@ -83,11 +96,11 @@
     "path": "/rankings",
     "title": "Compare country rankings",
     "question": "Why does a country appear unranked?",
-    "answer": "A rank requires a comparable value under the selected settings. Some comparisons require observations in both years. The order also depends on which direction you choose.",
+    "answer": "The Monitor uses higher values first for 151 series and lower values first for 148. Youth literacy gender parity uses distance from 1. The other 527 are descriptive. A rank requires at least two reporting members in the same year. These are editorial comparisons, independent of official AU targets.",
     "steps": [
-      "Select the same series, region and reporting period for the countries you want to compare.",
-      "Check Ranking order and the number of countries with comparable observations.",
-      "Open a country from the table to inspect its history before drawing conclusions."
+      "Choose one indicator and year. Read the fixed Ranking order and coverage count.",
+      "Check for missing observations. Ties share a rank and skip the following place. Region filters preserve continental ranks.",
+      "Read descriptive values directly. Population size and national currency amounts do not earn performance ranks."
     ]
   },
   {
@@ -96,11 +109,11 @@
     "path": "/opportunities",
     "title": "Estimate a development gap",
     "question": "Is a custom benchmark an official target?",
-    "answer": "A custom benchmark is your own scenario. The gap depends on the chosen indicator, its units and the direction of improvement.",
+    "answer": "A custom target is a scenario. The default gap is the shortfall below a minimum or excess above a maximum, using the reporting members’ median. Parity uses absolute distance from 1. Descriptive indicators have no gap.",
     "steps": [
-      "Open Development gaps and select an indicator and year.",
-      "Choose a gap benchmark. For a custom scenario, enter the target in the displayed unit.",
-      "Compare shortfalls and record the benchmark with any figures you share."
+      "Select a reporting year and check Ranking order.",
+      "For higher or lower comparisons select the median or enter a scenario target. A zero gap means the benchmark is met.",
+      "Report the unit and benchmark. A move from 70% to 75% is five percentage points."
     ]
   },
   {
@@ -122,11 +135,10 @@
     "path": "/indicators",
     "title": "Export and cite observations",
     "question": "Where do the numbers come from?",
-    "answer": "The catalogue includes World Bank World Development Indicators and United Nations SDG series. The displayed observation may come from a bundled snapshot or a worker update.",
+    "answer": "The CSV identifies the indicator and period. The rankings export includes the comparison rule and benchmark. Blank ranks and gaps indicate that a comparison is unavailable.",
     "steps": [
-      "Select a series, then choose a country for its history or All members for a cross-country view.",
-      "Check the provider, series code, unit and actual observation year. Latest per member can mix years.",
-      "Download the CSV when available. Cite the provider and series code alongside the geography, year and date accessed."
+      "Choose a series and common year. Open Continental rankings for comparison fields.",
+      "Download CSV and keep missing values blank. Use the observation year when citing a figure and record the source update separately."
     ]
   },
   {
@@ -186,11 +198,11 @@
     "path": "/institutions",
     "title": "Check an institution’s record",
     "question": "What does an institutional profile show?",
-    "answer": "A profile brings together published projects, evidence and available assessments. Offline previews may contain fictional institutions.",
+    "answer": "Profiles show published projects, evidence and available assessments. When the directory is offline, publication records may be unavailable. The public site never substitutes sample institutions or reports.",
     "steps": [
-      "Search Institutions for the organization and check its location and identifying details.",
-      "Open a project and follow the evidence timeline to compare claims with dated sources.",
-      "Review the stated assessment method before comparing institutions."
+      "Open Institutions and confirm the name and location.",
+      "Review the dated evidence behind each project. An empty directory or library is no evidence of zero activity.",
+      "Check the stated assessment method before comparing institutions."
     ]
   },
   {
@@ -276,9 +288,9 @@
     "path": "/account",
     "title": "Set up an account",
     "question": "Do I need an account to browse data?",
-    "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. The offline preview may have account services disabled.",
+    "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. Account services require an active backend.",
     "steps": [
-      "Use Sign in and create an account if registration is available.",
+      "Use Sign in and create an account if registration is available. Check service availability first.",
       "Follow the verification email, then return to My account to check your status.",
       "Use the password reset option if needed. Never share a verification or recovery link."
     ]
@@ -302,9 +314,9 @@
     "path": "/account/billing",
     "title": "Review plan and licence access",
     "question": "Why is a premium report unavailable?",
-    "answer": "Access depends on the active subscription or institutional licence, its coverage and the signed-in account. Payment services may be disabled in a preview.",
+    "answer": "Access depends on the active subscription or institutional licence, its coverage and the signed-in account. Payment services may be disabled until configured.",
     "steps": [
-      "Open Plans and billing from your verified account.",
+      "Open Plans and billing from your verified account. Check service availability first.",
       "Review your plan status, covered indicators and renewal details before choosing a change.",
       "Check that the requested report falls within the active terms. Consult the invoice history for past charges."
     ]

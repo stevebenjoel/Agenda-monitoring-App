@@ -1,6 +1,6 @@
 # Hosted public intelligence · Phase 14
 
-The web service serves /institutions, /projects, /intelligence and /ask. No new credentials are required. Keep runtime settings empty until staging is authorized. The offline preview labels fictional examples. An Appwrite catalogue starts empty.
+The web service serves /institutions, /projects, /intelligence and /ask. No new credentials are required. Keep runtime settings empty until staging is authorized. The production directory displays an outage message when disconnected. Only the isolated development sandbox includes examples. An Appwrite catalogue starts empty.
 
 ## Publish a project
 

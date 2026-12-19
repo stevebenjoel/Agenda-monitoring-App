@@ -17,21 +17,21 @@ Shortfall in percentage points is max(0, benchmark minus observed level). Positi
 
 ## Sources and transformations
 
-Snapshot built 16 December 2026. The [African Union member directory](https://au.int/en/member_states/countryprofiles2) supplies the five geographic groups and reported OAU/AU joining dates. Month-only dates retain their published precision. Morocco retains both years. The project uses short region labels to preserve existing local records. These are current groupings applied consistently across the series, not historical boundary reconstructions.
+Geography compiled 16 December 2026. The [African Union member directory](https://au.int/en/member_states/countryprofiles2) supplies the five geographic groups and reported OAU/AU joining dates. Month-only dates retain their published precision. Morocco retains both years. The project uses short region labels to preserve existing local records. These are current groupings applied consistently across the series, not historical boundary reconstructions.
 
 The map uses [Natural Earth 1:50m country polygons v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_50m_admin_0_countries.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The builder projects coordinates to an equirectangular SVG, rounds to tenths of a display unit, and groups the source's SOM and SOL shapes under one AU membership selection. ESH is a display crosswalk for the Sahrawi Arab Democratic Republic using the Western Sahara geometry. No World Bank statistical series is assigned to that member. Borders, labels and area groupings do not express a position on sovereignty or imply exact statistical alignment.
 
-World Bank World Development Indicators, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), dataset updated 11 November 2026. The atlas redistributes a subset of published population percentages. No endorsement is implied.
+World Bank World Development Indicators, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), dataset archive updated 18 December 2026. The atlas redistributes a subset of published population percentages. No endorsement is implied.
 
 | Series | Origin | 2015–2024 values | 2024 coverage |
 |---|---|---:|---:|
 | [Electricity access](https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS) | World Bank, SDG 7.1.1 | 540 | 54/55 |
-| [Internet use](https://data.worldbank.org/indicator/IT.NET.USER.ZS) | International Telecommunication Union | 515 | 51/55 |
+| [Internet use](https://data.worldbank.org/indicator/IT.NET.USER.ZS) | International Telecommunication Union | 510 | 50/55 |
 | [At least basic drinking water](https://data.worldbank.org/indicator/SH.H2O.BASW.ZS) | WHO / UNICEF Joint Monitoring Programme | 522 | 51/55 |
 
 ## Rebuilding
 
-The checked-in src/atlas.json includes the archive SHA-256 digests and boundary digest. The builder only reads local files. For a reviewed refresh, save the linked Natural Earth GeoJSON as .local/boundaries.json. Download each WDI archive from https://api.worldbank.org/v2/en/indicator/{code}?downloadformat=csv using the series codes above. Keep .local/{code}.zip and its API_ data file as .local/{code}.csv. Update the snapshot version, reviewed coverage assertions and provenance notes, then run node data/build-atlas.mjs, pnpm test, pnpm build and pnpm test:browser. Use Git history for snapshot rollback.
+The checked-in src/atlas.json includes the archive SHA-256 digests and boundary digest. The builder only reads local files. For a reviewed refresh, save the linked Natural Earth GeoJSON as .local/boundaries.json. Follow [the registry refresh procedure](INDICATORS.md) for statistics. Run `node data/build-atlas.mjs` only when rebuilding geography. Both builders derive archive observations from the same registered series. Review coverage changes before release.
 
 ## Scope
 

@@ -9,7 +9,7 @@ import {
   type Member,
   type RequestItem,
 } from "./Portal";
-import directory from "./portfolio.json";
+
 import { regions } from "./atlasData";
 import Director, { type Monitor } from "./Director";
 import HostedImpact from "./HostedImpact";
@@ -409,10 +409,7 @@ export default function Dashboard({
                 <h3>
                   {r.kind} · {r.state}
                 </h3>
-                <a href={"/institutions/" + r.org}>
-                  {r.institution ??
-                    directory.entries.find((x) => x.id === r.org)?.name}
-                </a>
+                <a href={"/institutions/" + r.org}>{r.institution ?? r.org}</a>
                 <p>
                   {r.name} · {new Date(r.at).toLocaleDateString()}
                 </p>
@@ -514,7 +511,8 @@ export default function Dashboard({
             <h2>
               {data.hosted ? "Queue a rapid mission" : "Launch a rapid mission"}
             </h2>
-            {data.hosted ? (
+            {!(import.meta.env.DEV || import.meta.env.MODE === "sandbox") ||
+            data.hosted ? (
               <p>
                 Requests remain queued until a hosted research worker is
                 connected.

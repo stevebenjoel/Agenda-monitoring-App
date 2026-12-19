@@ -1,6 +1,6 @@
 # Hosted publications · Phase 17
 
-Open **/library** for search, geography and topic filters, individual report links and downloads. With blank settings the preview serves one illustrative Africa edition using the bundled World Bank data. Hosted catalogues start empty. No live variables or new secret names are needed for development.
+Open **/library** for search, geography and topic filters, individual report links and downloads. With blank settings the library is empty and unpublished downloads return HTTP 404. Hosted catalogues start empty. No live variables or new secret names are needed for development.
 
 ## Prepare and release
 

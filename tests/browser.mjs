@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
-import { preview } from "vite";
+import { build, preview } from "vite";
 import assert from "node:assert/strict";
 import { openStore } from "../research/engine.mjs";
 import { middleware } from "../research/local.mjs";
@@ -10,7 +10,10 @@ const store = openStore(":memory:", { clock: () => awardTime ?? Date.now() });
 store.discover();
 const setupCode = crypto.randomUUID();
 store.portal.initialize(setupCode);
+const outDir=".local/sandbox-dist";
+await build({configFile:false,mode:"sandbox",build:{outDir,emptyOutDir:true},logLevel:"warn"});
 const server = await preview({
+  build:{outDir},
   configFile: false,
   preview: { host: "127.0.0.1", port: 5198, strictPort: true },
   plugins: [

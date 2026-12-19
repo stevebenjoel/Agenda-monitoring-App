@@ -148,15 +148,12 @@ try {
   await page.goto(base + "/");
   await page.getByText("Continental indicators").waitFor();
   await page.getByRole("link", { name: "Library", exact: true }).click();
-  await page.getByText("Read report").click();
-  await page.getByText("Methods and sources").waitFor();
+  await page.getByText("No editions have been released yet.").waitFor();
   await audit.check(page, "library");
   await page.screenshot({ path: ".local/library.png", fullPage: true });
   for (const format of ["pdf", "pptx", "csv", "json"]) {
     const response = await fetch(base + "/api/library/preview/" + format);
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get("content-disposition"), /attachment/);
-    assert.ok((await response.arrayBuffer()).byteLength > 500);
+    assert.equal(response.status, 404);
   }
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(
@@ -183,7 +180,7 @@ try {
   await page.goto(base + "/admin");
   await page.getByText("Account services offline").waitFor();
   await page.goto(base + "/institutions/riverlight-networks");
-  await page.getByText("Evidence timeline").waitFor();
+  await page.getByText("The public directory is temporarily unavailable.").waitFor();
   await page.route("**/health", (route) =>
     route.fulfill({ json: { backend: "appwrite" } }),
   );
@@ -195,6 +192,7 @@ try {
   await page.unroute("**/health");
   // Browser-only contract fixture. The HTTP process remains offline.
   const site = {
+    records: (await import("../src/portfolio.json",{with:{type:"json"}})).default.entries,
     backend: "appwrite",
     setup: false,
     updates: [],
@@ -561,7 +559,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(base + "/institutions/riverlight-networks");
   await page
-    .getByLabel("Describe your fictional affiliation")
+    .getByLabel("Describe your affiliation")
     .fill("An example participant");
   await page.locator("input[type=file]").setInputFiles({
     name: "test.txt",

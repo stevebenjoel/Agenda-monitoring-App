@@ -8,7 +8,7 @@ import {
   display,
   preferredYear,
   scaleFor,
-  type Direction,
+  labels,
   type Metric,
   type Series,
 } from "./indicatorAnalysis";
@@ -293,14 +293,16 @@ function Analysis({
       : auto,
   );
   const [base, baseline] = useState(Math.max(start, year - 5));
-  const [direction, order] = useState<Direction>(style.direction);
+  const direction = style.direction;
+  const adjustable = direction === "higher" || direction === "lower";
   const [target, setTarget] = useState("");
   const [custom, setCustom] = useState(false);
-  const scenario = !custom
-    ? undefined
-    : target.trim() && Number.isFinite(+target)
-      ? +target
-      : null;
+  const scenario =
+    !custom || !adjustable
+      ? undefined
+      : target.trim() && Number.isFinite(+target)
+        ? +target
+        : null;
   const all = analyze(
     countries,
     values,
@@ -368,7 +370,13 @@ function Analysis({
         r.level,
         direction,
         r.rank,
-        custom ? "scenario" : "median",
+        !all.comparable
+          ? "none"
+          : direction === "parity"
+            ? "parity"
+            : custom
+              ? "scenario"
+              : "median",
         all.benchmark,
         r.gap,
         data.updated,
@@ -408,9 +416,8 @@ function Analysis({
       )}
       {style.relative && (
         <p>
-          National currencies differ. Maps, ranks and gaps use percentage change
-          from a positive baseline. The country history shows local currency
-          (LCU).
+          National currencies differ. The map uses percentage change from a
+          positive baseline. The country history shows local currency (LCU).
         </p>
       )}
       <div className="statControls">
@@ -456,10 +463,9 @@ function Analysis({
         </label>
         <label>
           Ranking order
-          <select
-            value={direction}
-            onChange={(e) => order(e.target.value as Direction)}
-          >
+          <select value={direction} disabled>
+            <option value="context">{labels.context}</option>
+            <option value="parity">{labels.parity}</option>
             <option value="higher">Highest first · minimum target</option>
             <option value="lower">Lowest first · maximum target</option>
           </select>
@@ -467,14 +473,28 @@ function Analysis({
         <label>
           Gap benchmark
           <select
-            value={custom ? "custom" : "median"}
+            disabled={!adjustable || !all.comparable}
+            value={
+              !all.comparable
+                ? "none"
+                : !adjustable
+                  ? "parity"
+                  : custom
+                    ? "custom"
+                    : "median"
+            }
             onChange={(e) => setCustom(e.target.value === "custom")}
           >
+            {!all.comparable ? (
+              <option value="none">Unavailable</option>
+            ) : !adjustable ? (
+              <option value="parity">Parity (1)</option>
+            ) : null}
             <option value="median">Continental median</option>
             <option value="custom">Custom scenario</option>
           </select>
         </label>
-        {custom && (
+        {custom && adjustable && all.comparable && (
           <label>
             Scenario target {style.suffix}
             <input
@@ -487,7 +507,15 @@ function Analysis({
           </label>
         )}
       </div>
-      {scenario === null && (
+      {!all.comparable && (
+        <p>
+          {direction === "context"
+            ? "Descriptive only. This indicator has no approved direction for comparison."
+            : "At least two reporting members are needed."}{" "}
+          No ranks or gaps are assigned.
+        </p>
+      )}
+      {all.comparable && scenario === null && (
         <p role="status">Enter a numeric target to calculate gaps.</p>
       )}
       <div className="summaryline" role="status">
@@ -502,7 +530,7 @@ function Analysis({
         </span>
         <span>
           <b>
-            {scenario === null
+            {all.benchmark === null
               ? "—"
               : rows.filter((r) => r.gap !== null && r.gap > 0).length}
           </b>{" "}
@@ -588,11 +616,17 @@ function Analysis({
             {tabs[tab]} · {year}
           </h3>
           <p>
-            {tab === 2
-              ? "Largest gaps first. A zero gap means the benchmark is met."
-              : "Tied observations share rank. Missing observations follow ranked members."}{" "}
-            All ranks use the {all.ranked.length} reporting AU members. Region
-            filters preserve continental ranks.
+            {!all.comparable ? (
+              "Reporting members appear alphabetically."
+            ) : (
+              <>
+                {tab === 2
+                  ? "Largest gaps first. A zero gap means the benchmark is met."
+                  : "Tied observations share rank. Missing observations follow ranked members."}{" "}
+                All ranks use the {all.ranked.length} reporting AU members.
+                Region filters preserve continental ranks.
+              </>
+            )}
           </p>
           <div
             className="scroll"
@@ -648,9 +682,10 @@ function Analysis({
           (pp). A custom target is a scenario.
         </p>
         <p>
-          Order describes numerical position. Larger totals can reflect
-          population size. Neither rankings nor scenarios establish policy
-          performance or change verified project scores.
+          The monitor sets the order by indicator. Parity uses absolute distance
+          from 1. Larger totals can reflect population size. Neither rankings
+          nor scenarios establish policy performance or change verified project
+          scores.
         </p>
       </details>
     </>

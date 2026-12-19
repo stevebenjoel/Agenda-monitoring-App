@@ -10,8 +10,7 @@
 !backend/**
 !research/
 research/*
-!research/plan.mjs
-!research/catalog.mjs
+!research/classify.mjs
 !research/framework.mjs
 !research/connectors.mjs
 !research/assessment.mjs
@@ -25,4 +24,6 @@ data/*
 !data/members.mjs
 !data/indicators.json
 !data/indicator-seed.json
+!data/indicator-provenance.json
+!data/archive-sources.mjs
 !data/observations.mjs

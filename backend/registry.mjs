@@ -1,6 +1,7 @@
 import { gunzipSync } from "node:zlib";
 import { randomUUID, createHash } from "node:crypto";
 import series from "../data/indicators.json" with { type: "json" };
+import provenance from "../data/indicator-provenance.json" with { type: "json" };
 import seed from "../data/indicator-seed.json" with { type: "json" };
 import { normalize, start, wdiCodes } from "../data/observations.mjs";
 import { framework } from "../research/framework.mjs";
@@ -21,7 +22,13 @@ export async function registry(db, code) {
     };
   if (!byCode.has(code)) return null;
   const job = db && (await db.get("indicatorJobs", code));
-  if (job?.updated && job.updated !== "-") {
+  const source = provenance.series[code]?.source;
+  const release = source ? provenance.inputs[source].updated : null;
+  if (
+    job?.updated &&
+    job.updated !== "-" &&
+    (!release || Date.parse(job.updated) >= Date.parse(release))
+  ) {
     const chunks = await db.list("indicatorChunks", { series: code }, 10);
     const body = chunks
       .sort((a, b) => a.part - b.part)
@@ -93,6 +100,14 @@ export async function pull(metric, send, now) {
     const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const meta = un ? payload : payload[0];
     const data = un ? payload.data : payload[1];
+    if (!un && meta.lastupdated) {
+      const floor = provenance.inputs.WDI.updated;
+      if (
+        !Number.isFinite(Date.parse(meta.lastupdated)) ||
+        Date.parse(meta.lastupdated) < Date.parse(floor)
+      )
+        throw Error("Stale publisher release");
+    }
     const n = Number(un ? meta.totalPages : meta.pages);
     const count = Number(un ? meta.totalElements : meta.total);
     if (

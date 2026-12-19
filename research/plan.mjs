@@ -15,31 +15,10 @@ export const roles = {
   verify: "Fact checker",
   report: "Research director",
 };
-const words = (s) => new Set(s.toLowerCase().match(/[a-z]{3,}/g));
-const corpus = topics.map(([name, , terms]) => words(name + " " + terms));
-// Nearest document retrieval with inverse document frequency and cosine normalization.
+import { classify as classifyName } from "./classify.mjs";
 export function classify(text) {
-  const query = words(text);
-  function weight(w) {
-    return (
-      1 +
-      Math.log(
-        (1 + corpus.length) / (1 + corpus.filter((d) => d.has(w)).length),
-      )
-    );
-  }
-  function norm(d) {
-    return Math.sqrt([...d].reduce((n, w) => n + weight(w) ** 2, 0));
-  }
-  const scores = corpus.map(
-    (d) =>
-      [...d].reduce((n, w) => n + (query.has(w) ? weight(w) ** 2 : 0), 0) /
-      (norm(query) * norm(d) || 1),
-  );
-  const best = Math.max(...scores);
-  return best >= 0.19 && scores.filter((s) => s === best).length === 1
-    ? topics[scores.indexOf(best)]
-    : null;
+  const name = classifyName(text);
+  return topics.find((t) => t[0] === name) ?? null;
 }
 export function plan(input) {
   const { objective, region, year, depth, cap } = input;

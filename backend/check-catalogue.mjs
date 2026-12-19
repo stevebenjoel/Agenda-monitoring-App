@@ -1,6 +1,8 @@
 // Run inside the final runtime image, without accounts or network access.
 import assert from "node:assert/strict";
 import "./server.mjs";
+import { verifyData } from "./verify-data.mjs";
+console.log("Validated observations", verifyData());
 import { registry } from "./registry.mjs";
 
 const { series } = await registry(null);

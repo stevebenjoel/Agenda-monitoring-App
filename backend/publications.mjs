@@ -391,32 +391,6 @@ export async function library(db, storage, a, id, format, after) {
   );
   return bytes;
 }
-const example = snapshot(
-  { place: "AFR", metric: "all", base: 2015, year: 2024 },
-  1,
-  Date.parse("2026-12-16T00:00:00Z"),
-);
-let cached = {};
-export async function preview(id, format) {
-  const item = {
-    ...summary({
-      $id: "preview",
-      edition: 1,
-      body: JSON.stringify(example),
-      digest: sha(JSON.stringify(example, null, 2)),
-      created: example.created,
-      published: "-",
-    }),
-    preview: true,
-  };
-  if (!id) return { items: [item], next: null, preview: true };
-  requireOk(id === "preview", 404, "Edition unavailable.");
-  if (!format) return { ...item, report: example };
-  if (["csv", "json"].includes(format)) return exportData(example, format);
-  requireOk(["pdf", "pptx"].includes(format), 404, "Format unavailable.");
-  const { pdf, slides } = await import("./render-publication.mjs");
-  return (cached[format] ??= (format === "pdf" ? pdf : slides)(example));
-}
 export const libraryPath =
   /^\/api\/(library|publications)(?:\/([a-zA-Z0-9_-]{1,36})(?:\/(pdf|pptx|csv|json))?)?$/;
 export function downloadHeaders(id, format) {

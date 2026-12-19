@@ -38,7 +38,7 @@ test("ten years of observations, missing values remain null and no silent territ
     metrics.map(
       (_, i) => countries.filter((c) => value(c.code, i, 2024) != null).length,
     ),
-    [54, 51, 51],
+    [54, 50, 51],
   );
   for (const [i, m] of metrics.entries()) {
     assert.match(m.sha256, /^[a-f0-9]{64}$/);

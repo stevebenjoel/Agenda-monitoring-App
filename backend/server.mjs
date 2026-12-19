@@ -8,7 +8,7 @@ import { service, Failure } from "./service.mjs";
 import { pressFeed } from "./press.mjs";
 import { credential, announcements } from "./honours.mjs";
 import { rss } from "./dispatches.mjs";
-import { libraryPath, downloadHeaders, preview } from "./publications.mjs";
+import { libraryPath, downloadHeaders } from "./publications.mjs";
 
 const cookieName = "__Host-agenda";
 const headers = {
@@ -198,12 +198,9 @@ export function server(
       }
       const edition = read && path.match(libraryPath);
       if (!app && edition && edition[1] === "library") {
-        const [, , id, format] = edition;
-        return respond(
-          200,
-          await preview(id, format),
-          format ? downloadHeaders(id, format) : {},
-        );
+        return edition[2]
+          ? respond(404, { error: "Edition unavailable." })
+          : respond(200, { items: [], next: null });
       }
       if (
         read &&
@@ -286,7 +283,8 @@ export function server(
                 "-" +
                 citation.slice(0, 12) +
                 '.svg"',
-              "Content-Security-Policy": "default-src 'none'; img-src data:; sandbox",
+              "Content-Security-Policy":
+                "default-src 'none'; img-src data:; sandbox",
             },
           );
         if (!recognition)

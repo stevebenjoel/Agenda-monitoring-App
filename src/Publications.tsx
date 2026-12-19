@@ -39,7 +39,7 @@ type Edition = {
   published: string;
   digest: string;
   finding: string;
-  preview?: boolean;
+
   state?: string;
   version?: number;
   mine?: boolean;
@@ -356,13 +356,12 @@ function Reader({
       )}
       <div className="editionHeader">
         <small>
-          {e.preview ? "OFFLINE PREVIEW" : (e.state ?? "PUBLISHED")} · EDITION{" "}
-          {e.edition} · {e.base}–{e.year}
+          {e.state ?? "PUBLISHED"} · EDITION {e.edition} · {e.base}–{e.year}
         </small>
         <h2>{e.title}</h2>
         <p>{e.finding}</p>
         <div className="buttons">
-          {!staff && !e.preview && (
+          {!staff && (
             <a href={"/press/en/" + e.id}>Multilingual press release →</a>
           )}
           {(!staff || e.ready) &&
@@ -523,12 +522,6 @@ export default function Publications({
             Read the findings, check annual observations and download the
             underlying data.
           </p>
-          {items[0]?.preview && (
-            <small>
-              OFFLINE PREVIEW · Illustrative edition using the bundled
-              statistical snapshot.
-            </small>
-          )}
         </div>
       )}
       <section className="portalCard librarySearch">
@@ -585,8 +578,8 @@ export default function Publications({
             <FileText size={23} />
             <div>
               <small>
-                {e.state ?? (e.preview ? "Preview" : "Published")} · {e.base}–
-                {e.year} · Edition {e.edition} ·{" "}
+                {e.state ?? "Published"} · {e.base}–{e.year} · Edition{" "}
+                {e.edition} ·{" "}
                 {(e.published === "-" ? e.created : e.published).slice(0, 10)}
               </small>
               <h3>{e.title}</h3>

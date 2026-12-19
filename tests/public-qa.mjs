@@ -100,10 +100,13 @@ try {
     ["opportunities", ".statTable"],
     ["rankings?series=SH.DYN.MORT&year=2020", ".statTable"],
     ["framework", "main h1"],
-    ["institutions", "input[type=search]"],
-    ["institutions/riverlight-networks", "text=Evidence timeline"],
-    ["projects", "input[type=search]"],
-    ["library", "text=Read report"],
+    ["institutions", "text=The public directory is temporarily unavailable."],
+    [
+      "institutions/riverlight-networks",
+      "text=The public directory is temporarily unavailable.",
+    ],
+    ["projects", "text=The public directory is temporarily unavailable."],
+    ["library", "text=No editions have been released yet."],
     ["intelligence", ".researchPage"],
     ["ask", "textarea"],
     ["account", "text=Account services offline"],
@@ -187,6 +190,7 @@ try {
       await atlas.getByLabel("Choose country").selectOption("NGA");
       await atlas.locator(".trend").waitFor();
       await atlas.getByText("Continental rankings", { exact: true }).click();
+      await atlas.getByText(/Descriptive only\. This indicator/).waitFor();
       const download = page.waitForEvent("download");
       await atlas.getByText("Download CSV").click();
       assert.match((await download).suggestedFilename(), /SP.POP.TOTL/);
@@ -243,6 +247,24 @@ try {
         await page.locator(".registry .wide select").inputValue(),
         "SP.POP.TOTL",
       );
+    }
+  }
+  for (const topic of [
+    "overview",
+    "verification",
+    "rankings",
+    "gaps",
+    "profiles",
+    "exports",
+    "indicators",
+    "missing",
+    "account",
+    "billing",
+  ]) {
+    for (const section of ["faq", "documentation"]) {
+      await page.goto(base + "/" + section + "?topic=" + topic);
+      await page.locator(".helpCenter details[open]").waitFor();
+      assert.equal(await page.locator(".helpCenter details").count(), 1);
     }
   }
   assert.deepEqual(errors, []);
