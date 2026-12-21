@@ -48,8 +48,8 @@ test("independent publication, private artifacts, consistent exports and immedia
     pptx = await f.read(null, review.id, "pptx");
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
   assert.equal(pptx.subarray(0, 2).toString(), "PK");
-  assert.match(pptx.toString("latin1"), /ppt\/charts\/chart1.xml/);
   const zip = await JSZip.loadAsync(pptx, { checkCRC32: true });
+  assert.ok(zip.file(/^ppt\/charts\/chart\d+\.xml$/).length);
   assert.match(pdf.toString("latin1"), /\/Subtype \/Image/);
   assert.ok(zip.file(/^ppt\/media\/.+\.png$/i).length);
   const manifest = await zip.file("[Content_Types].xml").async("string");

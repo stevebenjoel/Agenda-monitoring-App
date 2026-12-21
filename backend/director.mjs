@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { newsCommand, newsTick } from "./news.mjs";
 import { corroborationTick } from "./corroboration.mjs";
 import { analysisTick, backlogTick } from "./news-analysis.mjs";
+import { tavilyTick } from "./tavily.mjs";
 import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
 import { release } from "./public.mjs";
@@ -354,6 +355,7 @@ export function director(
     providers = [],
     catalogue = null,
     news = null,
+    tavily = null,
     registry: indicatorConfig = null,
     analysis = null,
     send = fetch,
@@ -364,6 +366,7 @@ export function director(
   let registered = false;
   let failures = 0,
     nextNews = 0,
+    nextTavily = 0,
     lastBeat = 0;
   const policy = settings?.policy;
   async function heartbeat(status, current = "-", force = false) {
@@ -401,6 +404,7 @@ export function director(
           ...providers,
           ...(catalogue ? ["Catalogue"] : []),
           ...(news ? ["News"] : []),
+          ...(tavily ? ["Tavily"] : []),
           ...(indicatorConfig ? ["Indicator registry"] : []),
           ...(analysis ? ["News AI"] : []),
         ],
@@ -589,6 +593,10 @@ export function director(
       if (news && clock() >= nextNews) {
         nextNews = clock() + 30000;
         await newsTick(db, news, clock(), analysis);
+      }
+      if (tavily && clock() >= nextTavily) {
+        nextTavily = clock() + 3600000;
+        await tavilyTick(db, tavily, analysis, send, clock());
       }
       if (analysis) {
         await backlogTick(db, analysis, clock());

@@ -253,6 +253,7 @@ try {
     "overview",
     "verification",
     "collection",
+    "tavily-search",
     "multilingual-news",
     "research-quality",
     "news-queue",

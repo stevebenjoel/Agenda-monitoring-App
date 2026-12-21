@@ -128,13 +128,32 @@ export function collectionSettings(env) {
 }
 
 export async function collectionStatus(db, now = Date.now()) {
-  const [agents, cfg, jobs, rows, stories, pending] = await Promise.all([
+  const day = iso(now).slice(0, 10),
+    month = day.slice(0, 7);
+  const [
+    agents,
+    cfg,
+    jobs,
+    rows,
+    stories,
+    pending,
+    tavilyDay,
+    tavilyMonth,
+    tavilySources,
+  ] = await Promise.all([
     db.list("workers", {}, 20, "seen"),
     controls(db),
     db.list("indicatorJobs"),
     db.list("newsSources", { $id: feeds.map((f) => f.id) }, feeds.length),
     db.count("newsStories"),
     db.count("newsSources", { state: "Pending" }),
+    db.get("usage", key("tavily", day, "tavily-daily")),
+    db.get("usage", key("tavily", month, "tavily-monthly")),
+    db.list(
+      "newsSources",
+      { $id: members.map((m) => key("tavily-search", m.code)) },
+      members.length,
+    ),
   ]);
   const recent = (stamp, limit) =>
     Date.parse(stamp) <= now && now - Date.parse(stamp) < limit;
@@ -166,6 +185,23 @@ export async function collectionStatus(db, now = Date.now()) {
     analysis: worker
       ? JSON.parse(worker.limits).providers.includes("News AI")
       : false,
+    tavily: {
+      enabled: worker
+        ? JSON.parse(worker.limits).providers.includes("Tavily")
+        : false,
+      dailySearches: tavilyDay?.spent ?? 0,
+      monthlySearches: tavilyMonth?.spent ?? 0,
+      sources: tavilySources.filter(
+        (s) =>
+          s.url === "https://api.tavily.com/search" && s.state === "Active",
+      ).length,
+      successful: tavilySources.filter(
+        (s) =>
+          s.url === "https://api.tavily.com/search" &&
+          s.state === "Active" &&
+          recent(s.success, 86400000),
+      ).length,
+    },
     indicators: {
       total: indicatorCount,
       jobs: jobs.length,

@@ -341,6 +341,10 @@ export async function newsTick(db, settings, now, analysis = null) {
       (await controls(t)).paused
     )
       return;
+    if (row.kind === "Search") {
+      await t.patch("newsSources", id, { wake: never });
+      return;
+    }
     await t.patch("newsSources", id, { lease, wake: iso(now + 120000) });
     return row;
   });

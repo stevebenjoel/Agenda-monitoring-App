@@ -79,6 +79,7 @@ export function analysisSettings(env, settings, feeds) {
     ...settings,
     policy,
     hosts,
+    tavily: feeds?.tavily === true,
     target,
     backlog: env.ARD_NEWS_BACKLOG === "true" ? { next: 0 } : null,
   };
@@ -86,9 +87,11 @@ export function analysisSettings(env, settings, feeds) {
 export const permits = (cfg, src) =>
   !!cfg &&
   src?.state === "Active" &&
-  src.kind === "Feed" &&
   cleanUrl(src.url) === src.url &&
-  cfg.hosts.has(new URL(src.url).hostname);
+  ((src.kind === "Feed" && cfg.hosts.has(new URL(src.url).hostname)) ||
+    (cfg.tavily === true &&
+      src.kind === "Search" &&
+      src.url === "https://api.tavily.com/search"));
 export async function enqueueAnalysis(t, s, now) {
   const id = analysisId(s);
   await t.add("newsAnalyses", id, {

@@ -11,6 +11,7 @@ import { analysisSettings } from "./news-analysis.mjs";
 import { registrySettings } from "./registry.mjs";
 import { backfill } from "./news-projects.mjs";
 import { collectionSettings, collectionStatus } from "./collection.mjs";
+import { tavilySettings } from "./tavily.mjs";
 export function hosted(
   env,
   make = connect,
@@ -23,6 +24,9 @@ export function hosted(
   const { news, registry } = au55
     ? collectionSettings(env)
     : { news: newsSettings(env), registry: registrySettings(env) };
+  const tavily = tavilySettings(env);
+  if (tavily && !news) throw Error("Tavily requires news collection");
+  if (news && tavily) news.tavily = true;
   const providers = [
     ...(env.ARD_ENABLE_WDI === "true" ? ["World Bank"] : []),
     ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
@@ -33,6 +37,7 @@ export function hosted(
     email: emailChannel(env, sdk),
     registry,
     news,
+    tavily,
     analysis: analysisSettings(env, settings, news),
     settings,
     catalogue: catalogueOrigin(env),

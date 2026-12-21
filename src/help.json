@@ -474,5 +474,18 @@
       "Copy the Verified intelligence RSS link into your feed reader. It covers all countries regardless of page filters.",
       "Check the reporting period and linked reference before citing a bulletin. An empty feed means no current eligible releases."
     ]
+  },
+  {
+    "category": "Research",
+    "id": "tavily-search",
+    "path": "/admin/research",
+    "title": "Review Tavily search results",
+    "question": "How do Tavily search results reach the news inbox?",
+    "answer": "When the private worker has Tavily configured, it searches for development news alongside the existing feeds. Search results are unverified leads, and a country search does not prove that an article concerns that country. AI drafts remain subject to review and spending limits.",
+    "steps": [
+      "With staff access, open Administration, Research Director, News & sources and News inbox. Look for items collected from a Tavily search source.",
+      "Open the original publisher and check its location, date, claims and permissions before using or publishing a result.",
+      "Administrators can suspend a search source in Source registry. Ask the operator to check worker status and Tavily credits if results stop arriving."
+    ]
   }
 ]
