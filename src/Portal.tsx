@@ -853,6 +853,22 @@ function Login({
           password. Email delivery is disabled.
         </p>
       )}
+      {site.backend && (
+        <>
+          {new URLSearchParams(location.search).get("google") === "failed" && (
+            <p role="alert">
+              Google sign-in could not be completed. Please try again.
+            </p>
+          )}
+          <a className="plain" href={"/auth/google" + back}>
+            Continue with Google
+          </a>
+          <p>
+            By continuing with Google, you agree to the{" "}
+            <a href="/privacy">data policy</a>.
+          </p>
+        </>
+      )}
       <Form
         op={register ? "register" : "login"}
         run={run}
@@ -1281,7 +1297,10 @@ function Portal() {
     }),
     [ready, show] = useState(false),
     [offline, down] = useState(false),
-    [challenge, setChallenge] = useState(""),
+    [challenge, setChallenge] = useState(() => {
+      const value = new URLSearchParams(location.search).get("challenge") || "";
+      return /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(value) ? value : "";
+    }),
     [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [error, fail] = useState(""),

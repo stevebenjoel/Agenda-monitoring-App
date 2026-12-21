@@ -319,6 +319,69 @@ async function send(http, path, body, headers = {}) {
     http.emit("request", req, res);
   });
 }
+test("Google sign-in preserves existing roles and creates only verified member profiles", async () => {
+  const { app, sdk, db, register } = fixture();
+  const admin = await register("admin-google@example.test", "Administrator");
+  admin.emailVerification = true;
+  admin.mfa = true;
+  sdk.login.createSession = async () => ({ secret: admin.email });
+  const signed = await app.googleComplete(admin.$id, "x".repeat(32));
+  assert.equal(signed.cookie, admin.email);
+  assert.equal((await db.get("profiles", admin.$id)).role, "Administrator");
+  admin.challenge = true;
+  const pending = await app.googleComplete(admin.$id, "x".repeat(32));
+  assert.equal(pending.challenge, "challenge");
+  admin.challenge = false;
+  (await db.get("profiles", admin.$id)).disabled = true;
+  await assert.rejects(app.googleComplete(admin.$id, "x".repeat(32)));
+  const fresh = await sdk.guest.create({
+    userId: "google-new",
+    email: "new-google@example.test",
+  });
+  fresh.name = "New Person";
+  fresh.emailVerification = true;
+  sdk.login.createSession = async () => ({ secret: fresh.email });
+  await app.googleComplete(fresh.$id, "x".repeat(32));
+  assert.equal((await db.get("profiles", fresh.$id)).role, "Member");
+  const rejected = await sdk.guest.create({
+    userId: "google-unverified",
+    email: "unverified-google@example.test",
+  });
+  sdk.login.createSession = async () => ({ secret: rejected.email });
+  await assert.rejects(app.googleComplete(rejected.$id, "x".repeat(32)));
+  assert.equal(await db.get("profiles", rejected.$id), undefined);
+});
+test("Google callback requires the originating browser state", async () => {
+  let success,
+    completed = 0;
+  const http = server(c, {
+    googleStart: async (ok) => {
+      success = new URL(ok);
+      return "https://appwrite.example/oauth";
+    },
+    googleComplete: async () => {
+      completed++;
+      return { cookie: "session-secret" };
+    },
+  });
+  const start = await send(http, "/auth/google?return=%2Fadmin");
+  assert.equal(start.status, 302);
+  const stateCookie = start.headers["Set-Cookie"].split(";")[0];
+  success.searchParams.set("userId", "person");
+  success.searchParams.set("secret", "x".repeat(32));
+  const path = success.pathname + success.search;
+  assert.equal(
+    (await send(http, path)).headers.Location,
+    "/login?google=failed",
+  );
+  assert.equal(completed, 0);
+  const valid = await send(http, path, null, { cookie: stateCookie });
+  assert.equal(valid.headers.Location, "/admin");
+  assert.equal(completed, 1);
+  assert(
+    valid.headers["Set-Cookie"].some((v) => v.startsWith("__Host-agenda=")),
+  );
+});
 test("administration endpoints verify origin, identity and scope, audit denials and avoid caching", async () => {
   const { app, register, sdk } = fixture();
   const owner = Object.assign(

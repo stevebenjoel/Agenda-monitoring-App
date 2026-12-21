@@ -301,10 +301,10 @@
     "path": "/account",
     "title": "Set up an account",
     "question": "Do I need an account to browse data?",
-    "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. Account services require an active backend.",
+    "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. With an active backend you can use email and password or Continue with Google. Staff permissions and two-step sign-in still apply.",
     "steps": [
-      "Use Sign in and create an account if registration is available. Check service availability first.",
-      "Follow the verification email, then return to My account to check your status.",
+      "Choose Sign in or Create an account, then use Continue with Google or enter your email and password. Continuing with Google accepts the data policy.",
+      "For email registration, follow the verification email, then return to My account to check your status. Google sign-in requires a verified Google email.",
       "Use the password reset option if needed. Never share a verification or recovery link."
     ]
   },

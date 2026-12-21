@@ -224,6 +224,66 @@ export function service(
     };
     return data;
   }
+  async function googleStart(success, failure) {
+    return sdk.guest.createOAuth2Token({
+      provider: "google",
+      success,
+      failure,
+    });
+  }
+  async function googleComplete(userId, token) {
+    check(
+      validId(userId) &&
+        typeof token === "string" &&
+        /^[!-~]{16,256}$/.test(token),
+      400,
+      "Invalid Google sign-in.",
+    );
+    const session = await sdk.login.createSession({ userId, secret: token });
+    check(session.secret, 503, "Appwrite session configuration unavailable.");
+    try {
+      const user = await sdk.session(session.secret).get();
+      check(
+        user.$id === userId && user.status && user.emailVerification === true,
+      );
+      await db.transaction(async (t) => {
+        if (await t.get("profiles", userId)) return;
+        check(!(await t.get("sessionLocks", userId)));
+        const name =
+          typeof user.name === "string" && user.name.trim().length >= 2
+            ? user.name.trim().slice(0, 60)
+            : "Google user";
+        await t.add("profiles", userId, {
+          registered: user.registration,
+          name,
+          email: email(user.email),
+          role: "Member",
+          disabled: false,
+          removal: false,
+          locale: "English",
+          country: "-",
+          updates: false,
+          consentVersion: "preview-1",
+        });
+        await event(t, userId, "Registered");
+      });
+      const actor = await identity(session.secret);
+      await event(db, actor.account, "Signed in");
+      return { cookie: session.secret };
+    } catch (e) {
+      if (e.type === "user_more_factors_required") {
+        const challenge = await sdk
+          .session(session.secret)
+          .createMfaChallenge({ factor: "email" });
+        return { cookie: session.secret, challenge: challenge.$id };
+      }
+      await sdk
+        .session(session.secret)
+        .deleteSession({ sessionId: "current" })
+        .catch(() => {});
+      throw e;
+    }
+  }
   async function dashboard(secret) {
     const actor = await identity(secret);
     const { permissions } = actor;
@@ -910,6 +970,8 @@ export function service(
       : undefined,
     registry: (code) => registry(db, code),
     site,
+    googleStart,
+    googleComplete,
     webhook: payments.webhook,
     licensed: dev.data,
     partner: dev.receive,

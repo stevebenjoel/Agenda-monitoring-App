@@ -2,7 +2,7 @@ import { registry, registryPath, indicatorCount } from "./registry.mjs";
 import { createServer } from "node:http";
 import { assetServer } from "./assets.mjs";
 import { isIP } from "node:net";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { config, deploymentId } from "./config.mjs";
 import { service, Failure } from "./service.mjs";
 import { pressFeed } from "./press.mjs";
@@ -151,6 +151,88 @@ export function server(
           return respond(400, { error: "Invalid proxy client address." });
         limit("peer:" + ip, 1200);
         if (path.startsWith("/api/")) limit("api-peer:" + ip, 300);
+      }
+      if (path === "/auth/google" || path === "/auth/google/callback") {
+        if (req.method !== "GET" || !app || !c)
+          return respond(503, { error: "Google sign-in is unavailable." });
+        limit("google-auth", 60);
+        const params = new URL(req.url, c.origin).searchParams;
+        const safeReturn = (value) =>
+          value &&
+          /^\/(?:institutions|projects|admin|account|review|institution|participate|awards)(?:\/[\w-]+)?$/.test(
+            value,
+          )
+            ? value
+            : "/account";
+        if (path === "/auth/google") {
+          const state = randomBytes(32).toString("hex");
+          const next = safeReturn(params.get("return"));
+          const callback = new URL("/auth/google/callback", c.origin);
+          callback.searchParams.set("state", state);
+          callback.searchParams.set("return", next);
+          const failure = new URL(callback);
+          failure.searchParams.set("failed", "1");
+          const location = await app.googleStart(
+            callback.toString(),
+            failure.toString(),
+          );
+          return respond(
+            302,
+            {},
+            {
+              Location: location,
+              "Set-Cookie": `__Host-agenda-oauth=${state}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`,
+            },
+          );
+        }
+        const stored = req.headers.cookie
+          ?.split(/;\s*/)
+          .find((v) => v.startsWith("__Host-agenda-oauth="))
+          ?.slice("__Host-agenda-oauth=".length);
+        const state = params.get("state");
+        const clear =
+          "__Host-agenda-oauth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
+        if (
+          !stored ||
+          !/^[a-f0-9]{64}$/.test(stored) ||
+          params.getAll("state").length !== 1 ||
+          state !== stored ||
+          params.has("failed")
+        )
+          return respond(
+            302,
+            {},
+            { Location: "/login?google=failed", "Set-Cookie": clear },
+          );
+        try {
+          if (
+            params.getAll("userId").length !== 1 ||
+            params.getAll("secret").length !== 1
+          )
+            throw Error("Invalid response");
+          const result = await app.googleComplete(
+            params.get("userId"),
+            params.get("secret"),
+          );
+          const next = safeReturn(params.get("return"));
+          const target = result.challenge
+            ? "/login?challenge=" +
+              encodeURIComponent(result.challenge) +
+              "&return=" +
+              encodeURIComponent(next)
+            : next;
+          return respond(
+            302,
+            {},
+            { Location: target, "Set-Cookie": [clear, cookie(result.cookie)] },
+          );
+        } catch {
+          return respond(
+            302,
+            {},
+            { Location: "/login?google=failed", "Set-Cookie": clear },
+          );
+        }
       }
       if (!path.startsWith("/api/")) {
         if (!read) return respond(405, { error: "Method not allowed." });
