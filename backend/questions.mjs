@@ -36,6 +36,14 @@ export async function enqueueQuestion(t, actor, x, now = Date.now()) {
     ),
     "No observations.",
   );
+  if (spec.code && x.spec.interpretation !== undefined) {
+    check(
+      Number.isInteger(x.spec.interpretation) &&
+        x.spec.interpretation >= 0 &&
+        x.spec.interpretation < 6,
+    );
+    spec.interpretation = x.spec.interpretation;
+  }
   check(await available(t, now), "Model assistance unavailable.");
   check(
     !(await t
@@ -137,6 +145,18 @@ export async function questionTick(db, settings, send, clock) {
           {
             role: "system",
             content:
+              (spec.interpretation === undefined
+                ? ""
+                : "Focus on " +
+                  [
+                    "citizen understanding",
+                    "historical research",
+                    "policy baselines",
+                    "country comparisons",
+                    "follow-up priorities",
+                    "an executive overview",
+                  ][spec.interpretation] +
+                  ". ") +
               "Choose up to three informative highlights. Prioritize comparable changes and coverage. Return JSON only: {highlights:[{row:zero-based integer,kind:level or change}]}. Never choose a null value.",
           },
           {

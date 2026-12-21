@@ -487,5 +487,79 @@
       "Open the original publisher and check its location, date, claims and permissions before using or publishing a result.",
       "Administrators can suspend a search source in Source registry. Ask the operator to check worker status and Tavily credits if results stop arriving."
     ]
-  }
+  },
+    {
+      "category": "Getting started",
+      "id": "interpret",
+      "path": "/interpret",
+      "title": "Interpret a result",
+      "question": "How can I understand a number on the map?",
+      "answer": "Interpret Results explains one published series at a time. It calculates changes locally, keeps missing years unknown and identifies editorial mappings. An observation alone cannot establish a cause.",
+      "steps": [
+        "Choose Interpret this result on the map, rankings, gaps or an indicator. In a published registry study, expand Interpret this result to check its scope. Confirm the place, year and source under View evidence.",
+        "Choose Comparison to compare a peer for the same year. A percentage-point difference is a subtraction. The continental rank keeps its continental scope.",
+        "Use Policy or Recommendations for follow-up. A user scenario is not an official target. If the source revision changed, inspect the new edition first."
+      ]
+    },
+    {
+      "category": "Getting started",
+      "id": "private-results",
+      "path": "/interpret",
+      "title": "Review pasted percentages",
+      "question": "Does the Monitor verify pasted statistics?",
+      "answer": "Pasted text is unverified. The local tool extracts simple percentages and keeps the text on this page. It cannot confirm the original source or interpret every number in prose.",
+      "steps": [
+        "Open Paste results. Leave out personal data. Enter one percentage per line with its year and place, then choose Explain.",
+        "Check each extracted line against the selected indicator. A country and year match alone cannot confirm a definition. For two percentages in the same year, confirm comparable definitions and populations to see the first minus the second in percentage points.",
+        "Check the original publication. Reloading clears text. Pasted material is never added to evidence or sent for AI highlights."
+      ]
+    },
+    {
+      "category": "Getting started",
+      "id": "citizen-view",
+      "path": "/",
+      "title": "Choose a view and language",
+      "question": "How do I switch between Citizen and Professional views?",
+      "answer": "The display controls on Home and the statistical pages remember your preferences on this device. Changing the language or view reloads the page and clears pasted text. Professional adds shortcuts and codes without granting account permissions. The citizen controls and core explanations support five languages. Source titles and some advanced text remain in English.",
+      "steps": [
+        "Select English, Français, Português, Kiswahili or العربية. Select a country and follow My country, Projects or Report a development issue. A verified account is needed to submit evidence.",
+        "Select Professional for research shortcuts or Citizen for simpler controls. On Interpret Results choose Read aloud if your device supports the selected language."
+      ]
+    },
+    {
+      "category": "Getting started",
+      "id": "alignment-matrix",
+      "path": "/framework",
+      "title": "Check plan alignment",
+      "question": "Are the 827 indicators official African Union measures?",
+      "answer": "The registry links international statistics to goals and Moonshots for research. Editorial proxies and contextual links are not AU certification. National plans and international definitions may use different populations.",
+      "steps": [
+        "Open Framework and choose Plan jurisdiction and Institutional scope. The initial historical plan example is Nigeria’s electricity access projection. Other selections may have no reviewed link.",
+        "Filter the Indicator evidence register by Development sector or search by code. Expand a measure to inspect its provider, terms and mapping. Open Inspect observation for the period and source."
+      ]
+    },
+    {
+      "category": "Getting started",
+      "id": "visibility-audit",
+      "path": "/projects",
+      "title": "Check directory coverage",
+      "question": "Why can the project directory be empty while news is being collected?",
+      "answer": "News, project evidence and public releases have separate reviews. Empty results do not prove a lack of development activity. An unavailable service is a separate condition.",
+      "steps": [
+        "Clear the directory filters. Choose View institutions to look for released profiles. News analysis drafts are private.",
+        "Authorized worker operators can run node backend/visibility.mjs inside the deployed worker to compare collection, analysis, verification and release counts. Check reporting periods and independent evidence before requesting editorial review."
+      ]
+    },
+    {
+      "category": "Getting started",
+      "id": "interpret-ai",
+      "path": "/interpret",
+      "title": "Request AI highlights",
+      "question": "What information goes to AI when I interpret results?",
+      "answer": "Optional AI selects highlights from published aggregate observations. Your account stores the chosen study settings. A metered request sends statistical context to the model provider. Pasted text stays local.",
+      "steps": [
+        "Sign in with a verified account, choose an available series and select the analysis view. Use Comparison to include a peer.",
+        "Choose Request AI highlights if offered. The worker must be available and within budget. If the request fails, keep the local calculation and check View evidence."
+      ]
+    }
 ]

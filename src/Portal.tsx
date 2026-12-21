@@ -1,4 +1,9 @@
 import Brand from "./Brand";
+import { CitizenBar, language, words } from "./citizen";
+import { resultURL } from "./interpretation";
+import "./citizen.css";
+const Interpret = lazy(() => import("./Interpret"));
+const AlignmentMatrix = lazy(() => import("./AlignmentMatrix"));
 import { IndicatorDirectory } from "./IndicatorDirectory";
 import { createRoot } from "react-dom/client";
 import {
@@ -243,7 +248,10 @@ export function Form({
 }
 const swatches = ["#305b52", "#3f8171", "#65ab8f", "#9ed3ad", "#f1cc7e"];
 function Home({ hosted }: { hosted: boolean }) {
-  const [selected, choose] = useState("NGA");
+  const [selected, choose] = useState(
+    countries.find((c) => c.code === localStorage.getItem("monitor-place"))
+      ?.code ?? "NGA",
+  );
   const c = countries.find((c) => c.code === selected)!;
   const catalog = useResource<Catalog>("/api/registry");
   const [series, setSeries] = useState("EG.ELC.ACCS.ZS");
@@ -295,6 +303,11 @@ function Home({ hosted }: { hosted: boolean }) {
             >
               Explore the atlas <ArrowRight size={18} />
             </a>
+            {data && (
+              <a href={resultURL(data, selected, mapYear, base)}>
+                {words[language()][5]} →
+              </a>
+            )}
             <a href="/ask">
               Ask Agenda 2063 AI <ArrowUpRight size={16} />
             </a>
@@ -530,6 +543,13 @@ function Directory({
           : "Fictional records for demonstration only"}
       </p>
       <div className="cards">
+        {records && rows.length === 0 && (
+          <p role="status">
+            {list.length
+              ? "No matches. Clear the directory filters."
+              : "No records have cleared the public release checks here yet. This does not establish that no projects exist."}
+          </p>
+        )}
         {rows.map((x) => (
           <a
             className="portalCard"
@@ -1263,6 +1283,7 @@ const nav = [
   ["/", "Overview"],
   ["/countries", "Africa atlas"],
   ["/indicators", "Indicators"],
+  ["/interpret", "Interpret Results"],
   ["/intelligence", "Intelligence"],
   ["/library", "Library"],
   ["/institutions", "Institutions"],
@@ -1332,60 +1353,62 @@ function Portal() {
     "opportunities",
   ].includes(section);
   const title =
-    path === "/indicators"
-      ? "Development indicators"
-      : section === "press"
-        ? "Press room"
-        : section === "hall-of-fame"
-          ? slug
-            ? "Award verification"
-            : "Agenda 2063 Hall of Fame"
-          : callback
-            ? slug === "verify"
-              ? "Verify your email"
-              : "Reset password"
-            : section === "library"
-              ? "Research library"
-              : section === "ask"
-                ? "Ask Agenda 2063 AI"
-                : section === "intelligence"
-                  ? "Continental intelligence"
-                  : consoleRoute
-                    ? "Research workspace"
-                    : section === "admin" || section === "review"
-                      ? "Administration"
-                      : section === "institution"
-                        ? "Institution dashboard"
-                        : section === "account"
-                          ? slug === "developer"
-                            ? "Developer portal"
-                            : slug === "billing"
-                              ? "Plans and billing"
-                              : slug === "notifications"
-                                ? "Notifications"
-                                : "My account"
-                          : section === "institutions"
-                            ? slug
-                              ? (item?.name ?? "Institution profile")
-                              : "Institution directory"
-                            : section === "projects"
+    path === "/interpret"
+      ? words[language()][5]
+      : path === "/indicators"
+        ? "Development indicators"
+        : section === "press"
+          ? "Press room"
+          : section === "hall-of-fame"
+            ? slug
+              ? "Award verification"
+              : "Agenda 2063 Hall of Fame"
+            : callback
+              ? slug === "verify"
+                ? "Verify your email"
+                : "Reset password"
+              : section === "library"
+                ? "Research library"
+                : section === "ask"
+                  ? "Ask Agenda 2063 AI"
+                  : section === "intelligence"
+                    ? "Continental intelligence"
+                    : consoleRoute
+                      ? "Research workspace"
+                      : section === "admin" || section === "review"
+                        ? "Administration"
+                        : section === "institution"
+                          ? "Institution dashboard"
+                          : section === "account"
+                            ? slug === "developer"
+                              ? "Developer portal"
+                              : slug === "billing"
+                                ? "Plans and billing"
+                                : slug === "notifications"
+                                  ? "Notifications"
+                                  : "My account"
+                            : section === "institutions"
                               ? slug
-                                ? (item?.project ?? "Project profile")
-                                : "Project directory"
-                              : section === "framework"
-                                ? "Agenda 2063 framework"
-                                : isAtlas
-                                  ? (country?.name ??
-                                    (section === "rankings"
-                                      ? "Continental rankings"
-                                      : section === "opportunities"
-                                        ? "Development gaps"
-                                        : "Africa atlas"))
-                                  : section === "faq"
-                                    ? "Frequently asked questions"
-                                    : section === "documentation"
-                                      ? "Documentation"
-                                      : topics[section]?.[0];
+                                ? (item?.name ?? "Institution profile")
+                                : "Institution directory"
+                              : section === "projects"
+                                ? slug
+                                  ? (item?.project ?? "Project profile")
+                                  : "Project directory"
+                                : section === "framework"
+                                  ? "Agenda 2063 framework"
+                                  : isAtlas
+                                    ? (country?.name ??
+                                      (section === "rankings"
+                                        ? "Continental rankings"
+                                        : section === "opportunities"
+                                          ? "Development gaps"
+                                          : "Africa atlas"))
+                                    : section === "faq"
+                                      ? "Frequently asked questions"
+                                      : section === "documentation"
+                                        ? "Documentation"
+                                        : topics[section]?.[0];
   useEffect(() => {
     api("site")
       .then(set)
@@ -1672,6 +1695,8 @@ function Portal() {
     ) : (
       <p>Record unavailable.</p>
     );
+  else if (path === "/interpret")
+    content = <Interpret assistance={!!site.assistance} />;
   else if (path === "/indicators") content = <Registry />;
   else if (isAtlas)
     content =
@@ -1714,7 +1739,12 @@ function Portal() {
         </>
       );
   else if (section === "framework")
-    content = <FrameworkView framework={framework} />;
+    content = (
+      <>
+        <AlignmentMatrix />
+        <FrameworkView framework={framework} />
+      </>
+    );
   else if (section === "participate" && site.backend)
     content = me?.verified ? (
       <HostedImpact me={me} run={run} revision={revision} />
@@ -1800,7 +1830,7 @@ function Portal() {
                     : undefined
                 }
               >
-                {label}
+                {href === "/interpret" ? words[language()][5] : label}
               </a>
             ))}
           </nav>
@@ -1824,6 +1854,16 @@ function Portal() {
         tabIndex={-1}
         aria-busy={busy}
       >
+        {[
+          "",
+          "interpret",
+          "countries",
+          "rankings",
+          "indicators",
+          "intelligence",
+          "opportunities",
+          "framework",
+        ].includes(section) && <CitizenBar />}
         {title && (
           <div className="sectionline">
             <h1>{title}</h1>

@@ -49,6 +49,45 @@ const settings = {
     model: "test",
   },
 };
+import { registry } from "../backend/registry.mjs";
+test("Interpret Results only sends a validated mode and public revision through metered AI", async () => {
+  const f = fixture();
+  await enable(f);
+  const { code, revision } = await registry(null, "EG.ELC.ACCS.ZS");
+  const s = {
+    code,
+    revision,
+    lang: "en",
+    places: ["NGA"],
+    base: 2019,
+    year: 2024,
+    interpretation: 2,
+  };
+  await assert.rejects(
+    request(f, { spec: { ...s, interpretation: "private instructions" } }),
+  );
+  const { id } = await request(f, {
+    spec: { ...s, privateText: "private attachment" },
+  });
+  let body;
+  await questionTick(
+    f.db,
+    settings,
+    async (_, opts) => {
+      body = opts.body;
+      return output([{ row: 0, kind: "level" }]);
+    },
+    f.clock,
+  );
+  assert.match(body, /policy baselines/);
+  assert.doesNotMatch(
+    body + JSON.stringify(await f.db.get("questions", id)),
+    /private attachment/,
+  );
+  assert.deepEqual((await answer(f.db, actor, id)).claims, [
+    "NGA-EG.ELC.ACCS.ZS:level",
+  ]);
+});
 const actor = { account: "author", verified: true };
 const spec = interpret("Electricity in Nigeria 2019–2024", "en");
 const request = (f, patch = {}) =>

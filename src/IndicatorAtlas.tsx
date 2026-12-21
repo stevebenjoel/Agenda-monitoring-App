@@ -1,3 +1,4 @@
+import { resultURL } from "./interpretation";
 import { CountryPicker, IndicatorDirectory } from "./IndicatorDirectory";
 import { useState } from "react";
 import { AfricaMap } from "./AfricaMap";
@@ -398,6 +399,19 @@ function Analysis({
             Aspiration {goal.aspiration} · Goal {goal.id} · {goal.title}
           </small>
           <h2>{metric.name}</h2>
+          <a
+            className="interpretLink"
+            href={resultURL(
+              data,
+              selected.code,
+              year,
+              base,
+              visible.length === countries.length ? "" : selected.region,
+              scenario,
+            )}
+          >
+            Interpret this result →
+          </a>
           <a href={entry}>
             {providers[metric.provider]} · {metric.code} ↗
           </a>{" "}
@@ -661,6 +675,22 @@ function Analysis({
                       >
                         {r.member.name}
                       </button>
+                      <a
+                        className="interpretLink"
+                        aria-label={"Interpret " + r.member.name}
+                        href={resultURL(
+                          data,
+                          r.member.code,
+                          year,
+                          base,
+                          visible.length === countries.length
+                            ? ""
+                            : selected.region,
+                          scenario,
+                        )}
+                      >
+                        Interpret →
+                      </a>
                     </th>
                     <td>{r.rank ?? "Unranked"}</td>
                     <td>{fmt(r.level)}</td>

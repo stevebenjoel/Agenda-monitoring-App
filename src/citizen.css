@@ -1,0 +1,131 @@
+.portal .citizenBar,
+.portal .lensGrid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 20px;
+}
+.portal .citizenBar {
+  border-bottom: 1px solid #cadbd3;
+  padding-block: 10px 16px;
+  font-size: 14px;
+}
+.portal .citizenBar a,
+.portal .interpretLink {
+  color: #066048;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.portal .citizenBar select,
+.portal .citizenBar input,
+.portal .insight select,
+.portal .insight textarea {
+  background: white;
+  color: #103e33;
+  border: 1px solid #78968a;
+  border-radius: 8px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  height: auto;
+}
+.portal .citizenBar select {
+  width: auto;
+  max-width: min(205px, 100%);
+}
+.portal .insight {
+  margin: 18px auto 40px;
+  max-width: 950px;
+  min-width: 0;
+}
+.portal .insight label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 600;
+  margin-block: 9px;
+}
+.portal .insight select,
+.portal .insight textarea {
+  width: 100%;
+}
+.portal .lensGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.portal .insight article,
+.portal .insight .paste {
+  background: white;
+  border: 1px solid #ceded6;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.portal .insight .answerPanel {
+  border-top: 4px solid #b58936;
+  background: linear-gradient(125deg, #fff, #ecf6ef);
+}
+.portal .answerPanel p:first-of-type {
+  font-size: 1.4rem;
+  font-weight: 650;
+  color: #064932;
+}
+.portal .insight summary {
+  cursor: pointer;
+  color: #09583d;
+  font-weight: 650;
+  padding-block: 10px;
+}
+.portal .insight a {
+  color: #09583d;
+  text-decoration: underline;
+}
+.portal .insight .register {
+  max-height: 55vh;
+  overflow: auto;
+  padding: 8px 16px;
+  background: white;
+}
+.portal .insight .register details {
+  border-bottom: 1px solid #dbe4df;
+}
+.portal .interpretLink {
+  display: block;
+  margin-block: 12px;
+}
+@media (min-width: 1221px) {
+  .portal .top .pubnav {
+    gap: 10px;
+  }
+  .portal .top .pubnav a {
+    font-size: 13px;
+  }
+  .portal .top .wordmark {
+    width: 172px;
+  }
+}
+@media (max-width: 1220px) {
+  .portal .top .pubnav.expanded {
+    max-height: calc(100dvh - 85px);
+    overflow: auto;
+  }
+}
+@media (max-width: 600px) {
+  .portal .citizenBar {
+    gap: 12px;
+  }
+  .portal .citizenBar select {
+    max-width: 100%;
+    flex: auto;
+  }
+  .portal .citizenBar a {
+    padding-block: 5px;
+  }
+  .portal .insight {
+    width: 100%;
+  }
+}

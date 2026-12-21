@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. Phase 47 adds three implementation records and checks both original files during CI. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. Phase 48 adds four implementation records to the Phase 47 baseline and checks both original files during CI. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -98,6 +98,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
 |QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
 |TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
+|VIS-48|Directory and worker reconciliation|backend/visibility.mjs|tests/phase48.test.mjs — distinct news and public records|
+|MAP-48|Framework mapping dispositions and historical plan pilot|src/AlignmentMatrix.tsx, src/mandates.json|tests/phase48.test.mjs — editorial links, no official designation|
+|INT-48|Revision-bound interpreter, local pasted text and optional highlights|src/Interpret.tsx, src/interpretation.ts, backend/questions.mjs|tests/phase48.test.mjs, tests/public-qa.mjs — provider quality remains open|
+|VIEW-48|Citizen and professional navigation and language controls|src/citizen.tsx, src/citizen.css|tests/public-qa.mjs — partial interface localization|
 |QUAL-47|Versioned story dispositions, metered diagnostics, multilingual extraction and budget waits|backend/news-analysis.mjs, backend/spending.mjs, src/ResearchQuality.tsx|tests/research-quality.test.mjs, tests/extraction-eval.test.mjs — real provider accuracy pending|
 |AUD-47|Catalogue checkpoint audit and evidence review guidance|backend/research-quality.mjs, backend/corroboration.mjs, src/Corroboration.tsx|tests/research-quality.test.mjs, tests/deployment.mjs — simulated browser and mixed checkpoints|
 |TRC-47|Dual specification coverage and strategic dependencies|docs/STRATEGIC_TRACEABILITY.md, tests/traceability.mjs|tests/traceability.test.mjs — checks coverage and source drift|
@@ -123,7 +127,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S2-L35|Use the AU's official Agenda 2063 framework with seven aspirations, 20 goals and Second Ten-Year Implementation Plan (STYIP) 2024–2033, including…|In progress|framework / verify versioned indicators against approved imports|
+|S2-L35|Use the AU's official Agenda 2063 framework with seven aspirations, 20 goals and Second Ten-Year Implementation Plan (STYIP) 2024–2033, including…|In progress (MAP-48)|tests/phase48.test.mjs — all codes classified editorially. Official series matching remains open.|
 |S2-L36|Aspirations: https://www.au.int/en/agenda2063/aspirations|In progress|framework / verify versioned indicators against approved imports|
 |S2-L37|STYIP launch version: https://au.int/sites/default/files/newsevents/workingdocuments/43517-wd-Agenda_2063_STYIP_Feb_2024_Launch_Version.pdf|In progress|framework / verify versioned indicators against approved imports|
 |S2-L39|Create a versioned taxonomy hierarchy: framework → implementation plan → aspiration/goal and Moonshot → strategic objective → priority/interventi…|In progress|framework / verify versioned indicators against approved imports|
@@ -303,7 +307,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
 |S15-L251|Design original polished institutional UI: deep African green, restrained diplomatic gold, white/neutral surfaces, high-contrast typography; thou…|In progress (QA-21)|tests/public-qa.mjs, tests/deployment.mjs — keyboard, contrast, mobile and RTL checks. Full manual and PWA assessment pending.|
-|S15-L253|Public navigation:|In progress|web / exercise listed journeys on mobile and desktop by role|
+|S15-L253|Public navigation:|In progress (VIEW-48, INT-48)|tests/public-qa.mjs — display controls, contextual links and multilingual interpretation. Other journeys remain open.|
 |S15-L254|/ — continental overview: actual coverage counts, current verified intelligence, development indicators, country explorer, trends, research and a…|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L255|/framework — official aspirations/goals/Moonshots, searchable indicator definitions and methodology crosswalk.|In progress|web / exercise listed journeys on mobile and desktop by role|
 |S15-L256|/countries and /countries/[slug] — interactive map/list and country page; /compare country indicator comparator.|In progress|web / exercise listed journeys on mobile and desktop by role|
@@ -391,7 +395,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 
 |ID|Requirement excerpt|Status|Component / acceptance gate|
 |---|---|---|---|
-|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress (AUD-47)|tests/deployment.mjs — refresh and queue audits. Full task graph monitoring pending.|
+|S20-L338|Operator dashboard: actual active agents/missions, task DAG status, evidence fetched/verified, coverage gaps, source fresh/stale/failures, model …|In progress (AUD-47, VIS-48)|tests/deployment.mjs, tests/phase48.test.mjs — refresh, directory and queue audits. Full task graph monitoring pending.|
 |S20-L340|Proposed staging load targets (adjust to measured budget): 95th percentile cached public reads <1s, typical uncached reads <2s, ballot transactio…|In progress (SEC-20, DR-20)|operations / test deployment, recovery and load thresholds|
 |S20-L342|DevOps: environment.example with keys documented, local compose setup using test providers, database migrations/seeds, reproducible build, deploy…|In progress|operations / test deployment, recovery and load thresholds|
 

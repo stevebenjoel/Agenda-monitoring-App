@@ -14,7 +14,7 @@ export function StudyResult({
   lang,
   claims,
 }: {
-  row: Study;
+  row: Study & { hash?: string };
   lang: string;
   claims?: string[];
 }) {
@@ -50,6 +50,35 @@ export function StudyResult({
         </a>{" "}
         · {row.updated} · {row.origin} · {row.state}
       </p>
+      <details>
+        <summary>Interpret this result</summary>
+        <p>
+          {row.level === null
+            ? "No comparable observation for the selected period."
+            : row.total === 1
+              ? "The observation refers to this country only."
+              : "The level is the unweighted median of members with data. It cannot describe each community."}{" "}
+          {row.paired} of {row.total} have paired observations. Differences are
+          descriptive. Check underlying service records before attributing a
+          change to a project.
+        </p>
+        {row.hash && countries.some((c) => c.code === row.place) && (
+          <a
+            href={
+              "/interpret?" +
+              new URLSearchParams({
+                series: row.code,
+                country: row.place,
+                base: String(row.points[0].year),
+                year: String(row.points.at(-1)!.year),
+                revision: row.hash,
+              })
+            }
+          >
+            Open Interpret Results →
+          </a>
+        )}
+      </details>
       <details>
         <summary>Annual data and projection method</summary>
         <p>

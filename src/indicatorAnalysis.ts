@@ -7,6 +7,7 @@ export type Metric = {
   sample: boolean;
 };
 export type Series = {
+  revision?: string;
   code: string;
   values: Record<string, Record<number, number>>;
   updated?: string;

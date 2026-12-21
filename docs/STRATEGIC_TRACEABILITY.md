@@ -1,4 +1,6 @@
-# Phase 47 • Strategic crosswalk
+# Phase 48 • Strategic crosswalk
+
+[Phase 48 evidence and limits](PHASE48.md) support Coverage and SD-01 (VIS-48 and MAP-48), SD-07 and SD-08 (INT-48), and Experience (VIEW-48). The [consolidated roadmap](MONITOR_2_STRATEGY.md) extends the earlier sequence. The national pilot and private interpreter do not close the continental acceptance cases.
 
 The [addendum](specifications/Agenda_2063_Monitor_Recommended_Strategic_Direction_Codex_Prompt.md) expands the [master matrix](REQUIREMENTS_TRACEABILITY.md). Line ranges cover the entire supplement, including non-module requirements. Master links are anchors into the existing 215 obligations. Keep the original wording and any outstanding clauses. The [roadmap](PHASE47_ROADMAP.md) assigns release gates. Tests in this table are supporting evidence only. No row confers operational approval.
 

@@ -94,6 +94,7 @@ try {
   for (const [route, selector] of [
     ["faq", ".helpEntry"],
     ["documentation", ".helpEntry"],
+    ["interpret", ".answerPanel"],
     ["countries", ".continent"],
     ["countries/NGA", ".trend"],
     ["compare", ".atlas"],
@@ -249,7 +250,74 @@ try {
       );
     }
   }
+  await page.goto(base + "/countries/NGA?series=EG.ELC.ACCS.ZS&year=2024");
+  await page.locator(".statAtlas .interpretLink").first().click();
+  await page.locator(".answerPanel").waitFor();
+  const link = new URL(page.url());
+  assert.match(link.searchParams.get("revision"), /^[a-f0-9]{64}$/);
+  assert.equal(link.searchParams.get("year"), "2024");
+  const insight = page.locator(".insight");
+  await insight.locator(".lensGrid select").last().selectOption("2");
+  await insight
+    .getByText(/National Development Plan/)
+    .first()
+    .waitFor();
+  await insight.locator(".lensGrid select").last().selectOption("3");
+  await insight.locator(".answerPanel select").last().selectOption("GHA");
+  await insight.getByText(/Nigeria − Ghana/).waitFor();
+  const leaked = [];
+  page.on("request", (r) => {
+    if ((r.url() + (r.postData() ?? "")).includes("privateMarker"))
+      leaked.push(r.url());
+  });
+  await insight.locator(".paste summary").click();
+  await insight
+    .locator("textarea")
+    .fill("Nigeria 62.5% (2024) privateMarker\nGhana 91.9% (2024)");
+  await insight.locator(".paste button").click();
+  await insight.locator(".paste input").check();
+  await insight.getByText(/− 2.*-29.4/).waitFor();
+  await audit.check(page, "pasted-comparison");
+  assert.deepEqual(leaked, []);
+  await page.getByLabel("Viewing mode").selectOption("professional");
+  await page.locator(".answerPanel").waitFor();
+  assert.equal(
+    await page.locator(".lensGrid select").first().inputValue(),
+    "NGA",
+  );
+  for (const language of ["fr", "pt", "sw", "ar", "en"]) {
+    await page.getByLabel("Language", { exact: true }).selectOption(language);
+    await page
+      .locator(".insight[lang=" + language + "] .answerPanel")
+      .waitFor();
+    if (language === "ar") {
+      assert.equal(await insight.getAttribute("dir"), "rtl");
+      await audit.check(page, "arabic-interpreter");
+    }
+  }
+  link.searchParams.set("revision", "outdated");
+  await page.goto(link.href);
+  await page.getByText(/This edition has changed/).waitFor();
+  await page.goto(
+    base + "/interpret?series=EG.ELC.ACCS.ZS&country=ESH&year=2024",
+  );
+  await page
+    .getByText("No observation for this year", { exact: true })
+    .waitFor();
+  await page.goto(base + "/framework");
+  await page.locator(".register details").first().waitFor();
+  assert.equal(await page.locator(".register details").count(), 827);
+  await page.getByLabel("Search evidence register").fill("EG.ELC.ACCS.ZS");
+  assert.equal(await page.locator(".register details").count(), 1);
+  await page.getByLabel("Plan jurisdiction").selectOption("ESH");
+  await page.getByText(/No reviewed plan link/).waitFor();
   for (const topic of [
+    "interpret",
+    "private-results",
+    "citizen-view",
+    "alignment-matrix",
+    "visibility-audit",
+    "interpret-ai",
     "overview",
     "verification",
     "collection",
@@ -279,7 +347,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  audit.finish(18);
+  audit.finish(21);
 } finally {
   await browser?.close();
   http.close();

@@ -1,0 +1,50 @@
+{
+  "version": "48.1",
+  "institutions": {
+    "public": "Ministries, agencies and local government",
+    "business": "Companies, financial institutions and SMEs",
+    "community": "Cooperatives and civil society",
+    "knowledge": "Universities and research institutions",
+    "partners": "Development partners and diaspora networks"
+  },
+  "sectors": {
+    "livelihoods": [1, 4, 5],
+    "education": [2],
+    "health": [3],
+    "environment": [6, 7],
+    "integration": [8, 9, 10],
+    "governance": [11, 12],
+    "peace": [13, 14, 15],
+    "culture": [16],
+    "inclusion": [17, 18],
+    "partnerships": [19, 20]
+  },
+  "plans": [
+    {
+      "country": "NGA",
+      "type": "public",
+      "code": "EG.ELC.ACCS.ZS",
+      "title": "Nigeria · National Development Plan 2021–2025, Volume I",
+      "page": 88,
+      "year": 2025,
+      "target": 75,
+      "baseline": 55.4,
+      "unit": "% of population",
+      "office": "Federal Ministry of Power and Energy (baseline source named by plan)",
+      "url": "https://nigeriareposit.nln.gov.ng/server/api/core/bitstreams/5369c439-89fc-4144-a718-650c7f43f465/content#page=88",
+      "note": "Historical projection. The AU household measure has a different denominator."
+    }
+  ],
+  "sources": {
+    "WDI": {
+      "name": "World Bank WDI",
+      "url": "https://data.worldbank.org/indicator/",
+      "terms": "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets"
+    },
+    "UN": {
+      "name": "United Nations SDG",
+      "url": "https://unstats.un.org/SDGAPI/v1/sdg/Series/Data?seriesCode=",
+      "terms": "https://www.un.org/en/about-us/terms-of-use"
+    }
+  }
+}

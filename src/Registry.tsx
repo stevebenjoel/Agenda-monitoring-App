@@ -5,6 +5,7 @@ import "./registry.css";
 
 import { useResource, providers, type Catalog } from "./registryClient";
 import { describe, labels, type Series } from "./indicatorAnalysis";
+import { resultURL } from "./interpretation";
 const params = new URLSearchParams(location.search);
 const format = new Intl.NumberFormat("en", { maximumSignificantDigits: 8 });
 export default function Registry() {
@@ -220,6 +221,14 @@ export default function Registry() {
             Aspiration {g?.aspiration} · Goal {metric.goal} · {g?.title}
           </p>
           <h2>{metric.name}</h2>
+          {data && (
+            <a
+              className="interpretLink"
+              href={resultURL(data, member || "NGA", Number(year) || undefined)}
+            >
+              Interpret this result →
+            </a>
+          )}
           <p>
             <a
               href={
