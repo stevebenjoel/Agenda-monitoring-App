@@ -57,7 +57,7 @@ export function newsSettings(env) {
   return { hosts: new Set(hosts), read: readFeed };
 }
 const max = 1024 * 1024;
-export async function readFeed(value, headers) {
+export async function readFeed(value, headers, inspectRedirect = false) {
   const url = new URL(value);
   const signal = AbortSignal.timeout(12000);
   const records = await Promise.race([
@@ -88,6 +88,14 @@ export async function readFeed(value, headers) {
       },
       (res) => {
         res.on("error", reject);
+        if (
+          inspectRedirect === true &&
+          [301, 302, 303, 307, 308].includes(res.statusCode)
+        ) {
+          res.destroy();
+          resolve({ location: cleanUrl(res.headers.location, value) });
+          return;
+        }
         if (res.statusCode === 304) {
           res.destroy();
           resolve({ unchanged: true });

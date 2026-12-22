@@ -177,8 +177,9 @@ export async function command(t, actor, x, now) {
         !(j.state === "Running" && j.wake > iso(now)) &&
         Number.isInteger(x.amount) &&
         x.amount >= 0 &&
-        x.amount <= c.ceiling,
+        (x.amount <= c.ceiling || (c.actor === "news-desk" && x.amount <= 1e9)),
     );
+    if (c.actor === "news-desk") await confirmReceipt(t, x, account, now);
     await settle(t, x.id, { cost: x.amount, input: 0, output: 0 }, account);
     await t.add("events", randomUUID(), {
       actor: account,
@@ -346,6 +347,9 @@ async function claim(db, id, at, settings) {
     return { j, m, opt, cp, lease, dispatch };
   });
 }
+import { receiptTick, confirmReceipt } from "./receipts.mjs";
+import { scope as articleScope } from "./preflight-news.mjs";
+import { build } from "./worker-build.mjs";
 import { researchTick } from "./full-research.mjs";
 import { requestTick } from "./retrieval.mjs";
 export function director(
@@ -369,6 +373,7 @@ export function director(
   const sweep = { next: 0 };
   let registered = false;
   let failures = 0,
+    nextReceipt = 0,
     nextNews = 0,
     nextTavily = 0,
     lastBeat = 0;
@@ -382,6 +387,8 @@ export function director(
       current,
       errors: failures,
       limits: JSON.stringify({
+        build,
+        ...(full ? { scope: articleScope(full) } : {}),
         policy: policy ?? null,
         ...(analysis?.wait?.until > now
           ? {
@@ -603,6 +610,10 @@ export function director(
         nextTavily = clock() + 3600000;
         await tavilyTick(db, tavily, full ? null : analysis, send, clock());
       }
+      if (settings && clock() >= nextReceipt) {
+        nextReceipt = clock() + 30000;
+        await receiptTick(db, settings, send, clock());
+      }
       if (full) await researchTick(db, full, send, clock);
       else if (analysis) {
         await backlogTick(db, analysis, clock());
@@ -654,6 +665,8 @@ export async function monitor(db, actor, now = Date.now()) {
     .map((w) => ({
       id: w.$id,
       seen: w.seen,
+      started: w.$createdAt,
+      expectedBuild: build,
       status: now - Date.parse(w.seen) > 90000 ? "Stale" : w.status,
       errors: w.errors,
       current: w.current,
@@ -740,6 +753,7 @@ export async function monitor(db, actor, now = Date.now()) {
       spent,
     })),
     charges: charges.map((r) => ({
+      news: r.actor === "news-desk",
       id: r.$id,
       day: r.day,
       ceiling: r.ceiling,

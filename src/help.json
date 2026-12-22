@@ -396,7 +396,8 @@
     "steps": [
       "Sign in with staff access. Open Administration, Research Director and Operations. Confirm a recent heartbeat with News and Indicator registry.",
       "Check World Bank status and the timestamp of the latest evidence check. Allow time for downloads and scheduled work.",
-      "Open News & sources to inspect feed coverage. Ask the operator to check worker logs if the heartbeat is stale or archive retries persist."
+      "Open News & sources to inspect feed coverage. Ask the operator to check worker logs if the heartbeat is stale or archive retries persist.",
+      "Compare Worker build and the start time with the expected deployment."
     ]
   },
   {
@@ -423,7 +424,8 @@
     "steps": [
       "Open Research Director and Operations. Check the latest heartbeat, spending and call totals. Review interrupted reservations before reconciling usage.",
       "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts.",
-      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately."
+      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately.",
+      "Administrators can review individual news holds under Original research and News reservations."
     ]
   },
   {
@@ -571,7 +573,7 @@
     "path": "/admin",
     "title": "Read original research",
     "question": "What counts as a full article draft?",
-    "answer": "The worker needs approved original text. An excerpt, a search result or an inaccessible article cannot qualify. Drafts are private and require review.",
+    "answer": "The worker needs approved original text. An excerpt, a search result or an inaccessible article cannot qualify. Drafts are private and require review. Before selection the worker checks both operator authorization and current publisher permissions.",
     "steps": [
       "With staff access open Administration, Research Director and Original research.",
       "Choose Batch and Outcome. Expand a draft and compare the cited paragraphs, summary, translations, location, goals and limitations with Original source."
@@ -585,7 +587,7 @@
     "question": "Why is an original unavailable?",
     "answer": "An aggregator link, unsupported document, changed story or unapproved host can prevent extraction. Held jobs may have unresolved charges.",
     "steps": [
-      "In Original research filter Outcome by Unavailable or Held. Check the reason and reconcile uncertain usage in Operations before proceeding.",
+      "In Original research filter Outcome by Unavailable or Held. Check the reason and reconcile uncertain usage in News reservations before proceeding.",
       "Reviewers can confirm rights and supply the matching Original publisher URL on the named publisher host. Select Queue checked URL. The worker still checks access."
     ]
   },
@@ -621,6 +623,7 @@
     "question": "Does accepting the pilot publish 100 articles?",
     "answer": "Acceptance permits further processing when the worker is configured for Backlog. It grants no publication rights.",
     "steps": [
+      "Review Pilot readiness and check the selected count before evaluating the batch.",
       "As an administrator open Original research and choose Pilot. Use Outcome and More research to inspect all 100 jobs. Reconcile charges and review validated drafts and failures.",
       "After sign-off confirm the checkbox and choose Accept pilot. Switch Batch to Backlog and use Reload batch to monitor progress."
     ]
@@ -648,5 +651,90 @@
       "Open Missing data? Request a check. Choose Record type and Requested country and select Request check.",
       "Choose Refresh requests to inspect the status and check your Inbox for the outcome. Revisit the relevant directory for available records."
     ]
+  },
+  {
+    "id": "publisher-rights",
+    "title": "Manage publisher permissions",
+    "question": "Does a feed approval allow full-text research?",
+    "answer": "Only an administrator can approve article retrieval, private caching and AI processing. The operator must also allow the exact publisher host. Expired or revoked permissions block new processing.",
+    "steps": [
+      "Open Administration, Research Director, Original research and Publisher permissions. Verify that the grant covers the entire hostname and any exceptions.",
+      "Enter Publisher hostname, Rights evidence URL and Permission expiry. Confirm the rights and select Save permission. Re-enter the host to renew or use Revoke to withdraw it."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "resolve-links",
+    "title": "Resolve Google News articles",
+    "question": "How does the worker find an original article?",
+    "answer": "It checks explicit destinations, public redirects, page metadata and matching titles from approved sources in the same country. Only the named approved publisher host qualifies. Opaque links can remain unresolved. Google News cannot be an article publisher.",
+    "steps": [
+      "In Research Director open Original research and inspect Pilot readiness for Unresolved link or Publisher unknown.",
+      "Review the named publisher and permissions. For a selected Held or Unavailable job with no original charge, reviewers can use Queue checked URL after verifying the link and rights."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "news-receipts",
+    "title": "Reconcile interrupted news charges",
+    "question": "How do I clear an unconfirmed research charge?",
+    "answer": "Only administrators can settle reservations. A lookup does not generate another article. Older dispatches may have no provider ID. Leave uncertain charges reserved.",
+    "steps": [
+      "In Original research expand News reservations. Locate the exact dispatch by time, model and provider record. Use More reservations for older entries.",
+      "Enter the OpenRouter generation ID and select Look up OpenRouter generation. Choose Reload batch after the worker checks it. For manual reconciliation use a unique documented receipt reference and the confirmed cost in microdollars.",
+      "Verify the exact dispatch and amount before selecting Confirm news charge. Never infer zero from a failed lookup. An overrun stops paid AI."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "news-json",
+    "title": "Review structured news output",
+    "question": "Can a malformed AI response be recovered?",
+    "answer": "The worker requests schema-constrained news output on OpenRouter. It can remove formatting fences and trailing commas locally. Incomplete replies and unsupported claims remain rejected and may incur a charge.",
+    "steps": [
+      "Open Research Director, News & sources and Research quality for excerpt rejections. For articles use Original research and select Rejected under Outcome.",
+      "Check the reason and source. Confirm model support with the operator. A failed response never authorizes an automatic paid retry."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "pilot-selection",
+    "title": "Understand pilot selection",
+    "question": "Will the first 100 stories use all pilot slots?",
+    "answer": "A new pilot needs 100 distinct eligible articles. The worker alternates countries and publishers in the available pool. Scope counts include global feeds. Coverage and publication are not guaranteed.",
+    "steps": [
+      "In Original research check Pilot readiness. Review duplicate, permission, charge and source exclusions before the operator starts pilot mode.",
+      "Choose Pilot and Reload batch to compare the selected count with the slots left. Previously selected records retain their history."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "worker-build",
+    "title": "Check the running build",
+    "question": "Can an older worker still look healthy?",
+    "answer": "Yes. A heartbeat reports activity. The worker build identifies backend code separately and can include a deployed commit identifier.",
+    "steps": [
+      "In Research Director choose Operations. Compare Worker build and the start time with the website release.",
+      "If the build is unreported or differs, check the private worker target and replacement container with the operator. Confirm only one live worker before starting."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "pilot-readiness",
+    "title": "Preview research eligibility",
+    "question": "How do I check readiness before paying for research?",
+    "answer": "Preview mode checks original articles without a paid news generation. The preview can download and privately cache authorized articles. It does not disable unrelated scheduled services.",
+    "steps": [
+      "Ask the operator to enable preview with permitted hosts. In Research Director choose Original research and Reload batch. Check Pilot readiness for one matching worker, permissions, eligible totals and exclusions.",
+      "Allow the scan to progress. Confirm spending limits and paid authorization separately. The operator switches to pilot only after reviewing the eligible pool. Preview counts can change as permissions and articles expire."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
   }
 ]

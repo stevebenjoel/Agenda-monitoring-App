@@ -57,8 +57,12 @@ function approval(x) {
   );
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
+import { requestReceipt } from "./receipts.mjs";
+import { permission } from "./preflight-news.mjs";
 import { researchCommand, researchView } from "./bridge.mjs";
 export async function newsCommand(t, actor, x, now) {
+  if (x.action === "newsPermission") return permission(t, actor, x, now);
+  if (x.action === "newsReceipt") return requestReceipt(t, actor, x, now);
   if (["newsAcceptPilot", "newsOriginalURL", "newsPromote"].includes(x.action))
     return researchCommand(t, actor, x, now);
   if (x.action === "newsRelease") return releaseSelection(t, actor, x, now);
@@ -187,7 +191,7 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
-  if (query.get("view") === "full") return researchView(db, query);
+  if (query.get("view") === "full") return researchView(db, query, actor, now);
   if (query.get("view") === "quality")
     return quality(db, actor, query.get("analysis"), after, now);
   if (query.get("view") === "refresh") return refreshAudit(db, now);

@@ -1,3 +1,6 @@
+import { grantId, validGrant, readiness, allowed } from "./preflight-news.mjs";
+import { build } from "./worker-build.mjs";
+import { controls } from "./spending.mjs";
 import { evidenceView } from "./corroboration.mjs";
 import { rows, fullId } from "./news-projects.mjs";
 import { key, iso } from "./spending.mjs";
@@ -13,7 +16,11 @@ function requireReview(
 ) {
   if (!ok) throw new Failure(422, message);
 }
-async function support(db, job) {
+async function support(db, job, now = Date.now()) {
+  requireReview(
+    await allowed(db, job, now),
+    "Review current publisher permission.",
+  );
   const f = await db.get("newsFindings", job.story);
   requireReview(f && job.state === "Draft" && job.digest === f.digest);
   const evidence = await evidenceView(db, f.caseId, { permissions: [] });
@@ -143,7 +150,29 @@ export async function researchCommand(t, actor, x, now) {
       prior?.state !== "Reserved",
       "Reconcile uncertain prior usage first.",
     );
+    const host = new URL(url).hostname;
+    const grant = await t.get("publisherRights", grantId(host));
+    requireReview(
+      validGrant(grant, now),
+      "Check the full-text permission first.",
+    );
+    const old = await t.get("articleChecks", x.id);
+    await t[old ? "patch" : "add"]("articleChecks", x.id, {
+      host,
+      story: j.story,
+      digest: j.digest,
+      url,
+      reason: "Eligible",
+      revision: grant.revision,
+      checked: iso(now),
+      scope: old?.scope || "-",
+      attempts: 0,
+      sourceHash: "-",
+      country: s.country,
+    });
     await t.patch("fullResearch", x.id, {
+      sourceHash: "-",
+      acquired: "-",
       state: "Queued",
       wake: iso(now),
       attempts: 0,
@@ -164,7 +193,7 @@ export async function researchCommand(t, actor, x, now) {
       j.lead === "-" &&
       j.url.length <= 512,
   );
-  const { source, period, binding } = await support(t, j);
+  const { source, period, binding } = await support(t, j, now);
   const d = JSON.parse(j.body);
   requireReview(
     countries.some((c) => c.code === s.country) &&
@@ -238,7 +267,70 @@ export async function researchCommand(t, actor, x, now) {
     subject: id,
   });
 }
-export async function researchView(db, query) {
+export async function researchView(db, query, actor, now) {
+  const admin = actor.permissions.includes("manage");
+  const grants = await db.list("publisherRights");
+  const agents = await db.list("workers", {}, 20, "seen");
+  const live = agents.filter(
+    (w) =>
+      ["Idle", "Processing"].includes(w.status) &&
+      now - Date.parse(w.seen) >= 0 &&
+      now - Date.parse(w.seen) < 90000,
+  );
+  const agent = live.length === 1 ? JSON.parse(live[0].limits) : null;
+  const mode =
+    agent?.providers.find((p) => p.startsWith("Original "))?.slice(9) || "off";
+  const gate = await controls(db);
+  const {
+    counts: reasons,
+    ready,
+    covered,
+  } = await readiness(db, agent?.scope, now, grants);
+  const marker = query.get("chargeAfter");
+  requireReview(!marker || /^[a-zA-Z0-9_-]{1,36}$/.test(marker));
+  const held = admin
+    ? await db.list(
+        "charges",
+        { state: "Reserved", actor: "news-desk" },
+        21,
+        "$createdAt",
+        marker || undefined,
+      )
+    : [];
+  const receipts = await rows(
+    db,
+    "providerReceipts",
+    held.map((c) => c.$id),
+  );
+  const selected = await db.count("fullResearch", { batch: "Pilot" });
+  const pilot = {
+    mode,
+    matching: agent?.build === build,
+    workers: live.length,
+    paused: gate.paused,
+    paid: gate.paid,
+    reasons,
+    eligible: ready.length,
+    covered,
+    selected,
+    grants: grants.map((g) => ({
+      host: g.host,
+      revision: g.revision,
+      state: g.state,
+      expires: g.expires,
+      authority: g.authority,
+    })),
+    charges: held
+      .slice(0, 20)
+      .map((c) => ({
+        id: c.$id,
+        at: c.$createdAt,
+        model: c.provider,
+        ceiling: c.ceiling,
+        receipt: receipts.get(c.$id),
+      })),
+    more: held.length > 20 ? held[19].$id : null,
+  };
   const batch = query.get("batch") === "Backlog" ? "Backlog" : "Pilot";
   const filter = { batch },
     state = query.get("filter");
@@ -278,6 +370,7 @@ export async function researchView(db, query) {
     counts[name] = await db.count("fullResearch", { batch, state: name });
   return {
     counts,
+    pilot,
     approved: !!(await db.get("events", key("accept-pilot", "v1"))),
     next: result.length > 15 ? page.at(-1).$id : null,
     items: page.map((j) => ({

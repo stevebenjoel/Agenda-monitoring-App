@@ -1,9 +1,48 @@
-// v24 is additive. Positive integers specify bounded strings.
+// v25 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  publisherRights: [
+    {
+      host: 253,
+      authority: 512,
+      expires: 24,
+      reviewer: id,
+      revision: num,
+      state: 12,
+    },
+    ["!host", "state"],
+  ],
+  articleChecks: [
+    {
+      story: id,
+      digest: hash,
+      host: 253,
+      url: 1024,
+      revision: num,
+      checked: 24,
+      reason: 80,
+      sourceHash: hash,
+      country: 6,
+      scope: hash,
+      attempts: num,
+    },
+    ["story", "checked", "sourceHash", "reason", "scope"],
+  ],
+  providerReceipts: [
+    {
+      charge: id,
+      reference: 128,
+      actor: id,
+      state: 20,
+      amount: num,
+      checked: 24,
+      reason: 100,
+    },
+    ["!charge", "reference", "state"],
+  ],
   fullResearch: [
     {
       story: id,

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, type Me, type Run } from "./Portal";
+import { Pilot, type PilotInfo } from "./Pilot";
 type Item = {
   id: string;
   title: string;
@@ -33,12 +34,14 @@ type Item = {
   };
 };
 type Page = {
+  pilot: PilotInfo;
   counts: Record<string, number>;
   approved: boolean;
   next?: string;
   items: Item[];
 };
 export default function FullResearch({ run, me }: { run: Run; me: Me }) {
+  const [chargeAfter, move] = useState("");
   const [batch, choose] = useState("Pilot"),
     [filter, select] = useState(""),
     [after, more] = useState(""),
@@ -48,7 +51,16 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
   useEffect(() => {
     let alive = true;
     set(undefined);
-    api("news?" + new URLSearchParams({ view: "full", batch, filter, after }))
+    api(
+      "news?" +
+        new URLSearchParams({
+          view: "full",
+          batch,
+          filter,
+          after,
+          chargeAfter,
+        }),
+    )
       .then((d) => {
         if (alive) set(d);
       })
@@ -58,10 +70,12 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
     return () => {
       alive = false;
     };
-  }, [batch, filter, after, serial]);
+  }, [batch, filter, after, serial, chargeAfter]);
   async function save(action: string, fields: object) {
-    if (await run({ op: "director", action, ...fields, consent: true }))
+    if (await run({ op: "director", action, ...fields, consent: true })) {
+      if (action === "reconcile") move("");
       refresh((n) => n + 1);
+    }
   }
   return (
     <section className="portalCard originalDesk">
@@ -71,6 +85,15 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
         independence in Project histories. An article draft cannot appear in the
         public directory until independent review and release.
       </p>
+      {page?.pilot && (
+        <Pilot
+          data={page.pilot}
+          admin={can("manage")}
+          save={save}
+          after={chargeAfter}
+          move={move}
+        />
+      )}
       <div className="buttons">
         <label>
           Batch

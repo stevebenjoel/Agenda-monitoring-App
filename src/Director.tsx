@@ -100,6 +100,9 @@ export type Monitor = {
     status: string;
     errors: number;
     current: string;
+    build?: string;
+    expectedBuild?: string;
+    started?: string;
     policy: Policy | null;
     providers: string[];
     wdi?: string;
@@ -124,7 +127,7 @@ export type Monitor = {
     reserved: number;
     spent: number;
   }[];
-  charges: { id: string; day: string; ceiling: number }[];
+  charges: { news?: boolean; id: string; day: string; ceiling: number }[];
   history: {
     id: string;
     day: string;
@@ -469,7 +472,12 @@ function Spending({ data, me, run }: Props) {
             {money(c.ceiling)} held · {c.day}
           </summary>
           <small>{c.id}</small>
-          {admin && (
+          {admin && c.news && (
+            <p>
+              Use Original research → News reservations to verify this charge.
+            </p>
+          )}
+          {admin && !c.news && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -700,6 +708,13 @@ export default function Director(props: Props) {
                 <p>
                   Last contact {date(a.seen)} · {a.errors} system errors
                 </p>
+                <small>
+                  Worker build · {a.build || "unreported"} ·{" "}
+                  {a.build && a.build === a.expectedBuild
+                    ? "matches website"
+                    : "check deployment"}{" "}
+                  · started {a.started ? date(a.started) : "unknown"}
+                </small>
                 <small>Last mission · {a.current}</small>
                 <small>Live sources · {a.providers.join(", ") || "Off"}</small>
                 {a.newsWait && (

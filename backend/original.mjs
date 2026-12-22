@@ -15,12 +15,13 @@ export function fullSettings(env, analysis) {
   );
   if (
     !analysis ||
-    !["pilot", "backlog"].includes(mode) ||
+    !["preview", "pilot", "backlog"].includes(mode) ||
     [...hosts].some(
       (h) =>
         !h ||
         cleanUrl("https://" + h) !== "https://" + h + "/" ||
-        h === "news.google.com",
+        !/^[a-z0-9.-]+$/.test(h) ||
+        ["news.google.com", "api.tavily.com"].includes(h),
     )
   )
     throw Error(
@@ -155,7 +156,7 @@ export function originalMessages(s, content, target) {
             ? "empty"
             : target + " translation of those same passages") +
           ". Preserve every digit, punctuation of numbers, signs and units. Never add numbers. category Progress, Setback, Policy, Other or Unclear. stage Announced, Planned, Funded, Implementation, Commissioned, Operational, Completed, Suspended, Abandoned or Unknown. stageQuote is exact original evidence or empty for Unknown.",
-        "facts object may include project,implementer,funder,location,investment,beneficiaries,output,date each containing up to three exact quotes. goals is up to three {id,quote} pairs. For Other use {},[],Unknown. All facts, stage and goal quotes must be within passages and at most 140 characters. periodQuotes contains 0-3 exact sentences up to 220 characters tying actual activity or measurement to a reporting period. Exclude publication dates, forecasts and deadlines. Preserve conflicting periods. limitations is a short string describing missing evidence. No links.",
+        "facts object may include project,implementer,funder,location,investment,beneficiaries,output,date each containing up to three exact quotes. goals is up to three {id,quote} pairs. Use empty arrays for absent fields. For Other use empty arrays and Unknown. All facts, stage and goal quotes must be within passages and at most 140 characters. periodQuotes contains 0-3 exact sentences up to 220 characters tying actual activity or measurement to a reporting period. Exclude publication dates, forecasts and deadlines. Preserve conflicting periods. limitations is a short string describing missing evidence. No links.",
         framework.goals.map((g) => g.id + " " + g.title).join("; "),
       ].join("\n"),
     },

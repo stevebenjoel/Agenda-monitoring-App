@@ -239,7 +239,19 @@ export async function completion(messages, settings, send = fetch) {
       model: p.model,
       ...(settings.json && url && new URL(url).hostname === "openrouter.ai"
         ? {
-            response_format: { type: "json_object" },
+            response_format: settings.schema
+              ? {
+                  type: "json_schema",
+                  json_schema: {
+                    name: "news_research",
+                    strict: true,
+                    schema: settings.schema,
+                  },
+                }
+              : { type: "json_object" },
+            ...(settings.schema
+              ? { provider: { require_parameters: true } }
+              : {}),
             reasoning: { enabled: false },
           }
         : {}),
@@ -265,7 +277,7 @@ export async function completion(messages, settings, send = fetch) {
     input <= 0 ||
     output < 0
   )
-    throw Error("Unconfirmed usage");
+    throw Object.assign(Error("Unconfirmed usage"), { generation: data.id });
   const meter = {
     input,
     output,

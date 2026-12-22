@@ -5,7 +5,7 @@ test("traceability checks all baseline excerpts, unique IDs and existing evidenc
   const r = verify(matrix);
   assert.equal(r.requirements, 215);
   assert.equal(r.checks.length, 15);
-  assert.equal(r.features, 103);
+  assert.equal(r.features, 110);
   assert.equal(r.strategicModules, 10);
   assert.equal(r.supplement.length, 26);
 });

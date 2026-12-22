@@ -1,10 +1,11 @@
+import { queueReceipt } from "./receipts.mjs";
+import { newsSchema, parseNews } from "./news-json.mjs";
 import { randomUUID } from "node:crypto";
 import {
   analysisId,
   fullId,
   storyDigest,
   indexFinding,
-  rows,
 } from "./news-projects.mjs";
 import { readingLanguage, permits } from "./news-analysis.mjs";
 import { cleanUrl } from "./feeds.mjs";
@@ -48,70 +49,106 @@ export function selectStories(stories, hosts) {
       }
   return result;
 }
+import { allowed, scope, scan, readiness } from "./preflight-news.mjs";
 export async function queueOriginals(db, cfg, now) {
-  if (now < cfg.scan) return;
+  if (now < cfg.nextSelect || cfg.mode === "preview") return;
   const n = await db.count("fullResearch", { batch: "Pilot" });
-  if (n >= 100 && cfg.mode === "pilot") {
-    cfg.scan = now + 600000;
+  const batch = n < 100 ? "Pilot" : "Backlog";
+  if (
+    n >= 100 &&
+    (cfg.mode !== "backlog" ||
+      !(await db.get("events", key("accept-pilot", "v1"))))
+  ) {
+    cfg.nextSelect = now + 60000;
     return;
   }
-  if (n >= 100 && !(await db.get("events", key("accept-pilot", "v1")))) {
-    cfg.scan = now + 60000;
-    return;
-  }
-  if (!cfg.page?.length) {
-    const page = await db.list(
-      "newsStories",
-      {},
-      500,
-      "$createdAt",
-      cfg.cursor,
-    );
-    cfg.cursor = page.length === 500 ? page.at(-1).$id : undefined;
-    const prior = await rows(db, "fullResearch", page.map(fullId));
-    cfg.page = selectStories(
-      page.filter((s) => !prior.has(fullId(s))),
-      cfg.articleHosts,
-    );
-    if (!cfg.page.length) {
-      cfg.scan = now + (cfg.cursor ? 1000 : 300000);
+  if (!cfg.selection?.length) {
+    if (
+      batch === "Pilot" &&
+      (await db.count("articleChecks", { reason: "Eligible" })) < 100 - n
+    ) {
+      cfg.nextSelect = now + 60000;
       return;
     }
+    const { ready } = await readiness(
+      db,
+      scope(cfg),
+      now,
+      await db.list("publisherRights"),
+      true,
+    );
+    if (ready.length < (batch === "Pilot" ? 100 - n : 1)) {
+      cfg.nextSelect = now + 60000;
+      return;
+    }
+    cfg.selection = selectStories(ready, cfg.articleHosts);
   }
-  const batch = n < 100 ? "Pilot" : "Backlog";
-  for (const s of cfg.page.splice(0, Math.min(10, n < 100 ? 100 - n : 10))) {
-    await db.transaction(async (t) => {
-      const id = fullId(s);
-      if (
-        (await t.get("fullResearch", id)) ||
-        (batch === "Pilot" && (await t.count("fullResearch", { batch })) >= 100)
-      )
-        return;
-      const src = await t.get("newsSources", s.source);
-      if (!permits(cfg, src)) return;
-      const held =
-        (await t.get("charges", analysisId(s)))?.state === "Reserved";
-      await t.add("fullResearch", id, {
-        batch,
-        story: s.$id,
-        digest: s.digest,
-        actor: "news-desk",
-        url: s.url,
-        model: "-",
-        body: "-",
-        sourceHash: "-",
-        acquired: "-",
-        attempts: 0,
-        lead: "-",
-        lease: "-",
-        state: held ? "Held" : "Queued",
-        reason: held ? "Reconcile prior charge first" : "Awaiting original",
-        wake: held ? never : iso(now),
-      });
-    });
-  }
+  for (const s of cfg.selection.splice(
+    0,
+    Math.min(10, batch === "Pilot" ? 100 - n : 10),
+  ))
+    await scheduleChecked(db, cfg, s, batch, now);
 }
-async function eligible(t, j, cfg) {
+export async function scheduleChecked(db, cfg, s, batch, now) {
+  await db.transaction(async (t) => {
+    const id = fullId(s);
+    if (
+      (await t.get("fullResearch", id)) ||
+      (batch === "Pilot" && (await t.count("fullResearch", { batch })) >= 100)
+    )
+      return;
+    const check = await t.get("articleChecks", id);
+    if (
+      !check ||
+      check.scope !== scope(cfg) ||
+      now - Date.parse(check.checked) >= 86400000 ||
+      !(await allowed(t, { $id: id, url: check.url, digest: s.digest }, now))
+    )
+      return;
+    const current = await t.get("newsStories", s.$id);
+    if (
+      !current ||
+      fullId(current) !== id ||
+      storyDigest(current) !== current.digest ||
+      !permits(cfg, await t.get("newsSources", current.source))
+    )
+      return;
+    if (
+      (await t.get("charges", id)) ||
+      (await t.get("charges", analysisId(current)))?.state === "Reserved"
+    )
+      return;
+    const cache = await t.get(
+      "researchCache",
+      key("article-v1", check.url, s.digest),
+    );
+    if (
+      !cache ||
+      cache.digest !== check.sourceHash ||
+      sha(cache.content) !== cache.digest ||
+      (await t.list("fullResearch", { sourceHash: cache.digest }, 1)).length
+    )
+      return;
+    await t.add("fullResearch", id, {
+      batch,
+      story: s.$id,
+      digest: s.digest,
+      actor: "news-desk",
+      url: check.url,
+      model: "-",
+      body: "-",
+      sourceHash: cache.digest,
+      acquired: cache.at,
+      attempts: 0,
+      lead: "-",
+      lease: "-",
+      state: "Queued",
+      reason: "Checked original",
+      wake: iso(now),
+    });
+  });
+}
+async function eligible(t, j, cfg, now) {
   const s = await t.get("newsStories", j.story);
   if (
     !s ||
@@ -123,6 +160,7 @@ async function eligible(t, j, cfg) {
     return;
   if (
     cleanUrl(j.url) !== j.url ||
+    !(await allowed(t, j, now)) ||
     !cfg.articleHosts.has(new URL(j.url).hostname)
   )
     return;
@@ -132,10 +170,21 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   if (!cfg) return;
   const now = clock(),
     gate = await controls(db);
-  if (gate.paused || !gate.paid) return;
+  if (gate.paused) return;
+  if (cfg.mode === "preview") {
+    await scan(db, cfg, now, selectStories);
+    return;
+  }
+  if (!gate.paid) return;
   const [due] = await db.due("fullResearch", "wake", iso(now), 1);
   if (!due) {
     await queueOriginals(db, cfg, now);
+    if (
+      !cfg.selection?.length &&
+      (cfg.mode === "backlog" ||
+        (await db.count("fullResearch", { batch: "Pilot" })) < 100)
+    )
+      await scan(db, cfg, now, selectStories);
     return;
   }
   const id = due.$id,
@@ -143,6 +192,12 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   const claim = await db.transaction(async (t) => {
     const j = await t.get("fullResearch", id);
     if (!j || j.wake > iso(now)) return;
+    if (
+      j.batch === "Backlog" &&
+      (cfg.mode !== "backlog" ||
+        !(await t.get("events", key("accept-pilot", "v1"))))
+    )
+      return;
     if (j.state === "Running" || (await t.get("charges", id)))
       return void (await t.patch(
         "fullResearch",
@@ -159,7 +214,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         id,
         terminal("Held", "Reconcile prior charge first"),
       ));
-    const s = await eligible(t, j, cfg);
+    const s = await eligible(t, j, cfg, now);
     if (!s)
       return void (await t.patch(
         "fullResearch",
@@ -229,8 +284,9 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     if (job?.lease !== lease || job.wake <= iso(clock())) return;
     if (
       cache.url !== j.url ||
+      (j.sourceHash !== "-" && j.sourceHash !== cache.digest) ||
       sha(cache.content) !== cache.digest ||
-      !(await eligible(t, job, cfg))
+      !(await eligible(t, job, cfg, clock()))
     )
       return void (await t.patch(
         "fullResearch",
@@ -291,6 +347,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   });
   if (!authorized) return;
   let meter,
+    generation,
     result,
     reason = "Unknown usage. Reconcile before any further work.";
   try {
@@ -301,12 +358,16 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
       !current.paid ||
       live.lease !== lease ||
       live.wake <= iso(clock()) ||
-      !(await eligible(db, live, cfg))
+      !(await eligible(db, live, cfg, clock()))
     ) {
       meter = { input: 0, output: 0, cost: 0 };
       reason = "Stopped before dispatch";
     } else {
-      const res = await completion(input, cfg, send);
+      const res = await completion(
+        input,
+        { ...cfg, schema: newsSchema(true) },
+        send,
+      );
       meter = res.meter;
       if (meter.over || res.truncated)
         reason = meter.over ? "Metering overrun" : "Output token limit";
@@ -314,11 +375,12 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         result = validateOriginal(
           s,
           cache.content,
-          JSON.parse(res.content),
+          parseNews(res.content),
           target,
         );
     }
   } catch (e) {
+    generation = e.generation;
     if (meter)
       reason =
         e instanceof SyntaxError
@@ -331,9 +393,10 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   }
   await db.transaction(async (t) => {
     if (meter) await settle(t, id, meter);
+    else await queueReceipt(t, id, generation, clock());
     const live = await t.get("fullResearch", id);
     if (live?.lease !== lease || live.wake <= iso(clock())) return;
-    if (!(await eligible(t, live, cfg)))
+    if (!(await eligible(t, live, cfg, clock())))
       return t.patch(
         "fullResearch",
         id,

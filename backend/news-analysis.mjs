@@ -1,3 +1,5 @@
+import { queueReceipt } from "./receipts.mjs";
+import { newsSchema, parseNews } from "./news-json.mjs";
 import { randomUUID } from "node:crypto";
 import { framework, mapObjective } from "../research/framework.mjs";
 import {
@@ -121,10 +123,10 @@ function messages(s, target) {
           "), category (Progress, Setback, Policy, Other or Unclear), stage (" +
           stages.join(", ") +
           "), stageQuote (short exact original phrase supporting stage, empty if Unknown), facts (object), goals (array).",
-        "Always include english, category, stage, language, facts and goals. Use {} and [] for missing facts and goals. Copy each number once per original occurrence, even repeated headline numbers. Preserve decimal and grouping punctuation, signs and percentages. Never convert digits to words or add numbers. Keep all digits, currencies, qualifiers and units. Distinguish promises from delivery. Return no facts or goals for Other. Use Unknown for unsupported stage.",
+        "Always include english, category, stage, language, facts and goals. Use empty arrays for missing fact fields and goals. Copy each number once per original occurrence, even repeated headline numbers. Preserve decimal and grouping punctuation, signs and percentages. Never convert digits to words or add numbers. Keep all digits, currencies, qualifiers and units. Distinguish promises from delivery. Return no facts or goals for Other. Use Unknown for unsupported stage.",
         "Facts keys: " +
           fields.join(", ") +
-          ". Each is an array of up to three short verbatim continuous original quotes (max 140 characters each), including quantities and units where stated. Omit missing keys. Do not translate these quotes.",
+          ". Each is an array of up to three short verbatim continuous original quotes (max 140 characters each), including quantities and units where stated. Use empty arrays for absent facts. Do not translate these quotes.",
         "Goals: up to three objects {id,quote} with integer Agenda 2063 goal ID and verbatim original supporting phrase (max 140 characters). Abstain if unsupported. Goal list:",
         framework.goals.map((g) => g.id + " " + g.title).join("; "),
       ].join("\n"),
@@ -491,6 +493,7 @@ export async function analysisTick(db, cfg, send, clock) {
     return;
   }
   let meter,
+    generation,
     body = "-",
     reason = "Unknown usage · review reservation";
   try {
@@ -505,30 +508,23 @@ export async function analysisTick(db, cfg, send, clock) {
       meter = { input: 0, output: 0, cost: 0 };
       reason = "Stopped before dispatch";
     } else {
-      const res = await completion(task.input, { ...cfg, json: true }, send);
+      const res = await completion(
+        task.input,
+        { ...cfg, json: true, schema: newsSchema(false) },
+        send,
+      );
       meter = res.meter;
       reason = meter.over ? "Metering overrun" : "Model output rejected";
       if (res.truncated) reason = "Output token limit";
       else if (!meter.over) {
         body = JSON.stringify(
-          extract(
-            task.s,
-            JSON.parse(
-              typeof res.content === "string"
-                ? (res.content
-                    .trim()
-                    .match(
-                      /^\x60\x60\x60(?:json)?\s*(\{[\s\S]*\})\s*\x60\x60\x60$/i,
-                    )?.[1] ?? res.content)
-                : "",
-            ),
-            task.target,
-          ),
+          extract(task.s, parseNews(res.content), task.target),
         );
         reason = "Unverified · staff review required";
       }
     }
   } catch (e) {
+    generation = e.generation;
     if (meter)
       reason =
         e instanceof InvalidDraft
@@ -540,6 +536,7 @@ export async function analysisTick(db, cfg, send, clock) {
   }
   await db.transaction(async (t) => {
     if (meter) await settle(t, id, meter);
+    else await queueReceipt(t, id, generation, clock());
     const row = await t.get("newsAnalyses", id);
     if (
       row?.state !== "Running" ||

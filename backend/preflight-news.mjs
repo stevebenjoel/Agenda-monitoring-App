@@ -1,0 +1,407 @@
+import { parse } from "parse5";
+import { cleanUrl } from "./feeds.mjs";
+import { key, iso } from "./spending.mjs";
+import { Failure } from "./administration.mjs";
+import { analysisId, fullId, storyDigest, rows } from "./news-projects.mjs";
+import { readingLanguage, permits } from "./news-analysis.mjs";
+import { sourceText, originalMessages, sha } from "./original.mjs";
+const google = "news.google.com";
+const day = 86400000;
+export const grantId = (host) => key("publisher-rights", host);
+export const scope = (cfg) =>
+  sha(
+    JSON.stringify([
+      [...cfg.articleHosts].sort(),
+      [...cfg.hosts].sort(),
+      !!cfg.tavily,
+      cfg.target,
+      cfg.policy.model,
+    ]),
+  );
+export const cacheKey = (url, digest) => key("article-v1", url, digest);
+const domain = (url) => (cleanUrl(url) ? new URL(url).hostname : "");
+export async function permission(t, actor, x, now) {
+  const host = typeof x.host === "string" ? x.host.trim().toLowerCase() : "";
+  const id = grantId(host);
+  if (
+    !actor.permissions.includes("manage") ||
+    x.consent !== true ||
+    !host ||
+    !/^[a-z0-9.-]+$/.test(host) ||
+    host.length > 253 ||
+    [google, "api.tavily.com"].includes(host) ||
+    domain("https://" + host) !== host
+  )
+    throw new Failure(
+      403,
+      "Administrator confirmation and exact publisher hostname required.",
+    );
+  const old = await t.get("publisherRights", id);
+  if ((old?.revision || 0) !== x.revision)
+    throw new Failure(409, "Reload the permissions registry.");
+  const revoke = x.state === "Revoked";
+  if (
+    revoke
+      ? !old
+      : x.state !== "Approved" ||
+        !cleanUrl(x.authority) ||
+        cleanUrl(x.authority) !== x.authority ||
+        x.authority.length > 512 ||
+        !/^\d{4}-\d\d-\d\d$/.test(x.expires) ||
+        !(Date.parse(x.expires) > now) ||
+        iso(Date.parse(x.expires)).slice(0, 10) !== x.expires
+  )
+    throw new Failure(
+      422,
+      "Check the rights evidence URL and future expiry date.",
+    );
+  const data = {
+    host,
+    authority: revoke ? old.authority : x.authority,
+    expires: revoke ? old.expires : iso(Date.parse(x.expires)),
+    state: x.state,
+    reviewer: actor.account,
+    revision: x.revision + 1,
+  };
+  await t[old ? "patch" : "add"]("publisherRights", id, data);
+  await t.add("events", key("rights", host, data.revision), {
+    actor: actor.account,
+    subject: id,
+    action:
+      x.state +
+      " full article rights v" +
+      data.revision +
+      " " +
+      key(data.authority, data.expires),
+  });
+}
+export function validGrant(grant, now) {
+  return grant?.state === "Approved" && Date.parse(grant.expires) > now;
+}
+// Only inspect the public redirect or explicit publisher metadata. Never execute page scripts.
+export async function resolveArticle(s, cfg, host) {
+  const valid = (url) => {
+    const u = cleanUrl(url);
+    return u &&
+      u.length <= 1024 &&
+      domain(u) === host &&
+      new URL(u).pathname !== "/"
+      ? u
+      : null;
+  };
+  if (domain(s.url) !== google) return valid(s.url);
+  if (
+    host === google ||
+    domain(s.publisherUrl) !== host ||
+    !cfg.articleHosts.has(host) ||
+    !cfg.hosts.has(google)
+  )
+    return null;
+  const direct = valid(new URL(s.url).searchParams.get("url"));
+  if (direct) return direct;
+  // Match already discovered publisher URLs only on an unambiguous title and country.
+  const title = s.title?.replace(/\s+-\s+[^-]{1,80}$/u, "").trim();
+  if (title?.length >= 24 && cfg.related) {
+    const hits = new Set(
+      cfg.related
+        .filter(
+          (other) =>
+            other.country === s.country &&
+            other.title === title &&
+            valid(other.url),
+        )
+        .map((other) => valid(other.url)),
+    );
+    if (hits.size === 1) return [...hits][0];
+  }
+  const response = await cfg.read(s.url, { Accept: "text/html" }, true);
+  if (response.location) return valid(response.location);
+  const links = new Set();
+  function visit(node) {
+    const attrs = Object.fromEntries(
+      (node.attrs || []).map((a) => [a.name, a.value]),
+    );
+    const url =
+      node.tagName === "link" && attrs.rel === "canonical"
+        ? attrs.href
+        : node.tagName === "meta" && attrs.property === "og:url"
+          ? attrs.content
+          : node.tagName === "meta" &&
+              attrs["http-equiv"]?.toLowerCase() === "refresh"
+            ? attrs.content?.match(/^\s*\d+;\s*url=(.+)$/i)?.[1]
+            : null;
+    const v = valid(url);
+    if (v) links.add(v);
+    for (const child of node.childNodes || []) visit(child);
+  }
+  visit(parse(response.body || ""));
+  return links.size === 1 ? [...links][0] : null;
+}
+export async function allowed(t, job, now) {
+  const check = await t.get("articleChecks", job.$id);
+  if (
+    !check ||
+    check.url !== job.url ||
+    check.reason !== "Eligible" ||
+    check.digest !== job.digest ||
+    check.host !== domain(job.url)
+  )
+    return false;
+  const g = await t.get("publisherRights", grantId(check.host));
+  return validGrant(g, now) && g.revision === check.revision;
+}
+export async function inspectStory(db, cfg, s, now, prior) {
+  const id = fullId(s),
+    host = domain(s.url) === google ? domain(s.publisherUrl) : domain(s.url);
+  const info = {
+    story: s.$id,
+    digest: s.digest,
+    host: host || "-",
+    url: "-",
+    revision: 0,
+    checked: iso(now),
+    sourceHash: "-",
+    country: s.country,
+    scope: scope(cfg),
+    attempts: 0,
+  };
+  async function record(reason, cache) {
+    await db.transaction(async (t) => {
+      if (await t.get("fullResearch", id)) return;
+      if (cache) {
+        const grant = await t.get("publisherRights", grantId(host));
+        if (!validGrant(grant, now) || grant.revision !== info.revision) return;
+        const cid = cacheKey(info.url, s.digest),
+          old = await t.get("researchCache", cid);
+        await t[old ? "patch" : "add"]("researchCache", cid, cache);
+      }
+      await t[(await t.get("articleChecks", id)) ? "patch" : "add"](
+        "articleChecks",
+        id,
+        { ...info, reason },
+      );
+    });
+    return reason;
+  }
+  if (!cfg.articleHosts.has(host))
+    return record(host ? "Host disabled" : "Publisher unknown");
+  const grant = await db.get("publisherRights", grantId(host));
+  if (!validGrant(grant, now)) return record("Permission missing or expired");
+  info.revision = grant.revision;
+  if (
+    !permits(cfg, await db.get("newsSources", s.source)) ||
+    storyDigest(s) !== s.digest
+  )
+    return record("Inactive or changed");
+  if (
+    (await db.get("charges", analysisId(s)))?.state === "Reserved" ||
+    (await db.get("charges", id))
+  )
+    return record("Charge held");
+  let cache;
+  try {
+    const url = await resolveArticle(s, cfg, host);
+    if (!url) return record("Unresolved link");
+    info.url = url;
+    const { body } = await cfg.read(url, { Accept: "text/html" });
+    const content = sourceText(body);
+    if (
+      Buffer.byteLength(
+        JSON.stringify(
+          originalMessages(s, content, readingLanguage(s.country, cfg.target)),
+        ),
+      ) > cfg.policy.contextBytes
+    )
+      return record("Article too large");
+    info.sourceHash = sha(content);
+    cache = { url, content, at: iso(now), digest: info.sourceHash };
+  } catch {
+    info.attempts = (prior?.attempts || 0) + 1;
+    return record(info.attempts < 3 ? "Retry" : "Unavailable");
+  }
+  return record("Eligible", cache);
+}
+export async function scan(db, cfg, now, order) {
+  if (now < cfg.scan) return;
+  if (!cfg.page?.length) {
+    const page = await db.list(
+      "newsStories",
+      {},
+      500,
+      "$createdAt",
+      cfg.cursor,
+    );
+    cfg.cursor = page.length === 500 ? page.at(-1).$id : undefined;
+    const ids = page.map(fullId);
+    const sources = await rows(
+      db,
+      "newsSources",
+      page.map((s) => s.source),
+    );
+    cfg.related = page.filter(
+      (s) =>
+        permits(cfg, sources.get(s.source)) &&
+        storyDigest(s) === s.digest &&
+        cfg.articleHosts.has(domain(s.url)),
+    );
+    const jobs = await rows(db, "fullResearch", ids),
+      checks = await rows(db, "articleChecks", ids);
+    const grants = await rows(
+      db,
+      "publisherRights",
+      [...cfg.articleHosts].map(grantId),
+    );
+    const fingerprint = scope(cfg);
+    cfg.page = order(
+      page.filter((s) => {
+        const id = fullId(s),
+          p = checks.get(id);
+        if (jobs.has(id)) return false;
+        if (!p || p.scope !== fingerprint) return true;
+        const age = now - Date.parse(p.checked);
+        if (p.reason === "Retry") return age >= 60000 * 4 ** (p.attempts - 1);
+        if (p.reason === "Charge held") return age >= 600000;
+        const g = grants.get(grantId(p.host));
+        return (
+          age >= day ||
+          ((g?.revision || 0) !== p.revision && validGrant(g, now))
+        );
+      }),
+      cfg.articleHosts,
+    ).map((s) => [s, checks.get(fullId(s))]);
+    if (!cfg.page.length) {
+      cfg.scan = now + (cfg.cursor ? 1000 : 60000);
+      return;
+    }
+  }
+  for (const [s, p] of cfg.page.splice(0, 1)) {
+    await inspectStory(
+      db,
+      cfg,
+      s,
+      now,
+      p && now - Date.parse(p.checked) < day ? p : null,
+    );
+  }
+}
+// Count only fresh, distinct, permission-bound articles. Never count pending downloads.
+export async function readiness(
+  db,
+  fingerprint,
+  now,
+  grants,
+  selection = false,
+) {
+  const counts = {},
+    ready = [],
+    hashes = new Set(),
+    covered = new Set();
+  if (!fingerprint) return { counts, ready, covered: 0 };
+  const byHost = new Map(grants.map((g) => [g.host, g]));
+  if (!selection) {
+    const exclusions = [
+      "Host disabled",
+      "Publisher unknown",
+      "Permission missing or expired",
+      "Inactive or changed",
+      "Charge held",
+      "Unresolved link",
+      "Article too large",
+      "Retry",
+      "Unavailable",
+    ];
+    while (exclusions.length)
+      await Promise.all(
+        exclusions.splice(0, 3).map(async (reason) => {
+          const n = await db.count("articleChecks", {
+            scope: fingerprint,
+            reason,
+          });
+          if (n) counts[reason] = n;
+        }),
+      );
+  }
+  let after;
+  do {
+    const page = await db.list(
+      "articleChecks",
+      { scope: fingerprint, reason: "Eligible" },
+      100,
+      "$createdAt",
+      after,
+    );
+    const candidates = page;
+    const [jobs, stories, cache] = await Promise.all([
+      rows(
+        db,
+        "fullResearch",
+        page.map((r) => r.$id),
+      ),
+      rows(
+        db,
+        "newsStories",
+        candidates.map((r) => r.story),
+      ),
+      rows(
+        db,
+        "researchCache",
+        candidates.map((r) => cacheKey(r.url, r.digest)),
+      ),
+    ]);
+    const sources = await rows(
+      db,
+      "newsSources",
+      [...stories.values()].map((s) => s.source),
+    );
+    const charges = await rows(
+      db,
+      "charges",
+      candidates.flatMap((r) => [
+        r.$id,
+        analysisId({ $id: r.story, digest: r.digest }),
+      ]),
+    );
+    const used = new Set();
+    if (candidates.length)
+      for (const j of await db.list(
+        "fullResearch",
+        { sourceHash: [...new Set(candidates.map((r) => r.sourceHash))] },
+        1000,
+      ))
+        used.add(j.sourceHash);
+    for (const r of page) {
+      if (jobs.has(r.$id)) continue;
+      let reason = r.reason;
+      if (reason === "Eligible") {
+        const g = byHost.get(r.host),
+          s = stories.get(r.story);
+        if (!validGrant(g, now) || g.revision !== r.revision)
+          reason = "Permission missing or expired";
+        else if (
+          now - Date.parse(r.checked) >= day ||
+          !s ||
+          fullId(s) !== r.$id ||
+          sources.get(s.source)?.state !== "Active"
+        )
+          reason = "Stale";
+        else if (cache.get(cacheKey(r.url, r.digest))?.digest !== r.sourceHash)
+          reason = "Cache missing";
+        else if (
+          charges.has(r.$id) ||
+          charges.get(analysisId(s))?.state === "Reserved"
+        )
+          reason = "Charge held";
+        else if (hashes.has(r.sourceHash) || used.has(r.sourceHash))
+          reason = "Duplicate";
+        else {
+          ready.push({ ...s, url: r.url });
+          hashes.add(r.sourceHash);
+          covered.add(s.country);
+        }
+      }
+      counts[reason] = (counts[reason] || 0) + 1;
+    }
+    after = page.length === 100 ? page.at(-1).$id : null;
+  } while (after);
+  return { counts, ready, covered: covered.size };
+}

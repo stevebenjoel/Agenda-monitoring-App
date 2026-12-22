@@ -251,7 +251,13 @@ test("concurrent workers never re-dispatch on unknown usage, and administrator c
   assert.equal(count, 1);
   const [c] = await f.db.list("charges");
   assert.equal(c.state, "Reserved");
-  await f.act({ action: "reconcile", id: c.$id, amount: 850, consent: true });
+  await f.act({
+    action: "reconcile",
+    id: c.$id,
+    reference: "receipt-123",
+    amount: 850,
+    consent: true,
+  });
   assert.equal((await f.db.get("charges", c.$id)).state, "Reconciled");
 });
 test("malformed content is metered, overrun stops AI and withdrawals discard in-flight drafts", async () => {

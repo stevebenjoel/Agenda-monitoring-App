@@ -728,6 +728,18 @@ try {
   await click("Research Director");
   await click("Original research");
   await page.getByText(/selected .* validated drafts/).waitFor();
+  await page.getByRole("heading", { name: "Pilot readiness" }).waitFor();
+  await page.getByText(/Publisher permissions ·/).click();
+  await page.getByLabel("Publisher hostname").fill("publisher.example");
+  await page
+    .getByLabel("Rights evidence URL")
+    .fill("https://publisher.example/license");
+  await page.getByLabel("Permission expiry").fill("2035-01-01");
+  await page.getByLabel(/I confirmed retrieval/).check();
+  await click("Save permission");
+  await page.getByText(/Publisher permissions · 1/).waitFor();
+  await page.getByText("News reservations", { exact: true }).click();
+  await page.getByText("No reservations on this page.").waitFor();
   await click("News & sources");
   await page.getByText("Register a source").click();
   await page.getByLabel("Publisher or provider").fill("Example press");

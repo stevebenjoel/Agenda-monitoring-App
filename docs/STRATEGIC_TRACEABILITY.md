@@ -1,4 +1,6 @@
-# Phase 49 • Strategic crosswalk
+# Phase 49.1 • Strategic crosswalk
+
+[Research pilot controls](PHASE49_1.md) extend source acquisition and quality (LINK-491, RIGHTS-491, JSON-491), operational oversight (COST-491, BUILD-491) and representative pilot selection (SELECT-491, READY-491). See tests/phase491.test.mjs and tests/full-research.test.mjs. Publisher consent, provider receipts and real multilingual pilot acceptance still require operational evidence.
 
 [Original research and retrieval](PHASE49.md) extend coverage, evidence review and access through FULL-49, BATCH-49, LEAD-49, REQUEST-49 and DESK-49. See tests/full-research.test.mjs and tests/deployment.mjs. Live multilingual accuracy, publisher access, representative releases and completion of the production backlog remain open.
 
