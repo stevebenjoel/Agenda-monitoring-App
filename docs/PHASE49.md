@@ -2,6 +2,8 @@
 
 ## Operator checklist
 
+Use the corrected v24 schema for provisioning, backup and restore. The legacy Appwrite server rejected the initial 16,000-character inline declaration for `fullResearch.body`. The corrected declaration uses 20,000 characters for off-page storage. The application still checks drafts against 16,000 characters. Keep the v23 backup with its matching recovery code.
+
 - [ ] Record the current web and worker image digests. Pause collection, drain active requests and stop the old worker. In a maintenance window, use the **previous release** and the isolated backup environment to run `pnpm backup`. Set `BACKUP_FILE` to the returned archive name and run `pnpm backup:verify`. Keep the archive, encryption key and recovery instructions separate. Stop on failure.
 - [ ] On the new revision with Node 24 and the locked pnpm dependencies, run `pnpm install --frozen-lockfile` and `pnpm schema:plan`. Use a separate provisioning process with APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, APPWRITE_DATABASE_ID, APPWRITE_BUCKET_ID and APPWRITE_SCHEMA_KEY. Run `pnpm schema:apply`, then `pnpm schema:check`. Expect v24 with 73 tables. The three additions are fullResearch, researchCache and dataRequests. Keep their rows private. No bucket changes. Never attach the provisioning key to either service.
 - [ ] Deploy the same commit to the Dockerfile web and worker targets. Keep existing service credentials separate. Use the v24 revision for subsequent backups and test a restore in isolation. Verify web /health and /ready and run `node backend/runtime-check.mjs worker` in the isolated worker environment. Keep one private AU55 instance with the existing Node /ready check on port 8080.

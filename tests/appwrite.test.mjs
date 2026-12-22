@@ -40,6 +40,15 @@ test("offline by default, partial runtime settings and mixed keys fail closed", 
   assert.throws(() => config({ ...env, APPWRITE_SCHEMA_KEY: "b".repeat(40) }));
   assert.throws(() => config({ ...env, APPWRITE_DATABASE_ID: "bad/id" }));
 });
+test("legacy Appwrite keeps long research payloads outside the inline row budget", () => {
+  for (const [name, field] of [
+    ["fullResearch", "body"],
+    ["researchCache", "content"],
+  ]) {
+    const { columns } = tables.find((t) => t.tableId === name);
+    assert.ok(columns.find((c) => c.key === field).size > 16383);
+  }
+});
 function schemaTransport() {
   const client = new Client()
     .setEndpoint("https://appwrite.example/v1")

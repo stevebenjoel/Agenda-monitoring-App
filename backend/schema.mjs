@@ -19,7 +19,9 @@ const spec = {
       sourceHash: hash,
       acquired: 24,
       model: 80,
-      body: 16000,
+      // Keep the 16,000-character application limit. A larger storage
+      // declaration selects off-page text on legacy Appwrite servers.
+      body: 20000,
       lead: id,
     },
     ["story", "wake", "batch", "state", "sourceHash", "lead"],
