@@ -1,4 +1,6 @@
-# Phase 49.1 • Strategic crosswalk
+# Phase 49.2 • Strategic crosswalk
+
+[Article rights and primary evidence](PHASE49_2.md) extends source governance (LICENCE-492, USES-492, PERMIT-492) and verified intelligence (SOURCE-492, COMPARE-492). See tests/phase492.test.mjs. Additional agencies use reviewed manual inputs. Live grants, all external permissions and production comparisons remain operational work.
 
 [Research pilot controls](PHASE49_1.md) extend source acquisition and quality (LINK-491, RIGHTS-491, JSON-491), operational oversight (COST-491, BUILD-491) and representative pilot selection (SELECT-491, READY-491). See tests/phase491.test.mjs and tests/full-research.test.mjs. Publisher consent, provider receipts and real multilingual pilot acceptance still require operational evidence.
 

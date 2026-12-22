@@ -21,6 +21,17 @@ const host = "press.example",
   url = "https://press.example/solar";
 const permit = {
   action: "newsPermission",
+  basis: "Agreement",
+  purposes: [
+    "discovery",
+    "metadata",
+    "retrieval",
+    "cache",
+    "AI",
+    "translation",
+    "commercial",
+    "republication",
+  ],
   state: "Approved",
   consent: true,
   revision: 0,

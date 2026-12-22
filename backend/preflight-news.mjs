@@ -5,12 +5,22 @@ import { Failure } from "./administration.mjs";
 import { analysisId, fullId, storyDigest, rows } from "./news-projects.mjs";
 import { readingLanguage, permits } from "./news-analysis.mjs";
 import { sourceText, originalMessages, sha } from "./original.mjs";
+import {
+  policyFor,
+  policyId,
+  permitsRead,
+  decide,
+  writeDecision,
+  bound,
+  reasons,
+} from "./article-rights.mjs";
 const google = "news.google.com";
 const day = 86400000;
 export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
+      "49.2",
       [...cfg.articleHosts].sort(),
       [...cfg.hosts].sort(),
       !!cfg.tavily,
@@ -43,9 +53,10 @@ export async function permission(t, actor, x, now) {
   if (
     revoke
       ? !old
-      : x.state !== "Approved" ||
+      : !["Approved", "Requested", "Restricted"].includes(x.state) ||
         !cleanUrl(x.authority) ||
         cleanUrl(x.authority) !== x.authority ||
+        new URL(x.authority).search ||
         x.authority.length > 512 ||
         !/^\d{4}-\d\d-\d\d$/.test(x.expires) ||
         !(Date.parse(x.expires) > now) ||
@@ -59,10 +70,16 @@ export async function permission(t, actor, x, now) {
     host,
     authority: revoke ? old.authority : x.authority,
     expires: revoke ? old.expires : iso(Date.parse(x.expires)),
-    state: x.state,
+    state: x.state === "Approved" ? "Scoped" : x.state,
     reviewer: actor.account,
     revision: x.revision + 1,
   };
+  await t.add("rightsPolicies", policyId(host, data.revision), {
+    ...data,
+    ...(revoke
+      ? { basis: "-", purposes: "-" }
+      : policyFor(x, host, data.revision)),
+  });
   await t[old ? "patch" : "add"]("publisherRights", id, data);
   await t.add("events", key("rights", host, data.revision), {
     actor: actor.account,
@@ -76,7 +93,7 @@ export async function permission(t, actor, x, now) {
   });
 }
 export function validGrant(grant, now) {
-  return grant?.state === "Approved" && Date.parse(grant.expires) > now;
+  return grant?.state === "Scoped" && Date.parse(grant.expires) > now;
 }
 // Only inspect the public redirect or explicit publisher metadata. Never execute page scripts.
 export async function resolveArticle(s, cfg, host) {
@@ -148,9 +165,14 @@ export async function allowed(t, job, now) {
   )
     return false;
   const g = await t.get("publisherRights", grantId(check.host));
-  return validGrant(g, now) && g.revision === check.revision;
+  return (
+    validGrant(g, now) &&
+    g.revision === check.revision &&
+    (!job.sourceHash || job.sourceHash === check.sourceHash) &&
+    bound(check, await t.get("articleRights", job.$id))
+  );
 }
-export async function inspectStory(db, cfg, s, now, prior) {
+export async function inspectStory(db, cfg, s, now, prior, manual) {
   const id = fullId(s),
     host = domain(s.url) === google ? domain(s.publisherUrl) : domain(s.url);
   const info = {
@@ -165,12 +187,51 @@ export async function inspectStory(db, cfg, s, now, prior) {
     scope: scope(cfg),
     attempts: 0,
   };
+  const started = performance.now();
+  const time = () => now + Math.floor(performance.now() - started);
+  let decision;
   async function record(reason, cache) {
     await db.transaction(async (t) => {
-      if (await t.get("fullResearch", id)) return;
+      const job = await t.get("fullResearch", id);
       if (cache) {
-        const grant = await t.get("publisherRights", grantId(host));
-        if (!validGrant(grant, now) || grant.revision !== info.revision) return;
+        const active = await t.get("publisherRights", grantId(host));
+        if (!validGrant(active, time()) || active.revision !== info.revision) {
+          cache = null;
+          reason = "Permission missing or expired";
+        }
+      }
+      if (manual) {
+        if (
+          job?.url !== manual.url ||
+          job?.state !== "Queued" ||
+          job?.sourceHash !== "-" ||
+          job?.attempts !== manual.attempts ||
+          (await t.get("charges", id))
+        )
+          return;
+        const retry = reason === "Retry";
+        await t.patch(
+          "fullResearch",
+          id,
+          cache
+            ? {
+                sourceHash: cache.digest,
+                acquired: cache.at,
+                reason: "Checked original",
+              }
+            : {
+                state: retry ? "Queued" : "Unavailable",
+                wake: retry
+                  ? iso(now + 60000 * 4 ** manual.attempts)
+                  : "9999-12-31T00:00:00.000Z",
+                attempts: manual.attempts + 1,
+                reason,
+              },
+        );
+      } else if (job) return;
+      if (decision)
+        await writeDecision(t, id, info, { ...decision, reason }, now);
+      if (cache) {
         const cid = cacheKey(info.url, s.digest),
           old = await t.get("researchCache", cid);
         await t[old ? "patch" : "add"]("researchCache", cid, cache);
@@ -188,6 +249,14 @@ export async function inspectStory(db, cfg, s, now, prior) {
   const grant = await db.get("publisherRights", grantId(host));
   if (!validGrant(grant, now)) return record("Permission missing or expired");
   info.revision = grant.revision;
+  const policy = await db.get("rightsPolicies", policyId(host, grant.revision));
+  if (
+    !permitsRead(policy) ||
+    policy.state !== grant.state ||
+    policy.authority !== grant.authority ||
+    policy.expires !== grant.expires
+  )
+    return record("Retrieval restricted");
   if (
     !permits(cfg, await db.get("newsSources", s.source)) ||
     storyDigest(s) !== s.digest
@@ -200,10 +269,22 @@ export async function inspectStory(db, cfg, s, now, prior) {
     return record("Charge held");
   let cache;
   try {
-    const url = await resolveArticle(s, cfg, host);
+    const url = manual?.url || (await resolveArticle(s, cfg, host));
+    if (
+      manual &&
+      (domain(url) !== host ||
+        cleanUrl(url) !== url ||
+        prior.revision !== grant.revision)
+    )
+      return record("Unresolved link");
     if (!url) return record("Unresolved link");
     info.url = url;
+    const active = await db.get("publisherRights", grantId(host));
+    if (!validGrant(active, time()) || active.revision !== grant.revision)
+      return record("Permission missing or expired");
     const { body } = await cfg.read(url, { Accept: "text/html" });
+    decision = decide(body, policy, grant);
+    if (decision.reason !== "Eligible") return record(decision.reason);
     const content = sourceText(body);
     if (
       Buffer.byteLength(
@@ -300,6 +381,7 @@ export async function readiness(
   const byHost = new Map(grants.map((g) => [g.host, g]));
   if (!selection) {
     const exclusions = [
+      ...reasons,
       "Host disabled",
       "Publisher unknown",
       "Permission missing or expired",
@@ -331,6 +413,11 @@ export async function readiness(
       after,
     );
     const candidates = page;
+    const decisions = await rows(
+      db,
+      "articleRights",
+      page.map((r) => r.$id),
+    );
     const [jobs, stories, cache] = await Promise.all([
       rows(
         db,
@@ -375,7 +462,11 @@ export async function readiness(
       if (reason === "Eligible") {
         const g = byHost.get(r.host),
           s = stories.get(r.story);
-        if (!validGrant(g, now) || g.revision !== r.revision)
+        if (
+          !validGrant(g, now) ||
+          g.revision !== r.revision ||
+          !bound(r, decisions.get(r.$id))
+        )
           reason = "Permission missing or expired";
         else if (
           now - Date.parse(r.checked) >= day ||

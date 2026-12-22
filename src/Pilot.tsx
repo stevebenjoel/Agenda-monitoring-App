@@ -1,5 +1,8 @@
+import { Sources, type Source } from "./Primary";
 import type { FormEvent } from "react";
 type Grant = {
+  basis?: string;
+  uses?: string;
   host: string;
   authority: string;
   expires: string;
@@ -7,6 +10,18 @@ type Grant = {
   revision: number;
 };
 export type PilotInfo = {
+  agencies: string[];
+  primary: Source[];
+  purposes: string[];
+  decisions: {
+    url: string;
+    host: string;
+    license: string;
+    reason: string;
+    evidence: string;
+    checked: string;
+    revision: number;
+  }[];
   mode: string;
   matching: boolean;
   workers: number;
@@ -54,12 +69,13 @@ export function Pilot({
     d.eligible >= remaining;
   function grant(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const values = Object.fromEntries(form);
     const host = String(values.host).trim().toLowerCase();
     void save("newsPermission", {
       ...values,
       host,
-      state: "Approved",
+      purposes: form.getAll("purposes"),
       revision: d.grants.find((v) => v.host === host)?.revision || 0,
     });
   }
@@ -104,15 +120,22 @@ export function Pilot({
           <div key={g.host}>
             <p>
               {g.host} ·{" "}
-              {g.state === "Approved" && Date.parse(g.expires) <= Date.now()
-                ? "Expired"
-                : g.state}{" "}
-              · {g.expires.slice(0, 10)} ·{" "}
+              {g.state === "Approved"
+                ? "Legacy · renew"
+                : g.state !== "Scoped"
+                  ? g.state
+                  : Date.parse(g.expires) <= Date.now()
+                    ? "Expired"
+                    : Date.parse(g.expires) - Date.now() <= 30 * 86400000
+                      ? "Expiring within 30 days"
+                      : "Approved"}{" "}
+              · {g.basis} · {g.uses} · v{g.revision} · {g.expires.slice(0, 10)}{" "}
+              ·{" "}
               <a href={g.authority} target="_blank" rel="noreferrer">
                 Rights evidence
               </a>
             </p>
-            {admin && g.state === "Approved" && (
+            {admin && g.state !== "Revoked" && (
               <button
                 className="plain"
                 onClick={() =>
@@ -131,6 +154,47 @@ export function Pilot({
         {admin && (
           <form onSubmit={grant}>
             <label>
+              Permission status
+              <select name="state">
+                <option>Requested</option>
+                <option>Restricted</option>
+                <option>Approved</option>
+              </select>
+            </label>
+            <label>
+              Required licence
+              <select name="basis">
+                {[
+                  "CC BY 4.0",
+                  "CC BY-SA 4.0",
+                  "CC0",
+                  "Public Domain Mark",
+                  "OGL v3",
+                  "Agreement",
+                ].map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Agreement requires documented host-wide rights. For mixed sites
+              choose the exact required article licence. Requests only record
+              follow-up. Saving the same host supersedes its previous decision.
+            </p>
+            <fieldset>
+              <legend>Permitted uses for original research</legend>
+              {d.purposes.map((v) => (
+                <label key={v}>
+                  <input type="checkbox" name="purposes" value={v} />
+                  {v}
+                </label>
+              ))}
+            </fieldset>
+            <p>
+              Discovery, metadata and retrieval permit a temporary read. All
+              eight uses are required to enter the shared research pipeline.
+            </p>
+            <label>
               Publisher hostname
               <input required name="host" maxLength={253} />
             </label>
@@ -143,14 +207,39 @@ export function Pilot({
               <input required type="date" name="expires" />
             </label>
             <label>
-              <input required type="checkbox" /> I confirmed retrieval, private
-              caching and AI processing rights across this host, including any
-              exceptions.
+              <input required type="checkbox" /> I checked the evidence and
+              exceptions. For approval I confirmed automated access and the
+              selected rights, including attribution, downstream obligations and
+              third-party AI processing where selected.
             </label>
             <button className="plain">Save permission</button>
           </form>
         )}
       </details>
+      <details>
+        <summary>Recent article rights decisions</summary>
+        <p>
+          Latest 30 licence checks. Eligibility also depends on current
+          permissions, freshness and duplicate checks.
+        </p>
+        {d.decisions.map((v, i) => (
+          <p key={i}>
+            <a href={v.url} rel="noreferrer" target="_blank">
+              {v.host}
+            </a>{" "}
+            · {v.checked} · v{v.revision} · {v.reason} ·{" "}
+            <a href={v.evidence} rel="noreferrer" target="_blank">
+              {v.license}
+            </a>
+          </p>
+        ))}
+      </details>
+      <Sources
+        sources={d.primary}
+        agencies={d.agencies}
+        admin={admin}
+        save={save}
+      />
       {admin && (
         <details>
           <summary>News reservations</summary>

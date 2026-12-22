@@ -1,9 +1,69 @@
-// v25 is additive. Positive integers specify bounded strings.
+// v26 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  rightsPolicies: [
+    {
+      host: 253,
+      revision: num,
+      basis: 24,
+      purposes: 200,
+      authority: 512,
+      expires: 24,
+      state: 12,
+      reviewer: id,
+    },
+    ["host"],
+  ],
+  articleRights: [
+    {
+      host: 253,
+      url: 1024,
+      revision: num,
+      sourceHash: hash,
+      checked: 24,
+      license: 32,
+      evidence: 512,
+      reason: 80,
+    },
+    ["host", "checked", "reason"],
+  ],
+  primarySources: [
+    {
+      agency: 64,
+      name: 140,
+      authority: 512,
+      url: 512,
+      metric: 32,
+      unit: 64,
+      country: 6,
+      year: num,
+      amount: 48,
+      revision: num,
+      reviewer: id,
+      expires: 24,
+      state: 12,
+    },
+    ["metric", "country", "state"],
+  ],
+  primaryChecks: [
+    {
+      job: id,
+      source: id,
+      revision: num,
+      sourceHash: hash,
+      snapshot: hash,
+      claim: 48,
+      result: 32,
+      observed: 48,
+      checked: 24,
+      actor: id,
+    },
+    ["job", "source"],
+  ],
+
   publisherRights: [
     {
       host: 253,

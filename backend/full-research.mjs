@@ -9,12 +9,7 @@ import {
 } from "./news-projects.mjs";
 import { readingLanguage, permits } from "./news-analysis.mjs";
 import { cleanUrl } from "./feeds.mjs";
-import {
-  originalMessages,
-  sourceText,
-  validateOriginal,
-  sha,
-} from "./original.mjs";
+import { originalMessages, validateOriginal, sha } from "./original.mjs";
 import {
   controls,
   completion,
@@ -49,7 +44,13 @@ export function selectStories(stories, hosts) {
       }
   return result;
 }
-import { allowed, scope, scan, readiness } from "./preflight-news.mjs";
+import {
+  inspectStory,
+  allowed,
+  scope,
+  scan,
+  readiness,
+} from "./preflight-news.mjs";
 export async function queueOriginals(db, cfg, now) {
   if (now < cfg.nextSelect || cfg.mode === "preview") return;
   const n = await db.count("fullResearch", { batch: "Pilot" });
@@ -189,6 +190,23 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   }
   const id = due.$id,
     lease = randomUUID();
+  if (due.state === "Queued" && due.sourceHash === "-") {
+    const review = await db.get("articleChecks", id);
+    const story = await db.get("newsStories", due.story);
+    if (
+      review &&
+      story &&
+      fullId(story) === id &&
+      review.url === due.url &&
+      ["Review URL", "Retry"].includes(review.reason) &&
+      (due.batch === "Pilot" ||
+        (cfg.mode === "backlog" &&
+          (await db.get("events", key("accept-pilot", "v1")))))
+    ) {
+      if ((await inspectStory(db, cfg, story, now, review, due)) !== "Eligible")
+        return;
+    }
+  }
   const claim = await db.transaction(async (t) => {
     const j = await t.get("fullResearch", id);
     if (!j || j.wake > iso(now)) return;
@@ -241,41 +259,17 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   if (!claim) return;
   const { s, j } = claim;
   const cacheId = key("article-v1", j.url, j.digest);
-  let cache = await db.get("researchCache", cacheId);
+  const cache = await db.get("researchCache", cacheId);
   if (!cache) {
-    try {
-      const { body } = await cfg.read(j.url, { Accept: "text/html" });
-      const content = sourceText(body);
-      cache = { content, digest: sha(content), url: j.url, at: iso(clock()) };
-    } catch (e) {
-      const permanent = [
-        "Restricted article",
-        "Article exceeds complete analysis limit",
-        "No unique full article",
-      ].includes(e.message);
-      const fail = permanent || j.attempts >= 2;
-      await db.transaction(async (t) => {
-        if ((await t.get("fullResearch", id))?.lease === lease)
-          await t.patch(
-            "fullResearch",
-            id,
-            fail
-              ? terminal(
-                  "Unavailable",
-                  permanent
-                    ? e.message
-                    : "Publisher unavailable after three attempts",
-                )
-              : {
-                  state: "Retry",
-                  lease: "-",
-                  reason: "Publisher retrieval failed",
-                  wake: iso(clock() + 60000 * 4 ** j.attempts),
-                },
-          );
-      });
-      return;
-    }
+    await db.transaction(async (t) => {
+      if ((await t.get("fullResearch", id))?.lease === lease)
+        await t.patch(
+          "fullResearch",
+          id,
+          terminal("Unavailable", "Cache missing. Review publisher URL again."),
+        );
+    });
+    return;
   }
   const target = readingLanguage(s.country, cfg.target),
     input = originalMessages(s, cache.content, target);

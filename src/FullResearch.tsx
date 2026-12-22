@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
 import { api, type Me, type Run } from "./Portal";
+import { Compare, type Comparison, type Suggestion } from "./Primary";
 import { Pilot, type PilotInfo } from "./Pilot";
 type Item = {
+  comparisons: Comparison[];
+  suggestions: Suggestion[];
   id: string;
   title: string;
   country: string;
@@ -215,6 +218,18 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
                       ¶ {c.paragraph} · {c.quote}
                     </p>
                   ))}
+                  {j.state === "Draft" && (
+                    <Compare
+                      save={save}
+                      sources={page.pilot.primary}
+                      checks={j.comparisons}
+                      suggestions={j.suggestions}
+                      job={j.id}
+                      country={j.country}
+                      year={j.body.periodEvidence.value}
+                      research={can("research")}
+                    />
+                  )}
                   {j.caseId && <p>Project histories · {j.caseId}</p>}
                   {j.lead ? (
                     <p>Evidence · {j.lead}</p>

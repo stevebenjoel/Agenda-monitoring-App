@@ -734,10 +734,42 @@ try {
   await page
     .getByLabel("Rights evidence URL")
     .fill("https://publisher.example/license");
-  await page.getByLabel("Permission expiry").fill("2035-01-01");
-  await page.getByLabel(/I confirmed retrieval/).check();
+  await page
+    .getByLabel("Permission expiry", { exact: true })
+    .fill("2035-01-01");
+  await page.getByLabel("Permission status").selectOption("Approved");
+  await page.getByLabel("Required licence").selectOption("CC BY 4.0");
+  for (const purpose of [
+    "discovery",
+    "metadata",
+    "retrieval",
+    "cache",
+    "AI",
+    "translation",
+    "commercial",
+    "republication",
+  ])
+    await page
+      .getByRole("group", { name: "Permitted uses for original research" })
+      .getByLabel(purpose, { exact: true })
+      .check();
+  await page.getByLabel(/I checked the evidence and exceptions/).check();
   await click("Save permission");
   await page.getByText(/Publisher permissions · 1/).waitFor();
+  await page.getByText(/Official observations ·/).click();
+  await page.getByLabel("Official provider").selectOption("AU");
+  await page.getByLabel("Dataset and table reference").fill("Table 2");
+  await page.getByLabel("Official dataset URL").fill("https://au.int/example");
+  await page.getByLabel("Dataset rights URL").fill("https://au.int/terms");
+  await page.getByLabel("Dataset permission expiry").fill("2035-01-01");
+  await page.getByLabel("AU country code", { exact: true }).fill("GHA");
+  await page.getByLabel("Reporting year", { exact: true }).fill("2025");
+  await page.getByLabel("Registry indicator code").fill("EG.ELC.ACCS.ZS");
+  await page.getByLabel("Exact source unit").fill("%");
+  await page.getByLabel("Official value").fill("30");
+  await page.getByLabel(/I checked primary ownership/).check();
+  await click("Register observation");
+  await page.getByText(/Official observations · 1 current/).waitFor();
   await page.getByText("News reservations", { exact: true }).click();
   await page.getByText("No reservations on this page.").waitFor();
   await click("News & sources");

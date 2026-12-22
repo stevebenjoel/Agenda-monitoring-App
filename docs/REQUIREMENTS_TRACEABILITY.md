@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -98,6 +98,11 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
 |QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
 |TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
+|LICENCE-492|Article licence and exception screening|backend/article-rights.mjs, backend/preflight-news.mjs|tests/phase492.test.mjs|
+|USES-492|Purpose checks and revision binding|backend/full-research.mjs, backend/preflight-news.mjs|tests/phase492.test.mjs, tests/full-research.test.mjs|
+|SOURCE-492|Reviewed agency records and registry comparisons|backend/primary.mjs, src/Primary.tsx|tests/phase492.test.mjs|
+|PERMIT-492|Requests, expiry, restriction and permission history|src/Pilot.tsx, backend/bridge.mjs|tests/phase492.test.mjs, tests/public-qa.mjs|
+|COMPARE-492|Independent numeric comparisons and promotion conflicts|backend/primary.mjs, backend/bridge.mjs, src/FullResearch.tsx|tests/phase492.test.mjs, tests/full-research.test.mjs|
 |LINK-491|Public Google News destinations on the authorized publisher host|backend/preflight-news.mjs, backend/feeds.mjs|tests/phase491.test.mjs|
 |RIGHTS-491|Dated permissions and revocation|backend/preflight-news.mjs, src/Pilot.tsx|tests/phase491.test.mjs, tests/deployment.mjs|
 |COST-491|Provider metadata lookup and explicit settlement|backend/receipts.mjs, backend/director.mjs|tests/phase491.test.mjs|

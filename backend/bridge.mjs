@@ -1,4 +1,6 @@
 import { grantId, validGrant, readiness, allowed } from "./preflight-news.mjs";
+import { checkConflicts, agencies, suggest } from "./primary.mjs";
+import { policyId, purposes } from "./article-rights.mjs";
 import { build } from "./worker-build.mjs";
 import { controls } from "./spending.mjs";
 import { evidenceView } from "./corroboration.mjs";
@@ -21,6 +23,7 @@ async function support(db, job, now = Date.now()) {
     await allowed(db, job, now),
     "Review current publisher permission.",
   );
+  await checkConflicts(db, job, now);
   const f = await db.get("newsFindings", job.story);
   requireReview(f && job.state === "Draft" && job.digest === f.digest);
   const evidence = await evidenceView(db, f.caseId, { permissions: [] });
@@ -60,6 +63,16 @@ async function support(db, job, now = Date.now()) {
     );
     return [claim.id, claim.selected, claim.representatives.slice().sort()];
   });
+  for (const storyId of new Set(claims.flatMap((c) => c[2]))) {
+    if (storyId === job.story) continue;
+    const story = await db.get("newsStories", storyId);
+    const supporting = story && (await db.get("fullResearch", fullId(story)));
+    requireReview(
+      supporting?.state === "Draft" && (await allowed(db, supporting, now)),
+      "Check the other publishers’ permissions.",
+    );
+    await checkConflicts(db, supporting, now);
+  }
   return {
     source,
     period,
@@ -162,7 +175,7 @@ export async function researchCommand(t, actor, x, now) {
       story: j.story,
       digest: j.digest,
       url,
-      reason: "Eligible",
+      reason: "Review URL",
       revision: grant.revision,
       checked: iso(now),
       scope: old?.scope || "-",
@@ -303,7 +316,18 @@ export async function researchView(db, query, actor, now) {
     held.map((c) => c.$id),
   );
   const selected = await db.count("fullResearch", { batch: "Pilot" });
+  const policies = await rows(
+    db,
+    "rightsPolicies",
+    grants.map((g) => policyId(g.host, g.revision)),
+  );
+  const primary = await db.list("primarySources", {}, 500);
+  const decisions = await db.list("articleRights", {}, 30, "checked");
   const pilot = {
+    agencies: Object.keys(agencies),
+    purposes,
+    primary: primary.map(({ reviewer, ...s }) => s),
+    decisions,
     mode,
     matching: agent?.build === build,
     workers: live.length,
@@ -315,20 +339,20 @@ export async function researchView(db, query, actor, now) {
     selected,
     grants: grants.map((g) => ({
       host: g.host,
+      basis: policies.get(policyId(g.host, g.revision))?.basis,
+      uses: policies.get(policyId(g.host, g.revision))?.purposes,
       revision: g.revision,
       state: g.state,
       expires: g.expires,
       authority: g.authority,
     })),
-    charges: held
-      .slice(0, 20)
-      .map((c) => ({
-        id: c.$id,
-        at: c.$createdAt,
-        model: c.provider,
-        ceiling: c.ceiling,
-        receipt: receipts.get(c.$id),
-      })),
+    charges: held.slice(0, 20).map((c) => ({
+      id: c.$id,
+      at: c.$createdAt,
+      model: c.provider,
+      ceiling: c.ceiling,
+      receipt: receipts.get(c.$id),
+    })),
     more: held.length > 20 ? held[19].$id : null,
   };
   const batch = query.get("batch") === "Backlog" ? "Backlog" : "Pilot";
@@ -338,6 +362,14 @@ export async function researchView(db, query, actor, now) {
   const after = query.get("after") || undefined;
   const result = await db.list("fullResearch", filter, 16, "$createdAt", after);
   const page = result.slice(0, 15);
+  const comparisons = page.length
+    ? await db.list(
+        "primaryChecks",
+        { job: page.map((j) => j.$id) },
+        750,
+        "checked",
+      )
+    : [];
   const stories = await rows(
     db,
     "newsStories",
@@ -353,6 +385,7 @@ export async function researchView(db, query, actor, now) {
     "leads",
     page.map((j) => j.lead).filter((id) => id !== "-"),
   );
+  const suggestions = await suggest(db, page, stories, primary, now);
   const counts = {};
   for (const name of [
     "Queued",
@@ -375,6 +408,10 @@ export async function researchView(db, query, actor, now) {
     next: result.length > 15 ? page.at(-1).$id : null,
     items: page.map((j) => ({
       id: j.$id,
+      suggestions: suggestions.get(j.$id) || [],
+      comparisons: comparisons
+        .filter((c) => c.job === j.$id)
+        .map(({ actor, ...c }) => c),
       title: stories.get(j.story)?.title,
       country: stories.get(j.story)?.country,
       caseId: cases.get(j.story)?.caseId,

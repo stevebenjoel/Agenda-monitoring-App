@@ -146,6 +146,17 @@ async function seed(schedule = true) {
   for (const host of hosts)
     await f.act({
       action: "newsPermission",
+      basis: "Agreement",
+      purposes: [
+        "discovery",
+        "metadata",
+        "retrieval",
+        "cache",
+        "AI",
+        "translation",
+        "commercial",
+        "republication",
+      ],
       host,
       authority: "https://" + host + "/license",
       expires: "2035-01-01",

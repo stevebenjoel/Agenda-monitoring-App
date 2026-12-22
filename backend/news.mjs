@@ -58,9 +58,12 @@ function approval(x) {
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
 import { requestReceipt } from "./receipts.mjs";
+import { primaryCommand } from "./primary.mjs";
 import { permission } from "./preflight-news.mjs";
 import { researchCommand, researchView } from "./bridge.mjs";
 export async function newsCommand(t, actor, x, now) {
+  if (["newsCompare", "newsPrimary", "newsRetire"].includes(x.action))
+    return primaryCommand(t, actor, x, now);
   if (x.action === "newsPermission") return permission(t, actor, x, now);
   if (x.action === "newsReceipt") return requestReceipt(t, actor, x, now);
   if (["newsAcceptPilot", "newsOriginalURL", "newsPromote"].includes(x.action))

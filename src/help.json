@@ -656,10 +656,11 @@
     "id": "publisher-rights",
     "title": "Manage publisher permissions",
     "question": "Does a feed approval allow full-text research?",
-    "answer": "Only an administrator can approve article retrieval, private caching and AI processing. The operator must also allow the exact publisher host. Expired or revoked permissions block new processing.",
+    "answer": "Feed approval alone cannot authorize original research. An administrator must document automated access for the exact host. The operator also allows that host on the worker. Legacy approvals need review before use.",
     "steps": [
-      "Open Administration, Research Director, Original research and Publisher permissions. Verify that the grant covers the entire hostname and any exceptions.",
-      "Enter Publisher hostname, Rights evidence URL and Permission expiry. Confirm the rights and select Save permission. Re-enter the host to renew or use Revoke to withdraw it."
+      "Open Administration → Research Director → Original research → Publisher permissions. Verify the exact Publisher hostname and public Rights evidence URL without queries or secrets.",
+      "Choose Approved only after checking the Required licence, permitted uses and exceptions. Permission expiry starts at midnight UTC on the first invalid day. Confirm and select Save permission.",
+      "Re-entering the same hostname replaces its decision. Use Revoke to stop future processing. Review retention and any prior releases separately."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -733,6 +734,66 @@
     "steps": [
       "Ask the operator to enable preview with permitted hosts. In Research Director choose Original research and Reload batch. Check Pilot readiness for one matching worker, permissions, eligible totals and exclusions.",
       "Allow the scan to progress. Confirm spending limits and paid authorization separately. The operator switches to pilot only after reviewing the eligible pool. Preview counts can change as permissions and articles expire."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "rights-requests",
+    "title": "Track permission requests",
+    "question": "Does saving a request contact the publisher?",
+    "answer": "No. Administrators record follow-up locally. Requested, Restricted, revoked, expired and legacy records cannot authorize original research.",
+    "steps": [
+      "In Original research → Publisher permissions enter the hostname, public evidence and review date. Select Requested or Restricted under Permission status and record only documented uses.",
+      "Select Save permission. Contact the publisher separately. Check records expiring within 30 days and save a new decision on the same host after review."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "article-licences",
+    "title": "Check article licences",
+    "question": "Why was an article excluded on an approved host?",
+    "answer": "The worker checks licence metadata before caching. Missing or conflicting declarations, exceptions and restricted uses can exclude an article. Automated checks cannot establish legal ownership.",
+    "steps": [
+      "In Publisher permissions select the exact Required licence. Use Agreement only with documented host-wide coverage. A public domain mark still requires review.",
+      "Under Original research open Recent article rights decisions. Compare the evidence link and revision with the current permission. The last 30 decisions may include older revisions. Check Pilot readiness for current exclusions."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "research-uses",
+    "title": "Scope research permissions",
+    "question": "Can I permit retrieval without paid analysis?",
+    "answer": "Yes. The worker can temporarily inspect an original with discovery, metadata and retrieval rights. The shared pipeline requires all eight uses before it caches or processes the article.",
+    "steps": [
+      "In Publisher permissions review Permitted uses for original research. Confirm cache, AI, translation, commercial and republication rights separately. Leave unsupported uses unchecked.",
+      "Select Save permission and check Recent article rights decisions for Purpose restricted. Preview never generates paid news answers. Feed excerpts and other services have separate controls."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "official-observations",
+    "title": "Register official observations",
+    "question": "Which official sources can I compare with a news claim?",
+    "answer": "Administrators register one reviewed dataset observation per country, year and indicator. WDI and UN use worker observations. Other agencies and national offices require verified manual figures. Registration grants no article rights.",
+    "steps": [
+      "Open Original research → Official observations. Enter Official provider, Dataset and table reference, both public HTTPS links without queries, expiry, country code, reporting year, registry code and exact unit.",
+      "For manual data enter Official value as a plain decimal without grouping or trailing zeros. Verify ownership, rights and scope. Select Register observation. Retire an invalid observation before replacing it."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "compare-evidence",
+    "title": "Compare cited values",
+    "question": "Does a matching official number verify a project?",
+    "answer": "A match checks a number only. The original evidence review and independent sources are still required. An unresolved official conflict can block lead promotion. No comparison awards points.",
+    "steps": [
+      "A researcher other than the observation reviewer opens a draft in Original research → Compare official evidence. Review Suggested figures against the country, explicit year, goal, measure, units and independent origin. Suggestions are provisional and may be incomplete.",
+      "Choose Reviewed observation. Enter the exact Cited value without unit from a citation and select Compare cited value. Missing worker data or a different unit prevents comparison. Investigate conflicts and recheck changed provider snapshots."
     ],
     "category": "Research & reports",
     "path": "/admin"
