@@ -10,6 +10,27 @@ function check(ok) {
       "Match one interrupted reservation to a unique provider receipt. Leave uncertain usage reserved.",
     );
 }
+export async function batchReceipts(t, actor, x, now) {
+  check(
+    actor.permissions.includes("manage") &&
+      x.consent === true &&
+      typeof x.pairs === "string" &&
+      x.pairs.length <= 3500,
+  );
+  const lines = x.pairs
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(",").map((v) => v.trim()));
+  check(
+    lines.length <= 20 &&
+      lines.every((row) => row.length === 2) &&
+      [0, 1].every(
+        (i) => new Set(lines.map((row) => row[i])).size === lines.length,
+      ),
+  );
+  for (const [id, reference] of lines)
+    await requestReceipt(t, actor, { consent: true, id, reference }, now);
+}
 export async function requestReceipt(t, actor, x, now) {
   check(
     actor.permissions.includes("manage") &&
@@ -21,8 +42,9 @@ export async function requestReceipt(t, actor, x, now) {
   const job =
     (await t.get("newsAnalyses", x.id)) || (await t.get("fullResearch", x.id));
   check(charge?.state === "Reserved" && job?.state === "Interrupted");
+  check(!(await t.get("events", key("provider-receipt", x.reference))));
   const old = await t.get("providerReceipts", x.id);
-  check(!old || old.state === "Unmatched");
+  check(!old || ["Unmatched", "Requeued"].includes(old.state));
   await queueReceipt(t, x.id, x.reference, now, actor.account, !!old);
   await t.add("events", randomUUID(), {
     action: "Requested provider receipt",
@@ -39,7 +61,11 @@ export async function queueReceipt(
   replace = false,
 ) {
   if (!generation(reference)) return;
-  if (!replace && (await t.get("providerReceipts", id))) return;
+  if (!replace) {
+    const old = await t.get("providerReceipts", id);
+    if (old && old.state !== "Requeued") return;
+    replace = !!old;
+  }
   await t[replace ? "patch" : "add"]("providerReceipts", id, {
     charge: id,
     reference,
@@ -83,7 +109,11 @@ export async function receiptTick(db, settings, send, now) {
       !Number.isFinite(d.total_cost) ||
       d.total_cost < 0 ||
       d.total_cost > 1000 ||
-      !(Math.abs(Date.parse(d.created_at) - Date.parse(c.$createdAt)) <= 120000)
+      !(
+        Math.abs(
+          Date.parse(d.created_at) - Date.parse(c.$updatedAt || c.$createdAt),
+        ) <= 120000
+      )
     )
       throw Error();
     amount = Math.ceil(d.total_cost * 1e6);
@@ -107,8 +137,10 @@ export async function confirmReceipt(t, x, actor, now) {
   const r = await t.get("providerReceipts", x.id);
   check(
     valid(x.reference) &&
+      (!/^gen-/i.test(x.reference) || r?.state === "Matched") &&
       (!r ||
         r.state === "Unmatched" ||
+        r.state === "Requeued" ||
         (r.state === "Matched" &&
           r.reference === x.reference &&
           r.amount === x.amount)),
@@ -126,7 +158,7 @@ export async function confirmReceipt(t, x, actor, now) {
     amount: x.amount,
     actor,
     checked: iso(now),
-    state: "Confirmed",
+    state: x.recover === true ? "Requeued" : "Confirmed",
     reason: "Administrator verified provider record",
   });
 }

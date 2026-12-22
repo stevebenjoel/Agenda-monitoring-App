@@ -420,7 +420,7 @@
     "path": "/admin",
     "title": "Check analysis delays",
     "question": "Why is my analysis waiting when there is money left?",
-    "answer": "Daily calls and spending limits apply separately. The worker reserves the maximum request cost. A shared limit can pause new news analysis until the next UTC day or month. Pending reservations may trigger an earlier check.",
+    "answer": "Daily calls and spending limits apply separately. The worker reserves the configured request ceiling. Shared limits can delay new analysis until the next UTC day or month. Provider credit checks and cooldowns can also delay work.",
     "steps": [
       "Open Research Director and Operations. Check the latest heartbeat, spending and call totals. Review interrupted reservations before reconciling usage.",
       "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts.",
@@ -681,11 +681,11 @@
     "id": "news-receipts",
     "title": "Reconcile interrupted news charges",
     "question": "How do I clear an unconfirmed research charge?",
-    "answer": "Only administrators can settle reservations. A lookup does not generate another article. Older dispatches may have no provider ID. Leave uncertain charges reserved.",
+    "answer": "Only administrators can settle individual reservations. Use a matched generation or a unique documented manual receipt. An unknown result must remain reserved. A lookup never generates an answer.",
     "steps": [
       "In Original research expand News reservations. Locate the exact dispatch by time, model and provider record. Use More reservations for older entries.",
       "Enter the OpenRouter generation ID and select Look up OpenRouter generation. Choose Reload batch after the worker checks it. For manual reconciliation use a unique documented receipt reference and the confirmed cost in microdollars.",
-      "Verify the exact dispatch and amount before selecting Confirm news charge. Never infer zero from a failed lookup. An overrun stops paid AI."
+      "Verify the exact dispatch and amount before selecting Confirm news charge. Leave recovery unchecked for any completed generation, even if free. Never infer zero from a failed lookup. An overrun stops paid AI."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -721,7 +721,8 @@
     "answer": "Yes. A heartbeat reports activity. The worker build identifies backend code separately and can include a deployed commit identifier.",
     "steps": [
       "In Research Director choose Operations. Compare Worker build and the start time with the website release.",
-      "If the build is unreported or differs, check the private worker target and replacement container with the operator. Confirm only one live worker before starting."
+      "If the build is unreported or differs, check the private worker target and replacement container with the operator. Confirm only one live worker before starting.",
+      "Check Deployment in Operations and review any administrator alerts before authorizing calls."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -794,6 +795,102 @@
     "steps": [
       "A researcher other than the observation reviewer opens a draft in Original research → Compare official evidence. Review Suggested figures against the country, explicit year, goal, measure, units and independent origin. Suggestions are provisional and may be incomplete.",
       "Choose Reviewed observation. Enter the exact Cited value without unit from a citation and select Compare cited value. Missing worker data or a different unit prevents comparison. Investigate conflicts and recheck changed provider snapshots."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "provider-credit",
+    "title": "Check OpenRouter credit",
+    "question": "Why is paid research blocked when the key still has an allowance?",
+    "answer": "The OpenRouter account balance and the key spending limit are separate. Both must cover the configured request ceiling. Missing or stale checks block new paid reservations.",
+    "steps": [
+      "In Administration → Research Director → Operations open AI reliability. Administrators and auditors can compare OpenRouter account USD, key allowance and the last check.",
+      "Check that the worker can read both balances. Review unavailable figures with the operator. Credit checks run about once a minute while processing is enabled. No new provider key belongs in the dashboard."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "ai-suspension",
+    "title": "Resume paid research safely",
+    "question": "What stops paid calls automatically?",
+    "answer": "Insufficient credit, authorization errors, an overrun or three consecutive provider failures stop paid AI. Collection can continue. A top-up alone cannot reauthorize spending.",
+    "steps": [
+      "An administrator opens Operations → AI reliability. Check Deployment, the provider status, recent failures, budget and reservations. Use Stop paid AI to suspend calls manually.",
+      "After correcting the issue and checking current credit, use Authorize capped AI calls. Existing budget, provider and permission checks continue to apply."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "ai-incidents",
+    "title": "Investigate provider failures",
+    "question": "How can I distinguish a timeout from an authentication or credit failure?",
+    "answer": "Administrators and auditors see recent provider failures with category, HTTP status where available, model and duration. Older interruptions can still show unknown usage.",
+    "steps": [
+      "Open Operations → AI reliability → Recent provider failures. Compare the time and job identifier with Original research → News reservations.",
+      "Review response errors separately from rejected content. Keep uncertain usage reserved until individual evidence is available. Never paste keys, prompts or raw logs."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "ai-timeout",
+    "title": "Configure the AI timeout",
+    "question": "How long will the worker wait for a model response?",
+    "answer": "The default is 45 seconds. The worker accepts a timeout from 5 to 60 seconds to leave room within the job lease. A timeout does not prove that processing stopped.",
+    "steps": [
+      "The Coolify operator sets ARD_AI_TIMEOUT_MS on the private worker in whole milliseconds from 5000 through 60000 and redeploys it.",
+      "Check Operations → AI reliability after the next credit check. Investigate timed-out reservations before any further attempt."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "ai-retries",
+    "title": "Review automatic retries",
+    "question": "Which failed requests can the worker retry automatically?",
+    "answer": "Only recognized failures before connection can requeue a news job automatically. Timeouts after dispatch, HTTP errors and missing usage stay reserved. A provider cooldown can delay new work.",
+    "steps": [
+      "Open Operations → AI reliability and inspect Recovery history. The first retry waits at least one minute and the second at least five minutes. Calls still count.",
+      "Check the source, permissions, current worker mode and budget. A withdrawn source or a disabled paid switch prevents another generation."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "batch-receipts",
+    "title": "Check several provider receipts",
+    "question": "Can I reconcile a list of interrupted jobs together?",
+    "answer": "Administrators can request up to 20 individual lookups together. Each confirmed charge still requires a separate decision. Aggregate invoices cannot identify individual calls.",
+    "steps": [
+      "Under Original research → News reservations open Batch receipt lookup. Enter one dispatch ID and OpenRouter generation ID per line separated by a comma, without a header. Verify each pair.",
+      "Select Queue receipt checks. Choose Reload batch after the worker runs. Review the model, time and amount before using Confirm news charge for each matched receipt."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "news-recovery",
+    "title": "Recover an interrupted news job",
+    "question": "Can I requeue a job after verifying that no answer was generated?",
+    "answer": "Only administrators with independent evidence of non-execution and zero charge may request recovery. A free generation, a timeout or a missing receipt alone cannot establish this.",
+    "steps": [
+      "Open Original research → News reservations. Verify the dispatch and supply a unique provider support reference and a confirmed zero cost. Use Queue recovery only when the provider confirms non-execution.",
+      "Select Confirm news charge and review Recovery history in Operations → AI reliability. The job must still qualify. A new attempt can incur a charge. Preview cannot generate original research answers."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "deployment-alerts",
+    "title": "Respond to worker alerts",
+    "question": "Who receives a worker deployment alert?",
+    "answer": "Active administrators receive an inbox alert when the website detects a missing, duplicate, degraded, unreported or mismatched worker and when deployment recovers. Email depends on preferences and an available delivery worker.",
+    "steps": [
+      "Open Research Director → Operations and check Deployment, Worker build and the last heartbeat. Confirm one private worker runs the same revision as the website.",
+      "Check the active container and replacement logs with the operator. Reload Operations after another scan and confirm Matching before starting a pilot."
     ],
     "category": "Research & reports",
     "path": "/admin"

@@ -323,6 +323,16 @@ export async function researchView(db, query, actor, now) {
   );
   const primary = await db.list("primarySources", {}, 500);
   const decisions = await db.list("articleRights", {}, 30, "checked");
+  const heldJobs = await rows(
+    db,
+    "newsAnalyses",
+    held.map((c) => c.$id),
+  );
+  const heldFull = await rows(
+    db,
+    "fullResearch",
+    held.filter((c) => !heldJobs.has(c.$id)).map((c) => c.$id),
+  );
   const pilot = {
     agencies: Object.keys(agencies),
     purposes,
@@ -348,10 +358,14 @@ export async function researchView(db, query, actor, now) {
     })),
     charges: held.slice(0, 20).map((c) => ({
       id: c.$id,
-      at: c.$createdAt,
+      at: c.$updatedAt || c.$createdAt,
+      reason: (heldJobs.get(c.$id) || heldFull.get(c.$id))?.reason,
       model: c.provider,
       ceiling: c.ceiling,
-      receipt: receipts.get(c.$id),
+      receipt:
+        receipts.get(c.$id)?.state === "Requeued"
+          ? undefined
+          : receipts.get(c.$id),
     })),
     more: held.length > 20 ? held[19].$id : null,
   };

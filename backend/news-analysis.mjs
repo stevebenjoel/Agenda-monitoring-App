@@ -1,3 +1,5 @@
+import { connectionRetry } from "./news-recovery.mjs";
+import { providerFailure } from "./spending.mjs";
 import { queueReceipt } from "./receipts.mjs";
 import { newsSchema, parseNews } from "./news-json.mjs";
 import { randomUUID } from "node:crypto";
@@ -494,6 +496,7 @@ export async function analysisTick(db, cfg, send, clock) {
   }
   let meter,
     generation,
+    safe = false,
     body = "-",
     reason = "Unknown usage · review reservation";
   try {
@@ -510,7 +513,7 @@ export async function analysisTick(db, cfg, send, clock) {
     } else {
       const res = await completion(
         task.input,
-        { ...cfg, json: true, schema: newsSchema(false) },
+        { ...cfg, jobId: id, json: true, schema: newsSchema(false) },
         send,
       );
       meter = res.meter;
@@ -525,6 +528,14 @@ export async function analysisTick(db, cfg, send, clock) {
     }
   } catch (e) {
     generation = e.generation;
+    if (!meter) {
+      const issue = providerFailure(e);
+      safe = issue.safe;
+      reason =
+        issue.category +
+        (issue.status ? " HTTP " + issue.status : "") +
+        " · review reservation";
+    }
     if (meter)
       reason =
         e instanceof InvalidDraft
@@ -544,6 +555,7 @@ export async function analysisTick(db, cfg, send, clock) {
       row.wake <= iso(clock())
     )
       return;
+    if (safe && (await connectionRetry(t, row, reason, clock()))) return;
     const allowed = await eligible(t, row, cfg);
     const state = !allowed
       ? "Blocked"
@@ -562,7 +574,7 @@ export async function analysisTick(db, cfg, send, clock) {
       wake: never,
       completed: iso(clock()),
     });
-    await t.add("events", key("analysis-result", id), {
+    await t.add("events", key("analysis-result", id, lease), {
       actor: "worker",
       action: "News analysis " + state,
       subject: id,

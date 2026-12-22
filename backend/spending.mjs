@@ -30,7 +30,11 @@ export function limits(env) {
     !/^[-a-z0-9_./:]{1,80}$/i.test(env.ARD_AI_MODEL || "")
   )
     throw Error("Check worker AI settings");
+  const timeoutMs = Number(env.ARD_AI_TIMEOUT_MS || 45000);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 5000 || timeoutMs > 60000)
+    throw Error("Invalid ARD_AI_TIMEOUT_MS");
   const policy = {
+    creditCheck: url.origin === "https://openrouter.ai",
     model: env.ARD_AI_MODEL,
     daily: number("ARD_DAILY_MICRO_USD"),
     monthly: number("ARD_MONTHLY_MICRO_USD"),
@@ -44,7 +48,7 @@ export function limits(env) {
   policy.ceiling = Math.ceil(4096 * policy.input + 256 * policy.output);
   if (policy.ceiling > policy.perRun)
     throw Error("Mission limit below maximum request cost");
-  return { policy, url: url.href, secret: env.ARD_AI_KEY };
+  return { policy, timeoutMs, url: url.href, secret: env.ARD_AI_KEY };
 }
 export async function controls(db) {
   return (
@@ -107,7 +111,16 @@ async function write(db, row, delta, paid) {
 }
 export async function reserve(db, job, at, p, wait) {
   const prior = await db.get("charges", job.$id);
-  if (prior) return "Already dispatched · never retry";
+  if (
+    prior &&
+    !(
+      prior.state === "RetryReady" &&
+      prior.actor === "news-desk" &&
+      job.actor === "news-desk" &&
+      prior.cost === 0
+    )
+  )
+    return "Already dispatched · never retry";
   const cfg = await controls(db);
   if (!p || cfg.paused || !cfg.paid) return "AI disabled";
   const rows = await windows(db, at, job.actor);
@@ -138,10 +151,35 @@ export async function reserve(db, job, at, p, wait) {
     }
     return "Budget exhausted";
   }
+  const health = await db.get("aiHealth", "provider");
+  if (
+    health?.until > iso(at) ||
+    (p.creditCheck &&
+      (!health ||
+        health.state !== "Ready" ||
+        !(
+          at - Date.parse(health.checked) >= 0 &&
+          at - Date.parse(health.checked) < 120000
+        ) ||
+        !(Number(health.headroom) >= p.ceiling) ||
+        !(Number(health.account) * 1e6 >= p.ceiling) ||
+        (health.remaining !== "Uncapped" &&
+          !(Number(health.remaining) * 1e6 >= p.ceiling))))
+  ) {
+    if (wait) {
+      wait.until = Math.max(at + 15000, Date.parse(health?.until) || 0);
+      wait.limit = "Provider availability";
+    }
+    return "Provider unavailable";
+  }
+  if (p.creditCheck)
+    await db.patch("aiHealth", "provider", {
+      headroom: String(Number(health.headroom) - p.ceiling),
+    });
   await switchboard(db, cfg, {}, "worker", "Reserved AI budget");
   for (const [i, r] of rows.entries())
     await write(db, r, i === 3 ? 0 : p.ceiling, i === 3 ? 1 : 0);
-  await db.add("charges", job.$id, {
+  await db[prior ? "patch" : "add"]("charges", job.$id, {
     actor: job.actor,
     day: day(at),
     provider: p.model,
@@ -153,7 +191,7 @@ export async function reserve(db, job, at, p, wait) {
   });
   return "Reserved";
 }
-export async function settle(db, id, meter, actor = "worker") {
+export async function settle(db, id, meter, actor = "worker", retry = false) {
   const charge = await db.get("charges", id);
   if (!charge || charge.state !== "Reserved")
     throw Error("No open reservation");
@@ -173,7 +211,14 @@ export async function settle(db, id, meter, actor = "worker") {
   for (const r of rows.slice(0, 3)) await write(db, r, -charge.ceiling, cost);
   await db.patch("charges", id, {
     cost,
-    state: over ? "Overrun" : actor === "worker" ? "Metered" : "Reconciled",
+    state:
+      retry && cost === 0 && !over
+        ? "RetryReady"
+        : over
+          ? "Overrun"
+          : actor === "worker"
+            ? "Metered"
+            : "Reconciled",
     inputTokens: meter.input,
     outputTokens: meter.output,
   });
@@ -221,47 +266,144 @@ export async function infer(cp, settings, send = fetch) {
     return { meter };
   }
 }
+export function providerFailure(e) {
+  const status =
+    Number.isInteger(e?.httpStatus) &&
+    e.httpStatus >= 100 &&
+    e.httpStatus <= 599
+      ? e.httpStatus
+      : 0;
+  const code = e?.cause?.code;
+  const safe =
+    e?.beforeResponse === true &&
+    !status &&
+    [
+      "EAI_AGAIN",
+      "ENOTFOUND",
+      "ECONNREFUSED",
+      "UND_ERR_CONNECT_TIMEOUT",
+    ].includes(code);
+  const category =
+    {
+      400: "Invalid request",
+      401: "Authentication failed",
+      402: "Insufficient credit",
+      403: "Access denied",
+      404: "Model or route unavailable",
+      408: "Provider timeout",
+      429: "Rate limited",
+      503: "Provider unavailable",
+    }[status] ||
+    (status
+      ? "Provider HTTP error"
+      : safe
+        ? "Connection not established"
+        : e?.name === "TimeoutError" || e?.name === "AbortError"
+          ? "Request timeout"
+          : e instanceof SyntaxError
+            ? "Invalid provider JSON"
+            : ["Response limit", "Unconfirmed usage", "Context limit"].includes(
+                  e?.message,
+                )
+              ? e.message
+              : "Transport or provider error");
+  return { category, status, safe };
+}
 export async function completion(messages, settings, send = fetch) {
+  const start = Date.now();
+  let result;
+  try {
+    result = await dispatch(messages, settings, send);
+  } catch (e) {
+    const info = providerFailure(e);
+    await settings.observe?.({
+      ...info,
+      job: settings.jobId || "-",
+      elapsed: Math.max(0, Date.now() - start),
+      retryMs: e?.retryMs,
+    });
+    throw e;
+  }
+  try {
+    await settings.observe?.(null);
+  } catch {
+    /* A diagnostics failure cannot invalidate a received meter. */
+  }
+  return result;
+}
+async function dispatch(messages, settings, send) {
   const { policy: p, url, secret } = settings;
   const inputLimit = p.inputLimit ?? 4096;
   const outputLimit = p.outputLimit ?? 256;
   if (Buffer.byteLength(JSON.stringify(messages)) > (p.contextBytes ?? 3000))
     throw Error("Context limit");
-  const res = await send(url, {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + secret,
-      "Content-Type": "application/json",
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({
-      model: p.model,
-      ...(settings.json && url && new URL(url).hostname === "openrouter.ai"
-        ? {
-            response_format: settings.schema
-              ? {
-                  type: "json_schema",
-                  json_schema: {
-                    name: "news_research",
-                    strict: true,
-                    schema: settings.schema,
-                  },
-                }
-              : { type: "json_object" },
-            ...(settings.schema
-              ? { provider: { require_parameters: true } }
-              : {}),
-            reasoning: { enabled: false },
-          }
-        : {}),
-      messages,
-      temperature: 0,
-      max_tokens: outputLimit,
-      stream: false,
-    }),
-  });
-  if (!res.ok) throw Error("Unconfirmed dispatch");
+  let res;
+  try {
+    res = await send(url, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + secret,
+        "Content-Type": "application/json",
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(settings.timeoutMs || 45000),
+      body: JSON.stringify({
+        model: p.model,
+        ...(settings.json && url && new URL(url).hostname === "openrouter.ai"
+          ? {
+              response_format: settings.schema
+                ? {
+                    type: "json_schema",
+                    json_schema: {
+                      name: "news_research",
+                      strict: true,
+                      schema: settings.schema,
+                    },
+                  }
+                : { type: "json_object" },
+              ...(settings.schema
+                ? { provider: { require_parameters: true } }
+                : {}),
+              reasoning: { enabled: false },
+            }
+          : {}),
+        messages,
+        temperature: 0,
+        max_tokens: outputLimit,
+        stream: false,
+      }),
+    });
+  } catch (e) {
+    throw Object.assign(Error("Transport failed"), {
+      cause: e?.cause,
+      name: e?.name,
+      beforeResponse: true,
+    });
+  }
+  if (!res.ok) {
+    let generation;
+    try {
+      const parts = [];
+      let length = 0;
+      for await (const b of res.body) {
+        if ((length += b.length) > 32768) break;
+        parts.push(b);
+      }
+      if (length <= 32768)
+        generation = JSON.parse(Buffer.concat(parts).toString())?.id;
+    } catch {
+      /* Ignore non-JSON error pages and retain the HTTP status. */
+    }
+    const raw = res.headers?.get("retry-after");
+    const ms =
+      raw &&
+      (/^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - Date.now());
+    throw Object.assign(Error("Unconfirmed dispatch"), {
+      httpStatus: res.status,
+      generation,
+      retryMs: Number.isFinite(ms) ? Math.min(86400000, Math.max(ms, 0)) : 0,
+    });
+  }
   let size = 0;
   const parts = [];
   for await (const b of res.body) {
@@ -269,6 +411,11 @@ export async function completion(messages, settings, send = fetch) {
     parts.push(b);
   }
   const data = JSON.parse(Buffer.concat(parts).toString());
+  if (data?.error && !data.usage)
+    throw Object.assign(Error("Unconfirmed dispatch"), {
+      httpStatus: data.error.code,
+      generation: data.id,
+    });
   const input = data.usage?.prompt_tokens,
     output = data.usage?.completion_tokens;
   if (
@@ -281,7 +428,15 @@ export async function completion(messages, settings, send = fetch) {
   const meter = {
     input,
     output,
-    cost: Math.ceil(p.input * input + p.output * output),
+    cost: Math.ceil(
+      Number.isFinite(data.usage.cost) &&
+        data.usage.cost >= 0 &&
+        data.usage.cost <= 1000 &&
+        url &&
+        new URL(url).origin === "https://openrouter.ai"
+        ? data.usage.cost * 1e6
+        : p.input * input + p.output * output,
+    ),
     over: input > inputLimit || output > outputLimit,
   };
   return {

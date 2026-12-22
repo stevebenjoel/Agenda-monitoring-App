@@ -772,6 +772,8 @@ try {
   await page.getByText(/Official observations · 1 current/).waitFor();
   await page.getByText("News reservations", { exact: true }).click();
   await page.getByText("No reservations on this page.").waitFor();
+  await page.getByText("Batch receipt lookup", { exact: true }).click();
+  await page.getByRole("button", { name: "Queue receipt checks" }).waitFor();
   await click("News & sources");
   await page.getByText("Register a source").click();
   await page.getByLabel("Publisher or provider").fill("Example press");
@@ -1052,6 +1054,8 @@ try {
   await click("Stop schedule");
   await page.getByText("Resume schedule").waitFor();
   await click("Operations");
+  await page.getByText("AI reliability", { exact: true }).click();
+  await page.getByRole("heading", { name: "Recovery history" }).waitFor();
   await click("Pause all processing");
   await page.getByText("Resume processing").waitFor();
   await page.setViewportSize({ width: 1280, height: 900 });

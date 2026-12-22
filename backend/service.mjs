@@ -14,6 +14,7 @@ import {
 } from "./distribution.mjs";
 import { honours } from "./honours.mjs";
 import { awardView } from "./award-view.mjs";
+import { deploymentTick } from "./reliability.mjs";
 import { awardAction, nominationTick } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
 import { requestData, listRequests } from "./retrieval.mjs";
@@ -964,6 +965,7 @@ export function service(
   return {
     honours: (citation) => honours(db, c.awardKey, citation),
     pressRoom: (lang, id) => pressRoom(db, c, lang, id),
+    deploymentTick: () => deploymentTick(db),
     distributionTick: c.press
       ? () => distributionTick(db, c.press, (job) => currentRelease(db, c, job))
       : undefined,

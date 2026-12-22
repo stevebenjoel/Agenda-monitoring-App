@@ -179,6 +179,25 @@ export async function command(t, actor, x, now) {
         x.amount >= 0 &&
         (x.amount <= c.ceiling || (c.actor === "news-desk" && x.amount <= 1e9)),
     );
+    if (x.recover === true) {
+      validate(
+        c.actor === "news-desk" &&
+          x.amount === 0 &&
+          x.noGeneration === true &&
+          !/^gen-/i.test(x.reference) &&
+          j.state === "Interrupted" &&
+          x.dispatched === (c.$updatedAt || c.$createdAt),
+      );
+      const receipt = await t.get("providerReceipts", x.id);
+      validate(
+        !receipt ||
+          receipt.state === "Requeued" ||
+          (receipt.state === "Unmatched" && receipt.reference !== x.reference),
+      );
+      await confirmReceipt(t, x, account, now);
+      await recover(t, j, c, account, x.reference, j.reason, now);
+      return;
+    }
     if (c.actor === "news-desk") await confirmReceipt(t, x, account, now);
     await settle(t, x.id, { cost: x.amount, input: 0, output: 0 }, account);
     await t.add("events", randomUUID(), {
@@ -347,8 +366,10 @@ async function claim(db, id, at, settings) {
     return { j, m, opt, cp, lease, dispatch };
   });
 }
+import { recover } from "./news-recovery.mjs";
 import { receiptTick, confirmReceipt } from "./receipts.mjs";
 import { scope as articleScope } from "./preflight-news.mjs";
+import { guarded, checkCredits, deploymentStatus } from "./reliability.mjs";
 import { build } from "./worker-build.mjs";
 import { researchTick } from "./full-research.mjs";
 import { requestTick } from "./retrieval.mjs";
@@ -370,6 +391,10 @@ export function director(
     agent = randomUUID(),
   } = {},
 ) {
+  settings = guarded(settings, db, clock);
+  analysis = guarded(analysis, db, clock);
+  full = guarded(full, db, clock);
+  let nextCredit = 0;
   const sweep = { next: 0 };
   let registered = false;
   let failures = 0,
@@ -577,6 +602,18 @@ export function director(
         await heartbeat("Paused");
         return;
       }
+      if (settings && at >= nextCredit) {
+        await checkCredits(
+          db,
+          settings,
+          send,
+          at,
+          full?.policy.ceiling ??
+            analysis?.policy.ceiling ??
+            settings.policy.ceiling,
+        );
+        nextCredit = at + 60000;
+      }
       if (!registered && news?.bootstrap) {
         registered = await news.bootstrap(db, at);
         if (!registered) return;
@@ -741,6 +778,14 @@ export async function monitor(db, actor, now = Date.now()) {
       (r) => !intact(r),
     ).length,
     institutions: profiles(current.map(show)),
+    deployment: deploymentStatus(workers, now),
+    ...(privileged
+      ? {
+          health: await db.get("aiHealth", "provider"),
+          incidents: await db.list("aiIncidents", {}, 15, "at"),
+          recoveries: await db.list("aiRecovery", {}, 10, "at"),
+        }
+      : {}),
     paused: cfg.paused,
     paid: cfg.paid,
     agents,

@@ -658,6 +658,7 @@ export function server(
       void scan();
     });
   }
+  scheduled(app?.deploymentTick, 60000, "Worker deployment check");
   scheduled(app?.nominationTick, 60000, "Automatic award scan");
   scheduled(app?.distributionTick, 15000, "Press delivery");
   http.maxRequestsPerSocket = 200;

@@ -409,6 +409,32 @@ test("host permissions and budget waits protect full article retrieval", async (
   for (let n = 0; n < 2; n++) await researchTick(f.db, config, send, f.clock);
   assert.equal(await f.db.count("fullResearch", { state: "Draft" }), 2);
 });
+test("original connection recovery still checks current publisher rights and never calls the model in preview", async () => {
+  const f = await seed();
+  const fail = async () => {
+    throw Object.assign(Error("offline"), { cause: { code: "ECONNREFUSED" } });
+  };
+  for (let i = 0; i < 2; i++) await researchTick(f.db, f.config, fail, f.clock);
+  assert.equal(await f.db.count("aiRecovery"), 2);
+  f.advance(61000);
+  await researchTick(
+    f.db,
+    { ...f.config, mode: "preview" },
+    () => assert.fail("preview"),
+    f.clock,
+  );
+  for (const host of hosts)
+    await f.act({
+      action: "newsPermission",
+      host,
+      revision: 1,
+      state: "Revoked",
+      consent: true,
+    });
+  for (let i = 0; i < 2; i++)
+    await researchTick(f.db, f.config, () => assert.fail("revoked"), f.clock);
+  assert.equal(await f.db.count("fullResearch", { state: "Unavailable" }), 2);
+});
 test("revoked permissions prevent another dispatch even when content is cached", async () => {
   const f = await seed();
   for (const host of hosts)

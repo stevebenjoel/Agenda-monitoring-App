@@ -92,6 +92,26 @@ export type Monitor = {
   institutions: { status: string; items: RecordItem[] }[];
   paused: boolean;
   paid: boolean;
+  deployment: string;
+  health?: {
+    state: string;
+    account: string;
+    remaining: string;
+    checked: string;
+    until: string;
+    failures: number;
+    timeout: number;
+  };
+  incidents?: {
+    at: string;
+    category: string;
+    status: number;
+    model: string;
+    job: string;
+    elapsed: number;
+    action: string;
+  }[];
+  recoveries?: { job: string; attempt: number; at: string; reason: string }[];
   metrics: { title: string; code: string }[];
   counts: Record<string, number>;
   agents: {
@@ -677,6 +697,58 @@ export default function Director(props: Props) {
         <div className="columns">
           <section className="portalCard">
             <h2>Worker health</h2>
+            <p role={data.deployment === "Matching" ? "status" : "alert"}>
+              Deployment · {data.deployment}
+            </p>
+            {data.incidents && (
+              <details>
+                <summary>AI reliability</summary>
+                {data.health ? (
+                  <>
+                    <p>
+                      {data.health.state} · last check{" "}
+                      {date(data.health.checked)} · timeout{" "}
+                      {data.health.timeout / 1000}s
+                    </p>
+                    <p>
+                      OpenRouter account USD{" "}
+                      {data.health.account === "-"
+                        ? "unavailable"
+                        : Number(data.health.account).toFixed(6)}{" "}
+                      · key allowance USD{" "}
+                      {data.health.remaining === "-"
+                        ? "unavailable"
+                        : data.health.remaining}
+                    </p>
+                    <p>
+                      Consecutive failures · {data.health.failures}{" "}
+                      {Date.parse(data.health.until) > Date.now() &&
+                        " · wait until " + date(data.health.until)}
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    No provider health record yet. Check the worker build and
+                    configuration.
+                  </p>
+                )}
+                <h3>Recent provider failures</h3>
+                {data.incidents.length === 0 && <p>No recorded incidents.</p>}
+                {data.incidents.map((v, i) => (
+                  <p key={i}>
+                    {date(v.at)} · {v.model} · {v.category}{" "}
+                    {v.status ? "HTTP " + v.status : ""} · {v.elapsed} ms ·{" "}
+                    {v.action} · {v.job}
+                  </p>
+                ))}
+                <h3>Recovery history</h3>
+                {data.recoveries?.map((r, i) => (
+                  <p key={i}>
+                    {date(r.at)} · {r.job} · retry {r.attempt} · {r.reason}
+                  </p>
+                ))}
+              </details>
+            )}
             {admin && (
               <button
                 className="plain"

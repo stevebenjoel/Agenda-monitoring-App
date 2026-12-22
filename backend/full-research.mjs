@@ -1,3 +1,5 @@
+import { connectionRetry } from "./news-recovery.mjs";
+import { providerFailure } from "./spending.mjs";
 import { queueReceipt } from "./receipts.mjs";
 import { newsSchema, parseNews } from "./news-json.mjs";
 import { randomUUID } from "node:crypto";
@@ -216,7 +218,11 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         !(await t.get("events", key("accept-pilot", "v1"))))
     )
       return;
-    if (j.state === "Running" || (await t.get("charges", id)))
+    const priorCharge = await t.get("charges", id);
+    if (
+      j.state === "Running" ||
+      (priorCharge && priorCharge.state !== "RetryReady")
+    )
       return void (await t.patch(
         "fullResearch",
         id,
@@ -342,6 +348,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   if (!authorized) return;
   let meter,
     generation,
+    safe = false,
     result,
     reason = "Unknown usage. Reconcile before any further work.";
   try {
@@ -359,7 +366,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     } else {
       const res = await completion(
         input,
-        { ...cfg, schema: newsSchema(true) },
+        { ...cfg, jobId: id, schema: newsSchema(true) },
         send,
       );
       meter = res.meter;
@@ -375,6 +382,14 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     }
   } catch (e) {
     generation = e.generation;
+    if (!meter) {
+      const issue = providerFailure(e);
+      safe = issue.safe;
+      reason =
+        issue.category +
+        (issue.status ? " HTTP " + issue.status : "") +
+        " · review reservation";
+    }
     if (meter)
       reason =
         e instanceof SyntaxError
@@ -396,6 +411,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         id,
         terminal("Blocked", "Original story changed"),
       );
+    if (safe && (await connectionRetry(t, live, reason, clock()))) return;
     if (result) await indexFinding(t, s, result, clock(), true);
     const state = result ? "Draft" : meter ? "Rejected" : "Interrupted";
     await t.patch("fullResearch", id, {
@@ -405,7 +421,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
       ),
       body: result ? JSON.stringify(result) : "-",
     });
-    await t.add("events", key("original-result", id), {
+    await t.add("events", key("original-result", id, lease), {
       actor: "worker",
       action: "Original " + state,
       subject: id,

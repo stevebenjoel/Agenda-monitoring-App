@@ -1,4 +1,6 @@
-# Phase 49.2 • Strategic crosswalk
+# Phase 49.3 • Strategic crosswalk
+
+[AI reliability and deployment oversight](PHASE49_3.md) extends expenditure governance (CREDIT-493, STOP-493, METER-493), safe automation (FAULT-493, TIMEOUT-493, RETRY-493, RECOVER-493) and operator oversight (DEPLOY-493). See tests/phase493.test.mjs and tests/full-research.test.mjs. Real provider access, historic receipts and matching production builds need live evidence.
 
 [Article rights and primary evidence](PHASE49_2.md) extends source governance (LICENCE-492, USES-492, PERMIT-492) and verified intelligence (SOURCE-492, COMPARE-492). See tests/phase492.test.mjs. Additional agencies use reviewed manual inputs. Live grants, all external permissions and production comparisons remain operational work.
 

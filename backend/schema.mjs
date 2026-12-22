@@ -1,9 +1,52 @@
-// v26 is additive. Positive integers specify bounded strings.
+// v27 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  aiHealth: [
+    {
+      state: 60,
+      checked: 24,
+      headroom: 48,
+      account: 48,
+      remaining: 48,
+      until: 24,
+      failures: num,
+      timeout: num,
+    },
+    ["state"],
+  ],
+  aiIncidents: [
+    {
+      category: 48,
+      status: num,
+      at: 24,
+      model: 80,
+      job: id,
+      elapsed: num,
+      action: 48,
+    },
+    ["at", "job", "category"],
+  ],
+  aiRecovery: [
+    {
+      job: id,
+      attempt: num,
+      at: 24,
+      dispatched: 36,
+      model: 80,
+      ceiling: num,
+      reason: 80,
+      reference: 128,
+      actor: id,
+    },
+    ["job", "at", "!job,attempt"],
+  ],
+  deploymentSignals: [
+    { status: 90, checked: 24, revision: num, expected: 48 },
+    ["status"],
+  ],
   rightsPolicies: [
     {
       host: 253,

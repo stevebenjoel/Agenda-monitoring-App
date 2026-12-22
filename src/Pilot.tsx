@@ -38,6 +38,7 @@ export type PilotInfo = {
     at: string;
     model: string;
     ceiling: number;
+    reason?: string;
     receipt?: {
       reference: string;
       state: string;
@@ -248,6 +249,28 @@ export function Pilot({
             record. Leave ambiguous charges reserved. Never submit an API key. A
             lookup cannot authorize another generation.
           </p>
+          <details>
+            <summary>Batch receipt lookup</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save("newsBatchReceipts", {
+                  pairs: new FormData(e.currentTarget).get("pairs"),
+                });
+              }}
+            >
+              <label>
+                Dispatch ID and generation ID, separated by a comma
+                <textarea name="pairs" rows={4} maxLength={3500} required />
+              </label>
+              <p>
+                One verified pair per line, up to 20. Use the dispatch IDs below
+                and individual OpenRouter generation IDs starting with gen-.
+                This only requests metadata. No headers or API keys.
+              </p>
+              <button className="plain">Queue receipt checks</button>
+            </form>
+          </details>
           {d.charges.length === 0 && <p>No reservations on this page.</p>}
           {d.charges.map((c) => (
             <details key={c.id}>
@@ -255,6 +278,7 @@ export function Pilot({
                 {c.at} · {c.model} · {c.ceiling} micro USD held
               </summary>
               <small>{c.id}</small>
+              <p>{c.reason}</p>
               {c.receipt && (
                 <p>
                   {c.receipt.state} · {c.receipt.reason}
@@ -277,6 +301,9 @@ export function Pilot({
                     id: c.id,
                     reference: f.get("reference"),
                     amount: Number(f.get("amount")),
+                    dispatched: c.at,
+                    recover: !lookup && f.has("recover"),
+                    noGeneration: !lookup && f.has("recover"),
                   });
                 }}
               >
@@ -323,6 +350,14 @@ export function Pilot({
                   the unique provider receipt, exact dispatch and actual cost.
                   An overrun stops paid AI.
                 </label>
+                {(!c.receipt || c.receipt.state === "Unmatched") && (
+                  <label>
+                    <input type="checkbox" name="recover" /> Queue recovery only
+                    with independent proof the provider never generated an
+                    answer and charged zero. A zero amount alone is
+                    insufficient. The next attempt may spend money.
+                  </label>
+                )}
                 <button
                   className="plain"
                   disabled={c.receipt?.state === "Pending"}
