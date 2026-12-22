@@ -2,6 +2,13 @@ import { createHash } from "node:crypto";
 import { key, iso } from "./spending.mjs";
 import { Failure, event } from "./administration.mjs";
 
+export const fullId = (s) => key("full-source-v1", s.$id, s.digest);
+export async function currentAnalysis(t, s) {
+  const original = await t.get("fullResearch", fullId(s));
+  return original?.state === "Draft"
+    ? original
+    : t.get("newsAnalyses", analysisId(s));
+}
 export const analysisId = (s) => key("news-analysis", s.$id, s.digest);
 export const storyDigest = (s) =>
   createHash("sha256")
@@ -56,18 +63,26 @@ function identity(s, d) {
     return key("reprint", s.country, normal(s.title), normal(s.summary));
   return key("single", s.$id, s.digest);
 }
-export async function indexFinding(t, s, d, now) {
+export async function indexFinding(t, s, d, now, replace = false) {
   if (d.category === "Other") return;
   const previous = await t.get("newsFindings", s.$id);
-  if (previous?.digest === s.digest) return;
+  if (previous?.digest === s.digest && !replace) return;
   const autoId = identity(s, d);
   const data = {
     source: s.source,
     country: s.country,
     digest: s.digest,
     autoId,
-    caseId: autoId,
-    decision: "Automatic",
+    caseId:
+      replace &&
+      previous?.digest === s.digest &&
+      previous.decision !== "Automatic"
+        ? previous.caseId
+        : autoId,
+    decision:
+      replace && previous?.digest === s.digest
+        ? previous.decision
+        : "Automatic",
     revision: (previous?.revision || 0) + 1,
     indexed: iso(now),
     reported: s.published === "-" ? s.seen : s.published,
@@ -155,7 +170,7 @@ export async function reviewFinding(t, actor, x, now) {
         current(
           s,
           await t.get("newsSources", s.source),
-          await t.get("newsAnalyses", analysisId(s)),
+          await currentAnalysis(t, s),
         ),
     );
     return row;
@@ -361,6 +376,11 @@ export async function projectView(
     "newsAnalyses",
     [...stories.values()].map(analysisId),
   );
+  const full = await rows(
+    db,
+    "fullResearch",
+    [...stories.values()].map(fullId),
+  );
   const extra = [];
   let limitedSightings = false;
   for (let i = 0; !forEvidence && i < batch.length; i += 50) {
@@ -386,10 +406,11 @@ export async function projectView(
       (country && country !== s.country)
     )
       continue;
-    const a = analyses.get(analysisId(s));
+    const doc = full.get(fullId(s));
+    const a = doc?.state === "Draft" ? doc : analyses.get(analysisId(s));
     if (!current(s, src, a)) continue;
     const d = JSON.parse(a.body);
-    const text = normal(s.title + " " + s.summary);
+    const text = normal(d.original ? d.english : s.title + " " + s.summary);
     const also = extra
       .filter(
         (e) =>
@@ -417,13 +438,17 @@ export async function projectView(
       text,
       words: tokens(text),
       numbers: (
-        (s.title + " " + s.summary).match(
-          /\p{Sc}|[%‰]|[+\-−]?\p{N}+(?:[.,٫٬]\p{N}+)*/gu,
-        ) || []
+        (d.original
+          ? d.citations.map((c) => c.quote).join(" ")
+          : s.title + " " + s.summary
+        ).match(/\p{Sc}|[%‰]|[+\-−]?\p{N}+(?:[.,٫٬]\p{N}+)*/gu) || []
       ).join("|"),
-      title: s.title,
-      url: s.url,
-      summary: s.summary,
+      title: d.original ? d.headline : s.title,
+      url: d.original ? a.url : s.url,
+      summary: d.original ? d.english : s.summary,
+      ...(d.original
+        ? { periodEvidence: d.periodEvidence, sourceHash: a.sourceHash }
+        : {}),
       seen: s.seen,
       published: s.published,
       digest: s.digest,

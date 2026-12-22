@@ -57,7 +57,10 @@ function approval(x) {
   );
   return { language: x.language.trim(), rights: x.rights.trim() };
 }
+import { researchCommand, researchView } from "./bridge.mjs";
 export async function newsCommand(t, actor, x, now) {
+  if (["newsAcceptPilot", "newsOriginalURL", "newsPromote"].includes(x.action))
+    return researchCommand(t, actor, x, now);
   if (x.action === "newsRelease") return releaseSelection(t, actor, x, now);
   if (["newsDraft", "newsWatch", "newsStop"].includes(x.action))
     return briefingCommand(t, actor, x, now);
@@ -184,6 +187,7 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "full") return researchView(db, query);
   if (query.get("view") === "quality")
     return quality(db, actor, query.get("analysis"), after, now);
   if (query.get("view") === "refresh") return refreshAudit(db, now);

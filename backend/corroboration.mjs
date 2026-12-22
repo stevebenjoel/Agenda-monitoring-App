@@ -1,5 +1,5 @@
 import { event, Failure } from "./administration.mjs";
-import { analysisId, projectView, rows } from "./news-projects.mjs";
+import { currentAnalysis, projectView, rows } from "./news-projects.mjs";
 import { key, iso } from "./spending.mjs";
 import { cleanUrl } from "./feeds.mjs";
 
@@ -358,6 +358,10 @@ function prepare(p, ratings) {
         feed: r.feed,
         published: r.published,
         summary: r.summary,
+        country: r.country,
+        project: r.project,
+        periodEvidence: r.periodEvidence,
+        sourceHash: r.sourceHash,
         url: r.url,
         publisherUrl: r.publisherUrl,
         duplicateOf: r.duplicateOf,
@@ -559,7 +563,7 @@ export async function evidenceAction(t, actor, x, now) {
         Array.isArray(x.documented) &&
         x.documented.every((v) => fields.includes(v)),
     );
-    const job = await t.get("newsAnalyses", analysisId(s));
+    const job = await currentAnalysis(t, s);
     check(job?.body);
     const draft = JSON.parse(job.body);
     check(
@@ -569,6 +573,17 @@ export async function evidenceAction(t, actor, x, now) {
           k === "stage" ? draft.stage !== "Unknown" : draft.facts[k]?.length,
         ),
     );
+    if (draft.original) {
+      const period = draft.periodEvidence;
+      if (period.status === "Explicit") check(x.period === period.value);
+      else
+        check(
+          x.documented.length > 0 &&
+            x.document &&
+            x.checks.includes("time") &&
+            x.note.includes(x.period),
+        );
+    }
     const data = {
       kind: x.kind,
       owner: x.owner.trim(),

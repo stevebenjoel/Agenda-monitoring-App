@@ -1,3 +1,4 @@
+import { members } from "../data/members.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -50,7 +51,7 @@ function checkStored(metric, digest, chunks) {
     }
   }
   assert(count > 0);
-  return count;
+  return { count, values, release, method };
 }
 
 // Read only. Individual batches may overlap a refresh. Recheck flagged codes after it finishes.
@@ -59,6 +60,13 @@ export async function auditIndicators(db, now = Date.now()) {
   const { metrics, unknown } = await refreshAudit(db, now, true);
   const providers = {},
     investigate = [];
+  const countries = Object.fromEntries(
+    members.map(({ code }) => [
+      code,
+      { stored: 0, missing: metrics.length, latestYear: null },
+    ]),
+  );
+  const editions = [];
   let observations = 0,
     verified = 0;
   for (const m of metrics) {
@@ -83,11 +91,30 @@ export async function auditIndicators(db, now = Date.now()) {
     );
     for (const metric of batch) {
       try {
-        observations += checkStored(
+        const { count, values, release, method } = checkStored(
           metric,
           metric.digest,
           chunks.filter((c) => c.series === metric.code),
         );
+        observations += count;
+        for (const [code, history] of Object.entries(values)) {
+          const country = countries[code];
+          country.stored++;
+          country.missing--;
+          country.latestYear = Math.max(
+            country.latestYear || 0,
+            ...Object.keys(history).map(Number),
+          );
+        }
+        editions.push({
+          code: metric.code,
+          provider: metric.provider,
+          method,
+          release,
+          checked: metric.checkpoint,
+          revision: metric.digest,
+          missing: members.filter((m) => !values[m.code]).map((m) => m.code),
+        });
         verified++;
       } catch {
         investigate.push(metric.code);
@@ -99,6 +126,8 @@ export async function auditIndicators(db, now = Date.now()) {
     catalogue: metrics.length,
     bundledObservations: bundled,
     providers,
+    countries,
+    editions,
     storedSeriesChecked: verified,
     storedObservations: observations,
     unknownJobs: unknown,

@@ -2,6 +2,7 @@ import Brand from "./Brand";
 import { CitizenBar, language, words } from "./citizen";
 import { resultURL } from "./interpretation";
 import "./citizen.css";
+const Retrieval = lazy(() => import("./Retrieval"));
 const Interpret = lazy(() => import("./Interpret"));
 const AlignmentMatrix = lazy(() => import("./AlignmentMatrix"));
 import { IndicatorDirectory } from "./IndicatorDirectory";
@@ -880,7 +881,8 @@ function Login({
               Google sign-in could not be completed. Please try again.
             </p>
           )}
-          <a className="plain" href={"/auth/google" + back}>
+          <a className="plain googleEntry" href={"/auth/google" + back}>
+            <span aria-hidden="true">G</span>
             Continue with Google
           </a>
           <p>
@@ -1894,6 +1896,24 @@ function Portal() {
         {msg && <p role="status">{msg}</p>}
         <fieldset disabled={busy}>
           <Suspense fallback={<p>Loading…</p>}>{content}</Suspense>
+          {site.backend &&
+            [
+              "countries",
+              "rankings",
+              "compare",
+              "opportunities",
+              "indicators",
+              "ask",
+              "interpret",
+              "intelligence",
+              "projects",
+              "institutions",
+              "library",
+            ].includes(section) && (
+              <Suspense fallback={null}>
+                <Retrieval section={section} verified={!!me?.verified} />
+              </Suspense>
+            )}
         </fieldset>
       </main>
       <footer className="foot">

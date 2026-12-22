@@ -303,7 +303,7 @@
     "question": "Do I need an account to browse data?",
     "answer": "Public indicators and maps are open to visitors. Saved items, submissions and personal services require sign-in. With an active backend you can use email and password or Continue with Google. Staff permissions and two-step sign-in still apply.",
     "steps": [
-      "Choose Sign in or Create an account, then use Continue with Google or enter your email and password. Continuing with Google accepts the data policy.",
+      "Choose Sign in or Create an account, then use the full-width Continue with Google button with the G on the left or enter your email and password. Continuing with Google accepts the data policy.",
       "For email registration, follow the verification email, then return to My account to check your status. Google sign-in requires a verified Google email.",
       "Use the password reset option if needed. Never share a verification or recovery link."
     ]
@@ -409,7 +409,8 @@
     "steps": [
       "With staff access open Administration, Research Director, News & sources and Research quality.",
       "Select Rejected and expand an item for its first failed check. Check the original in News inbox. Never lower evidence standards to clear the queue.",
-      "Select Draft to distinguish Other stories from indexed leads. Check missing entries in Project histories. Counts cover versions and the summaries describe one page. Administrators and auditors can see recorded costs."
+      "Select Draft to distinguish Other stories from indexed leads. Check missing entries in Project histories. Counts cover versions and the summaries describe one page. Administrators and auditors can see recorded costs.",
+      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately."
     ]
   },
   {
@@ -421,7 +422,8 @@
     "answer": "Daily calls and spending limits apply separately. The worker reserves the maximum request cost. A shared limit can pause new news analysis until the next UTC day or month. Pending reservations may trigger an earlier check.",
     "steps": [
       "Open Research Director and Operations. Check the latest heartbeat, spending and call totals. Review interrupted reservations before reconciling usage.",
-      "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts."
+      "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts.",
+      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately."
     ]
   },
   {
@@ -446,7 +448,8 @@
     "steps": [
       "With staff access, open Administration, Research Director, News & sources and News inbox.",
       "Read the original excerpt beside the draft. Check signs, percentages, decimals, units, names and dates. Arabic and Western digits can match. A numeric match cannot prove a translation is correct.",
-      "If drafts remain queued, check approved feed hosts, the paid AI switch and spending limits in Operations. Older stories require separate backlog activation."
+      "If drafts remain queued, check approved feed hosts, the paid AI switch and spending limits in Operations. Older stories require separate backlog activation.",
+      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately."
     ]
   },
   {
@@ -488,78 +491,162 @@
       "Administrators can suspend a search source in Source registry. Ask the operator to check worker status and Tavily credits if results stop arriving."
     ]
   },
-    {
-      "category": "Getting started",
-      "id": "interpret",
-      "path": "/interpret",
-      "title": "Interpret a result",
-      "question": "How can I understand a number on the map?",
-      "answer": "Interpret Results explains one published series at a time. It calculates changes locally, keeps missing years unknown and identifies editorial mappings. An observation alone cannot establish a cause.",
-      "steps": [
-        "Choose Interpret this result on the map, rankings, gaps or an indicator. In a published registry study, expand Interpret this result to check its scope. Confirm the place, year and source under View evidence.",
-        "Choose Comparison to compare a peer for the same year. A percentage-point difference is a subtraction. The continental rank keeps its continental scope.",
-        "Use Policy or Recommendations for follow-up. A user scenario is not an official target. If the source revision changed, inspect the new edition first."
-      ]
-    },
-    {
-      "category": "Getting started",
-      "id": "private-results",
-      "path": "/interpret",
-      "title": "Review pasted percentages",
-      "question": "Does the Monitor verify pasted statistics?",
-      "answer": "Pasted text is unverified. The local tool extracts simple percentages and keeps the text on this page. It cannot confirm the original source or interpret every number in prose.",
-      "steps": [
-        "Open Paste results. Leave out personal data. Enter one percentage per line with its year and place, then choose Explain.",
-        "Check each extracted line against the selected indicator. A country and year match alone cannot confirm a definition. For two percentages in the same year, confirm comparable definitions and populations to see the first minus the second in percentage points.",
-        "Check the original publication. Reloading clears text. Pasted material is never added to evidence or sent for AI highlights."
-      ]
-    },
-    {
-      "category": "Getting started",
-      "id": "citizen-view",
-      "path": "/",
-      "title": "Choose a view and language",
-      "question": "How do I switch between Citizen and Professional views?",
-      "answer": "The display controls on Home and the statistical pages remember your preferences on this device. Changing the language or view reloads the page and clears pasted text. Professional adds shortcuts and codes without granting account permissions. The citizen controls and core explanations support five languages. Source titles and some advanced text remain in English.",
-      "steps": [
-        "Select English, Français, Português, Kiswahili or العربية. Select a country and follow My country, Projects or Report a development issue. A verified account is needed to submit evidence.",
-        "Select Professional for research shortcuts or Citizen for simpler controls. On Interpret Results choose Read aloud if your device supports the selected language."
-      ]
-    },
-    {
-      "category": "Getting started",
-      "id": "alignment-matrix",
-      "path": "/framework",
-      "title": "Check plan alignment",
-      "question": "Are the 827 indicators official African Union measures?",
-      "answer": "The registry links international statistics to goals and Moonshots for research. Editorial proxies and contextual links are not AU certification. National plans and international definitions may use different populations.",
-      "steps": [
-        "Open Framework and choose Plan jurisdiction and Institutional scope. The initial historical plan example is Nigeria’s electricity access projection. Other selections may have no reviewed link.",
-        "Filter the Indicator evidence register by Development sector or search by code. Expand a measure to inspect its provider, terms and mapping. Open Inspect observation for the period and source."
-      ]
-    },
-    {
-      "category": "Getting started",
-      "id": "visibility-audit",
-      "path": "/projects",
-      "title": "Check directory coverage",
-      "question": "Why can the project directory be empty while news is being collected?",
-      "answer": "News, project evidence and public releases have separate reviews. Empty results do not prove a lack of development activity. An unavailable service is a separate condition.",
-      "steps": [
-        "Clear the directory filters. Choose View institutions to look for released profiles. News analysis drafts are private.",
-        "Authorized worker operators can run node backend/visibility.mjs inside the deployed worker to compare collection, analysis, verification and release counts. Check reporting periods and independent evidence before requesting editorial review."
-      ]
-    },
-    {
-      "category": "Getting started",
-      "id": "interpret-ai",
-      "path": "/interpret",
-      "title": "Request AI highlights",
-      "question": "What information goes to AI when I interpret results?",
-      "answer": "Optional AI selects highlights from published aggregate observations. Your account stores the chosen study settings. A metered request sends statistical context to the model provider. Pasted text stays local.",
-      "steps": [
-        "Sign in with a verified account, choose an available series and select the analysis view. Use Comparison to include a peer.",
-        "Choose Request AI highlights if offered. The worker must be available and within budget. If the request fails, keep the local calculation and check View evidence."
-      ]
-    }
+  {
+    "category": "Getting started",
+    "id": "interpret",
+    "path": "/interpret",
+    "title": "Interpret a result",
+    "question": "How can I understand a number on the map?",
+    "answer": "Interpret Results explains one published series at a time. It calculates changes locally, keeps missing years unknown and identifies editorial mappings. An observation alone cannot establish a cause.",
+    "steps": [
+      "Choose Interpret this result on the map, rankings, gaps or an indicator. In a published registry study, expand Interpret this result to check its scope. Confirm the place, year and source under View evidence.",
+      "Choose Comparison to compare a peer for the same year. A percentage-point difference is a subtraction. The continental rank keeps its continental scope.",
+      "Use Policy or Recommendations for follow-up. A user scenario is not an official target. If the source revision changed, inspect the new edition first."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "private-results",
+    "path": "/interpret",
+    "title": "Review pasted percentages",
+    "question": "Does the Monitor verify pasted statistics?",
+    "answer": "Pasted text is unverified. The local tool extracts simple percentages and keeps the text on this page. It cannot confirm the original source or interpret every number in prose.",
+    "steps": [
+      "Open Paste results. Leave out personal data. Enter one percentage per line with its year and place, then choose Explain.",
+      "Check each extracted line against the selected indicator. A country and year match alone cannot confirm a definition. For two percentages in the same year, confirm comparable definitions and populations to see the first minus the second in percentage points.",
+      "Check the original publication. Reloading clears text. Pasted material is never added to evidence or sent for AI highlights."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "citizen-view",
+    "path": "/",
+    "title": "Choose a view and language",
+    "question": "How do I switch between Citizen and Professional views?",
+    "answer": "The display controls on Home and the statistical pages remember your preferences on this device. Changing the language or view reloads the page and clears pasted text. Professional adds shortcuts and codes without granting account permissions. The citizen controls and core explanations support five languages. Source titles and some advanced text remain in English.",
+    "steps": [
+      "Select English, Français, Português, Kiswahili or العربية. Select a country and follow My country, Projects or Report a development issue. A verified account is needed to submit evidence.",
+      "Select Professional for research shortcuts or Citizen for simpler controls. On Interpret Results choose Read aloud if your device supports the selected language."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "alignment-matrix",
+    "path": "/framework",
+    "title": "Check plan alignment",
+    "question": "Are the 827 indicators official African Union measures?",
+    "answer": "The registry links international statistics to goals and Moonshots for research. Editorial proxies and contextual links are not AU certification. National plans and international definitions may use different populations.",
+    "steps": [
+      "Open Framework and choose Plan jurisdiction and Institutional scope. The initial historical plan example is Nigeria’s electricity access projection. Other selections may have no reviewed link.",
+      "Filter the Indicator evidence register by Development sector or search by code. Expand a measure to inspect its provider, terms and mapping. Open Inspect observation for the period and source."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "visibility-audit",
+    "path": "/projects",
+    "title": "Check directory coverage",
+    "question": "Why can the project directory be empty while news is being collected?",
+    "answer": "News, project evidence and public releases have separate reviews. Empty results do not prove a lack of development activity. An unavailable service is a separate condition.",
+    "steps": [
+      "Clear the directory filters. Choose View institutions to look for released profiles. News analysis drafts are private.",
+      "Authorized worker operators can run node backend/visibility.mjs inside the deployed worker to compare collection, analysis, verification and release counts. Check reporting periods and independent evidence before requesting editorial review."
+    ]
+  },
+  {
+    "category": "Getting started",
+    "id": "interpret-ai",
+    "path": "/interpret",
+    "title": "Request AI highlights",
+    "question": "What information goes to AI when I interpret results?",
+    "answer": "Optional AI selects highlights from published aggregate observations. Your account stores the chosen study settings. A metered request sends statistical context to the model provider. Pasted text stays local.",
+    "steps": [
+      "Sign in with a verified account, choose an available series and select the analysis view. Use Comparison to include a peer.",
+      "Choose Request AI highlights if offered. The worker must be available and within budget. If the request fails, keep the local calculation and check View evidence."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "original-research",
+    "path": "/admin",
+    "title": "Read original research",
+    "question": "What counts as a full article draft?",
+    "answer": "The worker needs approved original text. An excerpt, a search result or an inaccessible article cannot qualify. Drafts are private and require review.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "Choose Batch and Outcome. Expand a draft and compare the cited paragraphs, summary, translations, location, goals and limitations with Original source."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "original-url",
+    "path": "/admin",
+    "title": "Resolve a publisher link",
+    "question": "Why is an original unavailable?",
+    "answer": "An aggregator link, unsupported document, changed story or unapproved host can prevent extraction. Held jobs may have unresolved charges.",
+    "steps": [
+      "In Original research filter Outcome by Unavailable or Held. Check the reason and reconcile uncertain usage in Operations before proceeding.",
+      "Reviewers can confirm rights and supply the matching Original publisher URL on the named publisher host. Select Queue checked URL. The worker still checks access."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "reporting-period",
+    "path": "/admin",
+    "title": "Check the reporting period",
+    "question": "Can I use the article date as the reporting year?",
+    "answer": "A publication date alone cannot establish when a result was measured. Missing and conflicting periods require source evidence.",
+    "steps": [
+      "In Original research read Period and compare the quoted passages with the publisher text.",
+      "In Project histories open Evidence review. Document the measurement interval against the specific claim. Withhold it if dates disagree or supporting text is missing."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "research-lead",
+    "path": "/admin",
+    "title": "Propose a supported lead",
+    "question": "When can a project become public?",
+    "answer": "A researcher needs independent supporting evidence, clear identities, a documented period and a matching indicator. Public records depend on independent verification and approved release.",
+    "steps": [
+      "Check source ratings and claims in Project histories. In Original research open the linked draft and enter the checked institution and project registry IDs, institution type and indicator code.",
+      "Confirm rights and select Propose verified lead. Follow the pending record through independent review and release. Check the public project and institution against the cited sources."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "pilot-review",
+    "path": "/admin",
+    "title": "Review the first research batch",
+    "question": "Does accepting the pilot publish 100 articles?",
+    "answer": "Acceptance permits further processing when the worker is configured for Backlog. It grants no publication rights.",
+    "steps": [
+      "As an administrator open Original research and choose Pilot. Use Outcome and More research to inspect all 100 jobs. Reconcile charges and review validated drafts and failures.",
+      "After sign-off confirm the checkbox and choose Accept pilot. Switch Batch to Backlog and use Reload batch to monitor progress."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "request-data",
+    "path": "/indicators",
+    "title": "Request missing data",
+    "question": "How do I request a missing observation?",
+    "answer": "A verified account can request up to ten checks per UTC day on the hosted service. Existing observations remain available while the worker checks official sources.",
+    "steps": [
+      "Open Missing data? Request a check and select Indicator, the requested country, series and year.",
+      "Select Request check. A repeated request for the same selection that day shares the check. A provider may have no observation for that year."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "request-status",
+    "path": "/intelligence",
+    "title": "Track a research request",
+    "question": "Where can I follow a missing public record?",
+    "answer": "Verified users can track country checks for Intelligence, Projects, Institutions and Library. The worker checks public records for up to 24 hours. Private drafts remain excluded.",
+    "steps": [
+      "Open Missing data? Request a check. Choose Record type and Requested country and select Request check.",
+      "Choose Refresh requests to inspect the status and check your Inbox for the outcome. Revisit the relevant directory for available records."
+    ]
+  }
 ]

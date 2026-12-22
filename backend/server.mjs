@@ -543,6 +543,8 @@ export function server(
       }
       if (req.method === "GET") {
         if (path === "/api/site") return respond(200, await app.site(secret));
+        if (path === "/api/retrieval")
+          return respond(200, await app.retrieval(secret));
         if (path === "/api/news")
           return respond(
             200,

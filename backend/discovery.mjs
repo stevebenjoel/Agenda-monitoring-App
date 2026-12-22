@@ -45,16 +45,25 @@ async function read(url, send, max) {
     Buffer.concat(chunks),
   );
 }
+import { cleanUrl } from "./feeds.mjs";
+import { currentBinding } from "./bridge.mjs";
 export function decode(row) {
+  const x = JSON.parse(row.body);
+  const linked =
+    typeof x?.research === "string" &&
+    /^[a-f0-9]{36}$/.test(x.research) &&
+    /^[a-f0-9]{36}$/.test(row.mission);
   requireValid(
     digest(row.body) === row.digest &&
       (!row.$id || row.$id === key("lead", row.digest)) &&
-      /^https:\/\/[a-z0-9.-]+\/agenda\/v1\/records\/[a-zA-Z0-9_-]{1,48}\.json$/.test(
-        row.url,
-      ),
+      (linked
+        ? !!row.url && cleanUrl(row.url) === row.url
+        : /^https:\/\/[a-z0-9.-]+\/agenda\/v1\/records\/[a-zA-Z0-9_-]{1,48}\.json$/.test(
+            row.url,
+          )),
   );
-  const x = JSON.parse(row.body);
   const fields = {
+    ...(linked ? { research: 36 } : {}),
     publisher: 120,
     registry: 48,
     institution: 150,
@@ -92,6 +101,7 @@ export function decode(row) {
         "Implementation",
         "Completed",
         "Suspended",
+        ...(linked ? ["Commissioned", "Operational", "Abandoned"] : []),
       ].includes(x.stage),
   );
   requireValid(
@@ -175,7 +185,7 @@ export async function discover(db, cp, origin, send, job, now) {
         note: "-",
         found: iso(now),
       };
-      decode(data);
+      requireValid(!decode(data).research);
       leads.push({ id, data });
       seen.add(id);
     } catch {
@@ -213,6 +223,7 @@ export async function decide(t, actor, x, now = Date.now()) {
   const org = key("institution", a.country, a.registry),
     project = key("project", org, a.projectId);
   if (state === "Verified") {
+    requireValid(await currentBinding(t, r));
     const existing = await t.list(
       "institutions",
       { country: a.country, registry: a.registry },
@@ -297,7 +308,7 @@ export async function active(t, rows) {
       t.list(table, { $id: ids }, ids.length),
     ),
   );
-  return rows.filter(
+  const eligible = rows.filter(
     (r) =>
       r.state === "Verified" &&
       intact(r) &&
@@ -316,6 +327,9 @@ export async function active(t, rows) {
           e.source === r.$id,
       ),
   );
+  const current = [];
+  for (const r of eligible) if (await currentBinding(t, r)) current.push(r);
+  return current;
 }
 export async function intelligence(t, cp) {
   if (!cp.scope.country || !cp.series) return [];

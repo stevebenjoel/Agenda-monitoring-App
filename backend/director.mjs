@@ -169,6 +169,7 @@ export async function command(t, actor, x, now) {
         (await t.get("surveys", x.id)) ??
         (await t.get("questions", x.id)) ??
         (await t.get("newsAnalyses", x.id)) ??
+        (await t.get("fullResearch", x.id)) ??
         (await t.get("intelligenceTasks", x.id));
     validate(
       c?.state === "Reserved" &&
@@ -345,6 +346,8 @@ async function claim(db, id, at, settings) {
     return { j, m, opt, cp, lease, dispatch };
   });
 }
+import { researchTick } from "./full-research.mjs";
+import { requestTick } from "./retrieval.mjs";
 export function director(
   db,
   {
@@ -358,6 +361,7 @@ export function director(
     tavily = null,
     registry: indicatorConfig = null,
     analysis = null,
+    full = null,
     send = fetch,
     agent = randomUUID(),
   } = {},
@@ -407,6 +411,7 @@ export function director(
           ...(tavily ? ["Tavily"] : []),
           ...(indicatorConfig ? ["Indicator registry"] : []),
           ...(analysis ? ["News AI"] : []),
+          ...(full ? ["Original " + full.mode] : []),
         ],
       }),
     };
@@ -592,16 +597,19 @@ export function director(
       if (storage) await publicationTick(db, storage, clock);
       if (news && clock() >= nextNews) {
         nextNews = clock() + 30000;
-        await newsTick(db, news, clock(), analysis);
+        await newsTick(db, news, clock(), full ? null : analysis);
       }
       if (tavily && clock() >= nextTavily) {
         nextTavily = clock() + 3600000;
-        await tavilyTick(db, tavily, analysis, send, clock());
+        await tavilyTick(db, tavily, full ? null : analysis, send, clock());
       }
-      if (analysis) {
+      if (full) await researchTick(db, full, send, clock);
+      else if (analysis) {
         await backlogTick(db, analysis, clock());
         await analysisTick(db, analysis, send, clock);
       }
+      if (indicatorConfig || news)
+        await requestTick(db, indicatorConfig, news, clock());
       if (indicatorConfig) await registryTick(db, indicatorConfig, send, clock);
       if (news) await corroborationTick(db, sweep, clock());
     } catch (e) {

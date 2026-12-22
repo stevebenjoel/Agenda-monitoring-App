@@ -237,6 +237,12 @@ export async function completion(messages, settings, send = fetch) {
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
       model: p.model,
+      ...(settings.json && url && new URL(url).hostname === "openrouter.ai"
+        ? {
+            response_format: { type: "json_object" },
+            reasoning: { enabled: false },
+          }
+        : {}),
       messages,
       temperature: 0,
       max_tokens: outputLimit,
@@ -266,7 +272,11 @@ export async function completion(messages, settings, send = fetch) {
     cost: Math.ceil(p.input * input + p.output * output),
     over: input > inputLimit || output > outputLimit,
   };
-  return { meter, content: data.choices?.[0]?.message?.content };
+  return {
+    meter,
+    content: data.choices?.[0]?.message?.content,
+    truncated: data.choices?.[0]?.finish_reason === "length",
+  };
 }
 function validateDraft(cp, refs, meter, r) {
   try {

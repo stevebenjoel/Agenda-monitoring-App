@@ -183,7 +183,7 @@ export function verify(text, source) {
   );
   assert.equal(
     local.length,
-    98,
+    103,
     "Local feature count changed. Review feature IDs.",
   );
   compareSource(

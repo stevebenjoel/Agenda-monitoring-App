@@ -221,6 +221,10 @@ test("deep refresh audit verifies persisted observations and detects corrupted c
   await db.add("indicatorChunks", series + "-0", { series, body, part: 0 });
   const audit = await auditIndicators({ list: db.list }, clock());
   assert.equal(audit.storedObservations, 1);
+  assert.equal(Object.keys(audit.countries).length, 55);
+  assert.equal(audit.countries.SEN.latestYear, 2020);
+  assert.equal(audit.countries.ESH.missing, audit.catalogue);
+  assert.equal(audit.editions[0].missing.length, 54);
   assert.equal(audit.complete, false);
   assert.deepEqual(audit.investigate, []);
   await db.patch("indicatorChunks", series + "-0", { body: "{}" });

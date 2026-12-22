@@ -59,7 +59,7 @@ export function fixture() {
       if (patch.checkpoint) assert.ok(patch.checkpoint.length <= 11500);
       Object.assign(row, structuredClone(patch));
     },
-    async list(t, where = {}, limit = 2000) {
+    async list(t, where = {}, limit = 2000, order = "$createdAt", after) {
       return structuredClone(
         [...rows.get(t).values()]
           .reverse()
@@ -67,6 +67,10 @@ export function fixture() {
             Object.entries(where).every(([k, v]) =>
               Array.isArray(v) ? v.includes(row[k]) : row[k] === v,
             ),
+          )
+          .filter(
+            (_, i, items) =>
+              !after || i > items.findIndex((r) => r.$id === after),
           )
           .slice(0, limit),
       );

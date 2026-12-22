@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. Phase 48 adds four implementation records to the Phase 47 baseline and checks both original files during CI. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49](PHASE49.md) adds five implementation records to Phase 48. CI checks both original files. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -98,6 +98,11 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
 |QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
 |TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
+|FULL-49|Original article acquisition, citations and reporting periods|backend/original.mjs|tests/full-research.test.mjs|
+|BATCH-49|Pilot, approval, leases and charge protection|backend/full-research.mjs, backend/research-audit.mjs|tests/full-research.test.mjs|
+|LEAD-49|Independent project evidence and current release checks|backend/bridge.mjs, backend/discovery.mjs|tests/full-research.test.mjs|
+|REQUEST-49|Tracked retrieval and Inbox outcomes|backend/retrieval.mjs, src/Retrieval.tsx, backend/audit-indicators.mjs|tests/full-research.test.mjs, tests/research-quality.test.mjs|
+|DESK-49|Staff review and sign-in layout|src/FullResearch.tsx, src/Portal.tsx|tests/deployment.mjs|
 |VIS-48|Directory and worker reconciliation|backend/visibility.mjs|tests/phase48.test.mjs — distinct news and public records|
 |MAP-48|Framework mapping dispositions and historical plan pilot|src/AlignmentMatrix.tsx, src/mandates.json|tests/phase48.test.mjs — editorial links, no official designation|
 |INT-48|Revision-bound interpreter, local pasted text and optional highlights|src/Interpret.tsx, src/interpretation.ts, backend/questions.mjs|tests/phase48.test.mjs, tests/public-qa.mjs — provider quality remains open|
@@ -201,7 +206,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S6-L121|2. Generate research questions, subquestions, hypotheses (explicitly marked hypotheses), evidence requirements and alternatives; avoid leading qu…|In progress|research / run mission through recovery and adjudication|
 |S6-L122|3. Build dynamic dependency-directed acyclic graph (DAG) of tasks with parallelizable independent branches. Each node has question, prerequisites…|In progress|research / run mission through recovery and adjudication|
 |S6-L123|4. Select eligible models and permitted tools; discover official datasets, registries, reports, academic and news sources in relevant languages.|In progress|research / run mission through recovery and adjudication|
-|S6-L124|5. Execute searches/retrieval, extraction and structured normalization; record citations down to page/table/span, and source versions.|In progress (QUAL-47)|tests/extraction-eval.test.mjs — original quotes checked. Document page references pending.|
+|S6-L124|5. Execute searches/retrieval, extraction and structured normalization; record citations down to page/table/span, and source versions.|In progress (QUAL-47, FULL-49)|tests/full-research.test.mjs, tests/extraction-eval.test.mjs — original quotes checked. Document page references pending.|
 |S6-L125|6. Verify material claims independently. Compare findings with baselines, targets, context, rival explanations and negative/contradictory evidenc…|In progress (AUD-47)|tests/dispatches.test.mjs — review guidance. Independent investigation still needed.|
 |S6-L126|7. Assess coverage and sufficiency at branch and mission levels. If gaps remain, generate new follow-up questions, alternative source searches or…|In progress|research / run mission through recovery and adjudication|
 |S6-L127|8. Produce claim-level results, data observations, project/activity proposals, source bibliography, methodology, limitations, contradictory claim…|In progress|research / run mission through recovery and adjudication|
@@ -221,7 +226,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S6-L157|Framework Mapping Agent: proposed goal/Moonshot/indicator links.|In progress (NEWS-25)|tests/news-analysis.test.mjs — news scope covers goals and aspirations|
 |S6-L158|Evidence Fact Checker: corroboration, original-source detection, discrepancy checking.|In progress (NEWS-27)|tests/news-projects.test.mjs, research / run mission through recovery and adjudication|
 |S6-L159|Critical Reviewer: challenge causal claims and omissions, separate invalid conclusions.|In progress|research / run mission through recovery and adjudication|
-|S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|In progress (NEWS-26)|tests/news-projects.test.mjs — duplicate and conflicting reports, source suspension|
+|S6-L160|Data Quality/Auditor: freshness, completeness, source reliability, entity duplicates.|In progress (NEWS-26, REQUEST-49)|tests/news-projects.test.mjs, tests/research-quality.test.mjs — duplicates, suspension and stored country coverage|
 |S6-L161|Translation Officer: language detection, original/translated spans and quality checks.|In progress (NEWS-25)|tests/news-analysis.test.mjs — excerpt-level checks, human quality review pending|
 |S6-L162|Anti-Manipulation Agent: flag duplicate evidence, suspicious ballots and coordinated submissions for review, not automatic accusations.|Planned|research / run mission through recovery and adjudication|
 |S6-L163|Nomination/Awards Researcher: apply published eligibility criteria, build candidate evidence packet.|Planned|research / run mission through recovery and adjudication|
@@ -244,7 +249,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |S7-L186|Licensed online media, RSS feeds, radio/television transcripts, approved social APIs, video/audio captions, geospatial/satellite data through law…|In progress (NEWS-24)|tests/news.test.mjs — RSS and Atom only. Broadcast, social and geospatial connectors pending.|
 |S7-L187|International and regional datasets; preserve geography and reporting-period definitions.|In progress (AUD-47)|tests/registry.test.mjs, tests/collection.test.mjs — WDI and UN only. Regional definitions need review.|
 |S7-L189|Connector interface: discover(cursor, timeRange, filters); fetch(sourceId, locator, conditionalHeaders); parse(document); normalize; healthcheck.…|In progress|sources / prove permissions, provenance and revocation|
-|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress (QUAL-47)|tests/news-analysis.test.mjs — excerpt extraction and indexing. Document OCR remains open.|
+|S7-L191|Ingestion pipeline: discover → fetch → validate license/security → fingerprint → deduplicate/version → parse/OCR/translate → extract atomic claim…|In progress (QUAL-47, BATCH-49, FULL-49)|tests/full-research.test.mjs, tests/news-analysis.test.mjs — excerpt extraction and indexing. Document OCR remains open.|
 |S7-L193|Suggested configurable schedules in UTC with country/local time display: media 30–60 min; institutional sites daily; official indicators on relea…|In progress|sources / prove permissions, provenance and revocation|
 
 ## 8. Continental registry and institutional onboarding
@@ -374,7 +379,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |---|---|---|---|
 |S17-L317|Proposed oversight: Continental Development Intelligence and Assessment Council; Scientific/Methodology Council; Continental Verification Secreta…|Planned|roles / reject unauthorized and conflicted decisions|
 |S17-L318|Roles: public reader, verified citizen/voter, institution representative and owner, correspondent, researcher, editor, verifier, lead verifier, m…|In progress|roles / reject unauthorized and conflicted decisions|
-|S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|In progress (QUAL-47)|tests/dispatches.test.mjs — private AI leads and independently approved releases. Field workflows pending.|
+|S17-L320|Automation policy: auto-discover, classify, translate, extract, plan, create internal provisional identities/reports, monitor and draft. Human ap…|In progress (QUAL-47, LEAD-49)|tests/full-research.test.mjs, tests/dispatches.test.mjs — private AI leads and independently approved releases. Field workflows pending.|
 
 ## 18. External flagship integrations and sustainability
 

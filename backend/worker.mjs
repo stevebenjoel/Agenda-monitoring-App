@@ -12,6 +12,7 @@ import { registrySettings } from "./registry.mjs";
 import { backfill } from "./news-projects.mjs";
 import { collectionSettings, collectionStatus } from "./collection.mjs";
 import { tavilySettings } from "./tavily.mjs";
+import { fullSettings } from "./original.mjs";
 export function hosted(
   env,
   make = connect,
@@ -32,13 +33,15 @@ export function hosted(
     ...(env.ARD_ENABLE_WHO === "true" ? ["WHO"] : []),
   ];
   const sdk = make(c);
+  const analysis = analysisSettings(env, settings, news);
   return director(repository(sdk.db, c.databaseId), {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
     registry,
     news,
     tavily,
-    analysis: analysisSettings(env, settings, news),
+    analysis,
+    full: fullSettings(env, analysis),
     settings,
     catalogue: catalogueOrigin(env),
     providers,

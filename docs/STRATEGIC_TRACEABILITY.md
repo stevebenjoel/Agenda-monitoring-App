@@ -1,4 +1,6 @@
-# Phase 48 • Strategic crosswalk
+# Phase 49 • Strategic crosswalk
+
+[Original research and retrieval](PHASE49.md) extend coverage, evidence review and access through FULL-49, BATCH-49, LEAD-49, REQUEST-49 and DESK-49. See tests/full-research.test.mjs and tests/deployment.mjs. Live multilingual accuracy, publisher access, representative releases and completion of the production backlog remain open.
 
 [Phase 48 evidence and limits](PHASE48.md) support Coverage and SD-01 (VIS-48 and MAP-48), SD-07 and SD-08 (INT-48), and Experience (VIEW-48). The [consolidated roadmap](MONITOR_2_STRATEGY.md) extends the earlier sequence. The national pilot and private interpreter do not close the continental acceptance cases.
 

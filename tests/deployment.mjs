@@ -1,3 +1,8 @@
+import {
+  listRequests,
+  requestData,
+  requestTick,
+} from "../backend/retrieval.mjs";
 import { accessibility } from "./accessibility.mjs";
 import { newsView, newsTick } from "../backend/news.mjs";
 import { key } from "../backend/spending.mjs";
@@ -230,7 +235,9 @@ try {
       verified: site.me?.verified,
       profile: { role: site.me?.role },
     };
-    if (req.url().includes("/api/press/")) {
+    if (req.url().endsWith("/api/retrieval"))
+      json = await listRequests(newsLab.db, actor);
+    else if (req.url().includes("/api/press/")) {
       const [, , , lang, id] = new URL(req.url()).pathname.split("/");
       const c = { origin: base, awardKey: secret };
       json = {
@@ -359,6 +366,10 @@ try {
       };
     else {
       const x = req.postDataJSON();
+      if (x.op === "retrieve") {
+        await requestData(newsLab.db, actor, x, newsLab.clock());
+        await requestTick(newsLab.db, null, null, newsLab.clock());
+      }
       if (x.op === "publication") {
         await editions.act(actor, x);
         if (x.action === "draft") await editions.tick();
@@ -427,6 +438,24 @@ try {
   await page.waitForURL(base + "/login");
   await page.getByLabel("Email", { exact: true }).waitFor();
   await audit.check(page, "login");
+  if (
+    !(await page.locator(".googleEntry").evaluate((el) => {
+      const box = el.getBoundingClientRect(),
+        icon = el.querySelector("span").getBoundingClientRect(),
+        parent = el.parentElement,
+        style = getComputedStyle(parent);
+      return (
+        box.width >=
+          parent.clientWidth -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight) -
+            2 &&
+        icon.left >= box.left &&
+        icon.right < box.left + box.width / 2
+      );
+    }))
+  )
+    throw Error("Google sign-in layout");
   await page.getByLabel("Email", { exact: true }).fill(member.email);
   await page
     .getByLabel("Password", { exact: true })
@@ -436,6 +465,18 @@ try {
   await page.getByText("Confirm code").click();
   await page.getByText("Two-step sign-in enabled").waitFor();
   await audit.check(page, "account");
+  await page.goto(
+    base + "/indicators?country=NGA&series=EG.ELC.ACCS.ZS&year=2024",
+  );
+  await page.getByText("Missing data? Request a check").click();
+  await page
+    .getByRole("button", { name: "Request check", exact: true })
+    .click();
+  await page
+    .locator(".retrieval")
+    .getByText(/Indicator .* NGA .* Available/)
+    .waitFor({ timeout: 15000 });
+  await page.goto(base + "/account");
   await page.getByRole("link", { name: "Plans & billing" }).click();
   await page.getByText("Start test checkout").waitFor();
   await audit.check(page, "plans");
@@ -446,8 +487,8 @@ try {
   await page.getByText("Verify payment status").click();
   await page.getByText("Regional benchmarks", { exact: true }).waitFor();
   await page
-    .getByLabel("Region", { exact: false })
-    .first()
+    .locator(".premiumPanel")
+    .getByLabel(/^RegionAll regions/)
     .selectOption("West Africa");
   await page.getByText("Nigeria", { exact: true }).waitFor();
   await page.getByLabel("Benchmark indicator").selectOption("SP.POP.TOTL");
@@ -685,6 +726,8 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 920 });
   await click("Research Director");
+  await click("Original research");
+  await page.getByText(/selected .* validated drafts/).waitFor();
   await click("News & sources");
   await page.getByText("Register a source").click();
   await page.getByLabel("Publisher or provider").fill("Example press");

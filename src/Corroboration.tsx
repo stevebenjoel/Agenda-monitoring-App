@@ -21,6 +21,12 @@ type Source = {
   url: string;
   publisherUrl: string;
   summary: string;
+  periodEvidence?: {
+    status: string;
+    value: string | null;
+    guidance: string;
+    quotes: string[];
+  };
   published: string;
   group: number;
   signals: string[];
@@ -218,6 +224,14 @@ function Appraisal({
       <a target="_blank" rel="noreferrer nofollow" href={r.url} dir="auto">
         {r.title}
       </a>
+      {r.periodEvidence && (
+        <p>
+          Reporting period · {r.periodEvidence.status} {r.periodEvidence.value}{" "}
+          · {r.periodEvidence.quotes.join(" / ")} · {r.periodEvidence.guidance}{" "}
+          For unresolved periods, document a primary source and include the
+          period in your review note.
+        </p>
+      )}
       {r.summary !== "-" && <p dir="auto">{r.summary}</p>}
       <small>
         Publisher · {r.publisherUrl} · Published {r.published}
@@ -283,7 +297,7 @@ function Appraisal({
                 name="period"
                 placeholder="2026, 2026-Q1 or 2026-01"
                 maxLength={7}
-                defaultValue={a?.period}
+                defaultValue={a?.period ?? r.periodEvidence?.value ?? ""}
               />
             </label>
           </div>

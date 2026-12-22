@@ -299,7 +299,14 @@ export async function registryTick(db, config, send, clock) {
         if (previous.release && result.release < previous.release)
           throw Error("Provider release regression");
       }
-    } else result = await pull(metric, send, now, config.worldFallback);
+    } else {
+      result = await pull(metric, send, now, config.worldFallback);
+      if (result.release && claimed.updated && claimed.updated !== "-") {
+        const previous = await registry(db, id);
+        if (previous.release && result.release < previous.release)
+          throw Error("Provider release regression");
+      }
+    }
     state = Object.keys(result.values).length ? "Current" : "No observations";
     if (state === "Current") {
       body = JSON.stringify(result);

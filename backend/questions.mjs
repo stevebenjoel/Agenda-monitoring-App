@@ -176,7 +176,7 @@ export async function questionTick(db, settings, send, clock) {
             ),
           },
         ],
-        settings,
+        { ...settings, json: true },
         send,
       );
       meter = result.meter;

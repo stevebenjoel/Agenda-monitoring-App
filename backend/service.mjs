@@ -16,6 +16,7 @@ import { honours } from "./honours.mjs";
 import { awardView } from "./award-view.mjs";
 import { awardAction, nominationTick } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
+import { requestData, listRequests } from "./retrieval.mjs";
 import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
 import { bucket } from "./schema.mjs";
@@ -687,6 +688,7 @@ export function service(
       );
       let subject = account,
         action = op;
+      if (op === "retrieve") return requestData(t, actor, x, Date.now());
       if (op === "adjudicate") {
         check(permissions.includes("review") && validId(id));
         const r = await t.get("requests", id);
@@ -999,6 +1001,9 @@ export function service(
         format,
         after,
       );
+    },
+    async retrieval(secret) {
+      return listRequests(db, await identity(secret));
     },
     async inbox(secret, after) {
       const actor = await identity(secret);

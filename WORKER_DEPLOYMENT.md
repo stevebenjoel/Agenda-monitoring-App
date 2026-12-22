@@ -1,5 +1,7 @@
 # Agenda 2063 private collection worker
 
+Follow the [Phase 49 migration and acceptance checklist](docs/PHASE49.md) for the current rollout. The original collection-only defaults below describe the initial setup. Preserve the approved paid configuration during the supervised pilot.
+
 Prepared from the repository's `docs/PHASE45.md` and the production web configuration on 19 December 2026. Coolify application `agenda-2063-private-worker` was deployed on 19 December 2026. Its worker connectivity and empty transaction rollback check passed, and its first status check reported a live heartbeat.
 
 - Create a separate private Coolify Dockerfile application from `stevebenjoel/Agenda-monitoring-App`, branch `main`, root Dockerfile, target `worker`.

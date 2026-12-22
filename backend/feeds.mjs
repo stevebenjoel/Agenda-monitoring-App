@@ -57,7 +57,7 @@ export function newsSettings(env) {
   return { hosts: new Set(hosts), read: readFeed };
 }
 const max = 1024 * 1024;
-async function readFeed(value, headers) {
+export async function readFeed(value, headers) {
   const url = new URL(value);
   const signal = AbortSignal.timeout(12000);
   const records = await Promise.race([
@@ -95,6 +95,8 @@ async function readFeed(value, headers) {
         }
         if (
           res.statusCode !== 200 ||
+          (headers?.Accept === "text/html" &&
+            !/^text\/html(;|$)/i.test(res.headers["content-type"] || "")) ||
           Number(res.headers["content-length"]) > max ||
           !/^(application\/(rss\+xml|atom\+xml|rdf\+xml|xml)|text\/(xml|html))(;|$)/i.test(
             res.headers["content-type"] || "",

@@ -505,10 +505,11 @@ export async function analysisTick(db, cfg, send, clock) {
       meter = { input: 0, output: 0, cost: 0 };
       reason = "Stopped before dispatch";
     } else {
-      const res = await completion(task.input, cfg, send);
+      const res = await completion(task.input, { ...cfg, json: true }, send);
       meter = res.meter;
       reason = meter.over ? "Metering overrun" : "Model output rejected";
-      if (!meter.over) {
+      if (res.truncated) reason = "Output token limit";
+      else if (!meter.over) {
         body = JSON.stringify(
           extract(
             task.s,

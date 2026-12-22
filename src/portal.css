@@ -683,3 +683,48 @@
     transition: none !important;
   }
 }
+.portal a.googleEntry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  min-height: 46px;
+  padding-inline: 42px;
+}
+.portal .googleEntry span {
+  position: absolute;
+  left: 17px;
+  font: bold 23px Arial;
+  color: #1557ad;
+}
+.portal .originalDesk,
+.portal .retrieval {
+  overflow-wrap: anywhere;
+  margin-block: 18px;
+  min-width: 0;
+}
+.portal .originalDesk summary,
+.portal .retrieval summary {
+  padding-block: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.portal .originalDesk details {
+  border-top: 1px solid #ccdcd5;
+}
+.portal .originalDesk form,
+.portal .retrieval form {
+  display: grid;
+  gap: 12px;
+  max-width: 680px;
+  margin-block: 18px;
+}
+.portal .originalDesk label,
+.portal .retrieval label {
+  min-width: 0;
+}
+.portal .retrieval select {
+  width: 100%;
+  min-width: 0;
+}

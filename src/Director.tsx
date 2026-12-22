@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
+import FullResearch from "./FullResearch";
 import { News } from "./News";
 import { Briefings } from "./Briefings";
 import { Continental } from "./Continental";
@@ -531,6 +532,7 @@ export default function Director(props: Props) {
         {[
           "Missions",
           "News & sources",
+          "Original research",
           "Project histories",
           "Development progress",
           "Live intelligence",
@@ -581,6 +583,7 @@ export default function Director(props: Props) {
       )}
       {mode === "Live intelligence" && <Continental />}
       {mode === "Development progress" && <Development />}
+      {mode === "Original research" && <FullResearch me={me} run={run} />}
       {mode === "Project histories" && (
         <NewsProjects
           admin={admin}
