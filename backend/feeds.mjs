@@ -3,6 +3,7 @@ import { parse } from "parse5";
 import ip from "ipaddr.js";
 import { lookup } from "node:dns/promises";
 import { get } from "node:https";
+import { licenceHint } from "./article-rights.mjs";
 import { storyDigest } from "./news-projects.mjs";
 
 export function publicIp(address) {
@@ -147,6 +148,7 @@ export function parseFeed(body, base, kind) {
     body.includes("\ufffd")
   )
     throw Error("Invalid input");
+  const hints = new Map();
   const items = [],
     candidates = new Map();
   function suggest(link, type, name) {
@@ -201,7 +203,7 @@ export function parseFeed(body, base, kind) {
         ["channel", "rdf"].includes(parent))
     ) {
       if (entry) throw Error("Nested item");
-      entry = {};
+      entry = { licences: new Set(), originals: new Set() };
       entryDepth = stack.length;
       return;
     }
@@ -209,7 +211,19 @@ export function parseFeed(body, base, kind) {
       field = "";
       if (tag === "link" && a.href && (!a.rel || a.rel === "alternate"))
         entry.link = a.href;
-      else if (tag === "source" && a.url) entry.source = a.url;
+      else if (tag === "link" && a.rel === "license" && a.href)
+        entry.licences.add(a.href);
+      else if (
+        tag === "link" &&
+        ["canonical", "original"].includes(a.rel) &&
+        a.href
+      )
+        entry.originals.add(a.href);
+      else if (tag === "origlink") field = "origlink";
+      else if (tag === "license" || tag === "rights") {
+        if (a["rdf:resource"]) entry.licences.add(a["rdf:resource"]);
+        else field = "rights";
+      } else if (tag === "source" && a.url) entry.source = a.url;
       else if (
         [
           "title",
@@ -272,6 +286,31 @@ export function parseFeed(body, base, kind) {
       published,
       publisherUrl,
     });
+    if (e.rights?.trim()) e.licences.add(e.rights.trim());
+    if (e.origlink?.trim()) e.originals.add(e.origlink.trim());
+    const host = new URL(
+      new URL(url).hostname === "news.google.com" ? publisherUrl : url,
+    ).hostname;
+    const original =
+      e.originals.size === 1 ? cleanUrl([...e.originals][0]) : null;
+    const direct =
+      original &&
+      new URL(original).hostname === host &&
+      host !== "news.google.com" &&
+      new URL(original).pathname !== "/"
+        ? original
+        : "-";
+    if (e.licences.size || direct !== "-")
+      hints.set(url, {
+        host,
+        direct,
+        license:
+          e.licences.size > 1
+            ? "Conflicting"
+            : e.licences.size
+              ? licenceHint([...e.licences][0])
+              : "-",
+      });
     items.push({ url, title, summary, published, digest, publisherUrl });
     if (e.source)
       suggest(
@@ -286,5 +325,10 @@ export function parseFeed(body, base, kind) {
   });
   parser.write(body).close();
   if (!format || (format === "RSS" && !channel)) throw Error("Invalid feed");
-  return { format, items, candidates: [...candidates.values()] };
+  return {
+    format,
+    items,
+    candidates: [...candidates.values()],
+    ...(hints.size ? { hints } : {}),
+  };
 }

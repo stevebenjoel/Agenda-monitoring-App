@@ -660,7 +660,8 @@
     "steps": [
       "Open Administration → Research Director → Original research → Publisher permissions. Verify the exact Publisher hostname and public Rights evidence URL without queries or secrets.",
       "Choose Approved only after checking the Required licence, permitted uses and exceptions. Permission expiry starts at midnight UTC on the first invalid day. Confirm and select Save permission.",
-      "Re-entering the same hostname replaces its decision. Use Revoke to stop future processing. Review retention and any prior releases separately."
+      "Re-entering the same hostname replaces its decision. Use Revoke to stop future processing. Review retention and any prior releases separately.",
+      "Use Filter decisions to find requested, restricted, expiring or revoked entries. Update opens a fresh decision for that host. Check every permission again."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -669,10 +670,11 @@
     "id": "resolve-links",
     "title": "Resolve Google News articles",
     "question": "How does the worker find an original article?",
-    "answer": "It checks explicit destinations, public redirects, page metadata and matching titles from approved sources in the same country. Only the named approved publisher host qualifies. Opaque links can remain unresolved. Google News cannot be an article publisher.",
+    "answer": "It checks explicit destinations, public redirects, page metadata and matching titles from approved sources in the same country. Only the named approved publisher host qualifies. Opaque links can remain unresolved. Google News cannot be an article publisher. An RSS original link or Atom canonical link can also help resolve an approved publisher.",
     "steps": [
       "In Research Director open Original research and inspect Pilot readiness for Unresolved link or Publisher unknown.",
-      "Review the named publisher and permissions. For a selected Held or Unavailable job with no original charge, reviewers can use Queue checked URL after verifying the link and rights."
+      "Review the named publisher and permissions. For a selected Held or Unavailable job with no original charge, reviewers can use Queue checked URL after verifying the link and rights.",
+      "Use Publisher discovery to compare direct links and canonical hints before reviewing the original host."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -706,10 +708,11 @@
     "id": "pilot-selection",
     "title": "Understand pilot selection",
     "question": "Will the first 100 stories use all pilot slots?",
-    "answer": "A new pilot needs 100 distinct eligible articles. The worker alternates countries and publishers in the available pool. Scope counts include global feeds. Coverage and publication are not guaranteed.",
+    "answer": "A fresh pilot requires 100 distinct eligible articles. The worker prioritizes recognized institutional domains, then other direct publishers, alternating feed scopes and hosts within each group. Global feeds do not represent an AU country.",
     "steps": [
       "In Original research check Pilot readiness. Review duplicate, permission, charge and source exclusions before the operator starts pilot mode.",
-      "Choose Pilot and Reload batch to compare the selected count with the slots left. Previously selected records retain their history."
+      "Choose Pilot and Reload batch to compare the selected count with the slots left. Previously selected records retain their history.",
+      "Compare AU country scopes with Eligible geography and screening results. Verify the country in each article."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -734,7 +737,8 @@
     "answer": "Preview mode checks original articles without a paid news generation. The preview can download and privately cache authorized articles. It does not disable unrelated scheduled services.",
     "steps": [
       "Ask the operator to enable preview with permitted hosts. In Research Director choose Original research and Reload batch. Check Pilot readiness for one matching worker, permissions, eligible totals and exclusions.",
-      "Allow the scan to progress. Confirm spending limits and paid authorization separately. The operator switches to pilot only after reviewing the eligible pool. Preview counts can change as permissions and articles expire."
+      "Allow the scan to progress. Confirm spending limits and paid authorization separately. The operator switches to pilot only after reviewing the eligible pool. Preview counts can change as permissions and articles expire.",
+      "Check Eligible geography and screening results, remaining calls and budget warnings. Cost figures require administrator or auditor access and a configured model."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -743,10 +747,11 @@
     "id": "rights-requests",
     "title": "Track permission requests",
     "question": "Does saving a request contact the publisher?",
-    "answer": "No. Administrators record follow-up locally. Requested, Restricted, revoked, expired and legacy records cannot authorize original research.",
+    "answer": "No. Administrators record follow-up locally. Requested, Restricted, revoked, expired and legacy records cannot authorize original research. Permission history retains earlier decisions.",
     "steps": [
       "In Original research → Publisher permissions enter the hostname, public evidence and review date. Select Requested or Restricted under Permission status and record only documented uses.",
-      "Select Save permission. Contact the publisher separately. Check records expiring within 30 days and save a new decision on the same host after review."
+      "Select Save permission. Contact the publisher separately. Check records expiring within 30 days and save a new decision on the same host after review.",
+      "Use Filter decisions and open Permission history to compare revisions, evidence and expiry dates."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -755,10 +760,11 @@
     "id": "article-licences",
     "title": "Check article licences",
     "question": "Why was an article excluded on an approved host?",
-    "answer": "The worker checks licence metadata before caching. Missing or conflicting declarations, exceptions and restricted uses can exclude an article. Automated checks cannot establish legal ownership.",
+    "answer": "The worker checks licence metadata before caching. Missing or conflicting declarations, exceptions and restricted uses can exclude an article. Automated checks cannot establish legal ownership. CC BY 3.0 requires attribution metadata. Conflicting feed signals can also block use.",
     "steps": [
       "In Publisher permissions select the exact Required licence. Use Agreement only with documented host-wide coverage. A public domain mark still requires review.",
-      "Under Original research open Recent article rights decisions. Compare the evidence link and revision with the current permission. The last 30 decisions may include older revisions. Check Pilot readiness for current exclusions."
+      "Under Original research open Recent article rights decisions. Compare the evidence link and revision with the current permission. The last 30 decisions may include older revisions. Check Pilot readiness for current exclusions.",
+      "Look for Attribution incomplete or Feed licence conflict under Eligible geography and screening results. Review the original before proceeding."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -940,6 +946,78 @@
     "steps": [
       "Select Stop paid AI under Research Director → Operations. Have the operator drain the worker and restore OpenRouter credentials, model, endpoint and pricing.",
       "Verify Deployment · Matching, then check both balances in AI reliability. Review News reservations under Original research before authorizing new calls."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "credit-by-three",
+    "title": "Verify CC BY 3.0 attribution",
+    "question": "How do I review a CC BY 3.0 article?",
+    "answer": "An administrator must confirm the rights and uses. The worker needs a matching article licence, author and title. Missing credit or third-party restrictions can prevent caching.",
+    "steps": [
+      "In Research Director → Original research open Publisher permissions. Review the exact host, choose CC BY 3.0 under Required licence and confirm documented uses only.",
+      "Check Recent article rights decisions. For a selected article verify Source credit against the original, preserve notices and identify adaptations before sharing."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "licence-hints",
+    "title": "Review feed licence signals",
+    "question": "Does a licence signal approve an article?",
+    "answer": "No. New RSS and Atom entries can suggest licence terms. Missing signals remain unknown. Conflicting or restricted signals may block processing.",
+    "steps": [
+      "In Original research → Publisher discovery set Discovery filter to Licence signals. Review the feed and page signals separately.",
+      "Check the original terms and Recent article rights decisions. Only administrators can record a grant. The operator must also allow the exact domain."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "direct-discovery",
+    "title": "Find direct publisher links",
+    "question": "Where can staff find original publisher candidates?",
+    "answer": "Publisher discovery groups up to 50 recent story records per page from active, unchanged sources. Links can include unverified feed hints. Counts are not unique eligible articles.",
+    "steps": [
+      "Open Research Director → Original research → Publisher discovery. Choose Direct links in Discovery filter and inspect Source links. Use Older publishers for earlier records.",
+      "Administrators can select Review to fill in the hostname. Verify the original URL and evidence before saving a decision. Missing destinations can stay unresolved."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "institution-discovery",
+    "title": "Review institutional publishers",
+    "question": "Are government and development bank stories automatically verified?",
+    "answer": "No. Domain matches help prioritize review. Agencies and current reviewed national sources can appear as leads without being authorized publishers.",
+    "steps": [
+      "In Original research → Publisher discovery set Discovery filter to Institutional. Check ownership, jurisdiction and the original release.",
+      "Use Official observations to compare primary evidence. An administrator must review dataset and publisher permissions separately."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "permission-history",
+    "title": "Audit publisher decisions",
+    "question": "Can I see when publisher access changed?",
+    "answer": "Research staff can review the latest 50 revisions. Administrators can update or revoke current decisions. Superseded decisions do not grant access.",
+    "steps": [
+      "Open Original research → Publisher permissions and use Filter decisions to locate pending requests or expiring records. Review the exact hostname and expiry before using Update or Revoke.",
+      "Open Permission history to compare revisions and evidence. A saved request does not send an email."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "pilot-costs",
+    "title": "Estimate the 100-job pilot",
+    "question": "How much can the remaining pilot slots cost?",
+    "answer": "Administrators and auditors see an estimate for one full article call per unselected slot at configured rates. It excludes retries and already selected work. Actual charges and provider balances can differ.",
+    "steps": [
+      "Open Original research → Pilot readiness and check Remaining call estimate, Calls left today and the allowances after holds. No price is shown without a configured model.",
+      "Review Selection blockers and budget warnings and Eligible geography and screening results. Missing permissions, a stale worker or exhausted limits require review. Reload batch refreshes the view without authorizing paid work."
     ],
     "category": "Research & reports",
     "path": "/admin"

@@ -20,7 +20,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.2",
+      "49.5",
       [...cfg.articleHosts].sort(),
       [...cfg.hosts].sort(),
       !!cfg.tavily,
@@ -115,7 +115,9 @@ export async function resolveArticle(s, cfg, host) {
   )
     return null;
   const direct = valid(new URL(s.url).searchParams.get("url"));
-  if (direct) return direct;
+  const canonical = valid(cfg.canonical);
+  if (direct && canonical && direct !== canonical) return null;
+  if (direct || canonical) return direct || canonical;
   // Match already discovered publisher URLs only on an unambiguous title and country.
   const title = s.title?.replace(/\s+-\s+[^-]{1,80}$/u, "").trim();
   if (title?.length >= 24 && cfg.related) {
@@ -154,6 +156,9 @@ export async function resolveArticle(s, cfg, host) {
   visit(parse(response.body || ""));
   return links.size === 1 ? [...links][0] : null;
 }
+const conflicts = (hint, digest, license) =>
+  hint?.digest === digest &&
+  !["-", "Unverified", license].includes(hint.license);
 export async function allowed(t, job, now) {
   const check = await t.get("articleChecks", job.$id);
   if (
@@ -165,11 +170,20 @@ export async function allowed(t, job, now) {
   )
     return false;
   const g = await t.get("publisherRights", grantId(check.host));
+  const decision = await t.get("articleRights", job.$id);
+  if (
+    conflicts(
+      await t.get("feedLicences", check.story),
+      check.digest,
+      decision?.license,
+    )
+  )
+    return false;
   return (
     validGrant(g, now) &&
     g.revision === check.revision &&
     (!job.sourceHash || job.sourceHash === check.sourceHash) &&
-    bound(check, await t.get("articleRights", job.$id))
+    bound(check, decision, await t.get("articleCredits", job.$id))
   );
 }
 export async function inspectStory(db, cfg, s, now, prior, manual) {
@@ -269,7 +283,16 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
     return record("Charge held");
   let cache;
   try {
-    const url = manual?.url || (await resolveArticle(s, cfg, host));
+    const hint = await db.get("feedLicences", s.$id);
+    if (
+      hint?.digest === s.digest &&
+      ["Conflicting", "Restricted"].includes(hint.license)
+    )
+      return record("Feed licence conflict");
+    const canonical =
+      hint?.digest === s.digest && hint.host === host ? hint.direct : null;
+    const url =
+      manual?.url || (await resolveArticle(s, { ...cfg, canonical }, host));
     if (
       manual &&
       (domain(url) !== host ||
@@ -285,6 +308,8 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
     const { body } = await cfg.read(url, { Accept: "text/html" });
     decision = decide(body, policy, grant);
     if (decision.reason !== "Eligible") return record(decision.reason);
+    if (conflicts(hint, s.digest, decision.license))
+      return record("Feed licence conflict");
     const content = sourceText(body);
     if (
       Buffer.byteLength(
@@ -418,7 +443,17 @@ export async function readiness(
       "articleRights",
       page.map((r) => r.$id),
     );
-    const [jobs, stories, cache] = await Promise.all([
+    const [hints, credits, jobs, stories, cache] = await Promise.all([
+      rows(
+        db,
+        "feedLicences",
+        page.map((r) => r.story),
+      ),
+      rows(
+        db,
+        "articleCredits",
+        page.map((r) => r.$id),
+      ),
       rows(
         db,
         "fullResearch",
@@ -465,17 +500,25 @@ export async function readiness(
         if (
           !validGrant(g, now) ||
           g.revision !== r.revision ||
-          !bound(r, decisions.get(r.$id))
+          !bound(r, decisions.get(r.$id), credits.get(r.$id))
         )
           reason = "Permission missing or expired";
         else if (
           now - Date.parse(r.checked) >= day ||
           !s ||
           fullId(s) !== r.$id ||
+          storyDigest(s) !== s.digest ||
           sources.get(s.source)?.state !== "Active"
         )
           reason = "Stale";
-        else if (cache.get(cacheKey(r.url, r.digest))?.digest !== r.sourceHash)
+        else if (
+          conflicts(hints.get(r.story), r.digest, decisions.get(r.$id)?.license)
+        )
+          reason = "Feed licence conflict";
+        else if (
+          cache.get(cacheKey(r.url, r.digest))?.digest !== r.sourceHash ||
+          sha(cache.get(cacheKey(r.url, r.digest)).content) !== r.sourceHash
+        )
           reason = "Cache missing";
         else if (
           charges.has(r.$id) ||

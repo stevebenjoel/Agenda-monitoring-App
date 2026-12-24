@@ -728,3 +728,39 @@
   width: 100%;
   min-width: 0;
 }
+
+.portal .pilotNumbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.portal .pilotNumbers div,
+.portal .pilotScope {
+  background: #eef6f1;
+  border-radius: 8px;
+  padding: 12px;
+  color: #194734;
+  font-size: 0.88rem;
+}
+.portal .pilotNumbers strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+.portal .pilotScope {
+  display: inline-block;
+  margin: 3px;
+  padding: 6px 10px;
+}
+.portal .publisherReview {
+  padding: 14px 0;
+  border-bottom: 1px solid #ccdcd5;
+}
+.portal .publisherReview p {
+  margin: 6px 0;
+}
+.portal .publisherReview .buttons {
+  flex-wrap: wrap;
+}

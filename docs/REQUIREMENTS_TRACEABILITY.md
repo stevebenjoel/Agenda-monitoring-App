@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.5](PHASE49_5.md) extends publisher discovery and pilot controls. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -48,6 +48,12 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
 |BIL-43|Premium registry comparisons, institutional licensing and revenue monitoring|backend/premium.mjs, backend/billing.mjs, src/Billing.tsx|tests/premium.test.mjs and deployment.mjs - scope, revocation and usage|
 |NTF-42|Personalized indicator alerts, email summaries and multilingual dissemination|backend/indicator-alerts.mjs, backend/notifications.mjs, backend/press.mjs, src/Inbox.tsx|tests/notifications.test.mjs and press.test.mjs - thresholds, opt-out and multilingual bundles|
+|LIC-495|CC BY 3.0 credit and exception screening|backend/article-rights.mjs, backend/schema.mjs, src/FullResearch.tsx|tests/phase495.test.mjs — article attribution and withdrawal|
+|HINT-495|RSS and Atom licence discovery|backend/feeds.mjs, backend/news.mjs|tests/phase495.test.mjs — signals cannot authorize retrieval|
+|LINK-495|Direct publisher review and canonical resolution|backend/preflight-news.mjs, backend/pilot-review.mjs|tests/phase495.test.mjs — exact hosts, conflicts and existing holds|
+|INST-495|Institutional leads and priority|backend/institutions-index.mjs, backend/full-research.mjs|tests/phase495.test.mjs — reviewed domains, scope and expiry|
+|GRANT-495|Permission revision tracking and review|src/Pilot.tsx, backend/bridge.mjs|tests/phase495.test.mjs and deployment.mjs — access controls, history and filters|
+|PLAN-495|Geographic coverage, readiness and costs|backend/pilot-review.mjs, src/Pilot.tsx|tests/phase495.test.mjs and public-qa.mjs — allowances, holds, role visibility and paired guidance|
 |AIA-494|Direct Luna and model-specific briefing budgets|backend/openai.mjs, backend/spending.mjs, backend/director.mjs|tests/phase494.test.mjs · strict schema, token limits, pricing and opt-in routing|
 |AIB-494|Model access freshness, suspension and incident visibility|backend/reliability.mjs, src/Director.tsx|tests/phase494.test.mjs and phase493.test.mjs · authorization, quota, cooldown and overrun|
 |AIC-494|Operator fallback and historical holds|backend/receipts.mjs, src/Pilot.tsx|tests/phase494.test.mjs and phase493.test.mjs · isolated keys, receipt evidence and no duplicate dispatch|

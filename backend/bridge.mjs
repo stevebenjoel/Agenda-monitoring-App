@@ -1,3 +1,4 @@
+import { discover, plan } from "./pilot-review.mjs";
 import { grantId, validGrant, readiness, allowed } from "./preflight-news.mjs";
 import { checkConflicts, agencies, suggest } from "./primary.mjs";
 import { policyId, purposes } from "./article-rights.mjs";
@@ -333,13 +334,56 @@ export async function researchView(db, query, actor, now) {
     "fullResearch",
     held.filter((c) => !heldJobs.has(c.$id)).map((c) => c.$id),
   );
+  const matching =
+    agents.filter(
+      (w) =>
+        w.status !== "Stopped" && Math.abs(now - Date.parse(w.seen)) < 90000,
+    ).length === 1 && agent?.build === build;
+  const [discovery, assessment, history] = await Promise.all([
+    discover(db, query.get("sourceAfter"), primary, now),
+    plan(
+      db,
+      agent,
+      gate,
+      matching,
+      mode,
+      ready,
+      selected,
+      now,
+      admin || actor.permissions.includes("audit"),
+    ),
+    db.list("rightsPolicies", {}, 50),
+  ]);
   const pilot = {
+    discovery,
+    assessment,
+    history: history.map(
+      ({
+        host,
+        revision,
+        state,
+        expires,
+        authority,
+        basis,
+        purposes,
+        $createdAt,
+      }) => ({
+        host,
+        revision,
+        state,
+        expires,
+        authority,
+        basis,
+        purposes,
+        at: $createdAt,
+      }),
+    ),
     agencies: Object.keys(agencies),
     purposes,
     primary: primary.map(({ reviewer, ...s }) => s),
     decisions,
     mode,
-    matching: agent?.build === build,
+    matching,
     workers: live.length,
     paused: gate.paused,
     paid: gate.paid,
@@ -389,6 +433,11 @@ export async function researchView(db, query, actor, now) {
     "newsStories",
     page.map((j) => j.story),
   );
+  const credits = await rows(
+    db,
+    "articleCredits",
+    page.map((j) => j.$id),
+  );
   const cases = await rows(
     db,
     "newsFindings",
@@ -422,6 +471,11 @@ export async function researchView(db, query, actor, now) {
     next: result.length > 15 ? page.at(-1).$id : null,
     items: page.map((j) => ({
       id: j.$id,
+      credit:
+        credits.get(j.$id)?.sourceHash === j.sourceHash &&
+        credits.get(j.$id)?.url === j.url
+          ? credits.get(j.$id)
+          : undefined,
       suggestions: suggestions.get(j.$id) || [],
       comparisons: comparisons
         .filter((c) => c.job === j.$id)

@@ -1,5 +1,5 @@
 import { Sources, type Source } from "./Primary";
-import type { FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 type Grant = {
   basis?: string;
   uses?: string;
@@ -9,7 +9,43 @@ type Grant = {
   state: string;
   revision: number;
 };
+const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
+  discovery: {
+    next: string | null;
+    items: {
+      host: string;
+      agency: string | null;
+      direct: number;
+      canonical: number;
+      indirect: number;
+      held: number;
+      links: string[];
+      signals: string[];
+    }[];
+  };
+  assessment: {
+    geography: Record<string, number>;
+    blockers: string[];
+    cost?: {
+      ceiling: number;
+      projected: number;
+      daily: number;
+      monthly: number;
+      desk: number;
+      calls: number;
+    };
+  };
+  history: {
+    host: string;
+    revision: number;
+    state: string;
+    expires: string;
+    authority: string;
+    basis: string;
+    purposes: string;
+    at?: string;
+  }[];
   agencies: string[];
   primary: Source[];
   purposes: string[];
@@ -49,23 +85,58 @@ export type PilotInfo = {
 };
 export function Pilot({
   data: d,
+  browse,
+  sourceAfter,
   admin,
   save,
   move,
   after,
 }: {
   data: PilotInfo;
+  browse: (s: string) => void;
+  sourceAfter: string;
   admin: boolean;
   save: (action: string, fields: object) => Promise<void>;
   move: (v: string) => void;
   after: string;
 }) {
+  const [host, setHost] = useState("");
+  const [show, filter] = useState("All");
+  const [view, select] = useState("All");
+  const panel = useRef<HTMLDetailsElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const review = (name: string) => {
+    setHost(name);
+    if (panel.current) panel.current.open = true;
+    requestAnimationFrame(() => field.current?.focus());
+  };
+  const status = (g: Grant) =>
+    g.state === "Revoked"
+      ? "Revoked"
+      : g.state === "Approved"
+        ? "Legacy"
+        : Date.parse(g.expires) <= Date.now()
+          ? "Expired"
+          : g.state === "Scoped"
+            ? Date.parse(g.expires) - Date.now() <= 30 * 86400000
+              ? "Expiring"
+              : "Approved"
+            : g.state;
+  const visible = d.grants.filter((g) => show === "All" || status(g) === show);
+  const list = d.discovery.items.filter(
+    (x) =>
+      view === "All" ||
+      (view === "Institutional" && x.agency) ||
+      (view === "Licence signals" && x.signals.length) ||
+      (view === "Direct links" && x.links.length),
+  );
+  const { cost, blockers, geography } = d.assessment;
   const remaining = Math.max(0, 100 - d.selected);
   const ready =
     d.matching &&
     !d.paused &&
     d.paid &&
-    d.mode !== "off" &&
+    blockers.length === 0 &&
     remaining > 0 &&
     d.eligible >= remaining;
   function grant(e: FormEvent<HTMLFormElement>) {
@@ -103,21 +174,158 @@ export function Pilot({
         operator can switch modes. Counts reflect the current worker
         configuration and change as checks run. Spending limits still apply.
       </p>
-      <ul>
-        {Object.entries(d.reasons).map(([k, n]) => (
-          <li key={k}>
-            {k} · {n}
-          </li>
-        ))}
-      </ul>
+      <div className="pilotNumbers">
+        <div>
+          Eligible articles<strong>{d.eligible}</strong>
+        </div>
+        <div>
+          AU country scopes
+          <strong>
+            {Object.keys(geography).filter((x) => x !== "GLOBAL").length} / 55
+          </strong>
+        </div>
+        <div>
+          Remaining call estimate
+          <strong>{cost ? usd(cost.projected) : "Unavailable"}</strong>
+        </div>
+        <div>
+          Calls left today<strong>{cost?.calls ?? "Unavailable"}</strong>
+        </div>
+      </div>
+      {cost ? (
+        <p>
+          One full article call per unselected slot at {usd(cost.ceiling)} each.
+          Excludes retries and work already selected. Remaining after holds ·
+          daily {usd(cost.daily)} · news desk {usd(cost.desk)} · monthly{" "}
+          {usd(cost.monthly)}. UTC windows. Provider funds require separate
+          verification.
+        </p>
+      ) : (
+        <p>
+          Cost and budget figures require administrative or audit access and a
+          configured full research worker.
+        </p>
+      )}
+      {remaining > 0 && blockers.length > 0 && (
+        <>
+          <h4>Selection blockers and budget warnings</h4>
+          <ul>
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        </>
+      )}
       <details>
+        <summary>Eligible geography and screening results</summary>
+        <p>
+          Feed scopes describe discovery locations. Global records do not count
+          as AU countries.
+        </p>
+        {Object.keys(geography).length ? (
+          Object.entries(geography)
+            .sort()
+            .map(([code, n]) => (
+              <span className="pilotScope" key={code}>
+                {code} · {n}
+              </span>
+            ))
+        ) : (
+          <p>No eligible country data yet.</p>
+        )}
+        <ul>
+          {Object.entries(d.reasons).map(([k, n]) => (
+            <li key={k}>
+              {k} · {n}
+            </li>
+          ))}
+        </ul>
+      </details>
+      <details>
+        <summary>
+          Publisher discovery · {d.discovery.items.length} hosts on this page
+        </summary>
+        <p>
+          Up to 50 story records per page. Active, unchanged sources only.
+          Institutional domains appear first. Domain matches and licence hints
+          require review. Holds and prior dispatches are excluded from new
+          selection.
+        </p>
+        <label>
+          Discovery filter
+          <select value={view} onChange={(e) => select(e.target.value)}>
+            {["All", "Institutional", "Direct links", "Licence signals"].map(
+              (v) => (
+                <option key={v}>{v}</option>
+              ),
+            )}
+          </select>
+        </label>
+        {!list.length && <p>No matching publishers on this page.</p>}
+        {list.map((x) => (
+          <div key={x.host} className="publisherReview">
+            <strong>{x.host}</strong> · {x.agency || "Publisher"} ·{" "}
+            {d.grants.find((g) => g.host === x.host)
+              ? status(d.grants.find((g) => g.host === x.host)!)
+              : "Unreviewed"}
+            <p>
+              {x.direct} direct · {x.canonical} canonical hints · {x.indirect}{" "}
+              indirect · {x.held} held or dispatched
+            </p>
+            <p>{x.signals.join(" • ") || "No licence signal"}</p>
+            <div className="buttons">
+              {x.links.map((u, i) => (
+                <a key={u} href={u} target="_blank" rel="noreferrer nofollow">
+                  Source {i + 1} ↗
+                </a>
+              ))}
+              {admin && (
+                <button className="plain" onClick={() => review(x.host)}>
+                  Review {x.host}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        <div className="buttons">
+          {sourceAfter && (
+            <button className="plain" onClick={() => browse("")}>
+              Newest publishers
+            </button>
+          )}
+          {d.discovery.next && (
+            <button className="plain" onClick={() => browse(d.discovery.next!)}>
+              Older publishers
+            </button>
+          )}
+        </div>
+      </details>
+      <details ref={panel}>
         <summary>Publisher permissions · {d.grants.length}</summary>
         <p>
           Feed discovery does not authorize article processing. Exact hosts also
           require operator approval. Expiry is midnight UTC at the start of the
           date.
         </p>
-        {d.grants.map((g) => (
+        <label>
+          Filter decisions
+          <select value={show} onChange={(e) => filter(e.target.value)}>
+            {[
+              "All",
+              "Requested",
+              "Approved",
+              "Restricted",
+              "Expiring",
+              "Expired",
+              "Revoked",
+              "Legacy",
+            ].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        {!visible.length && <p>No decisions in this view.</p>}
+        {visible.map((g) => (
           <div key={g.host}>
             <p>
               {g.host} ·{" "}
@@ -136,6 +344,11 @@ export function Pilot({
                 Rights evidence
               </a>
             </p>
+            {admin && (
+              <button className="plain" onClick={() => review(g.host)}>
+                Update {g.host}
+              </button>
+            )}
             {admin && g.state !== "Revoked" && (
               <button
                 className="plain"
@@ -153,7 +366,11 @@ export function Pilot({
           </div>
         ))}
         {admin && (
-          <form onSubmit={grant}>
+          <form key={host} onSubmit={grant}>
+            <p>
+              Review all uses again. Saving creates a new revision for the
+              entered hostname.
+            </p>
             <label>
               Permission status
               <select name="state">
@@ -166,6 +383,7 @@ export function Pilot({
               Required licence
               <select name="basis">
                 {[
+                  "CC BY 3.0",
                   "CC BY 4.0",
                   "CC BY-SA 4.0",
                   "CC0",
@@ -197,7 +415,13 @@ export function Pilot({
             </p>
             <label>
               Publisher hostname
-              <input required name="host" maxLength={253} />
+              <input
+                ref={field}
+                required
+                name="host"
+                defaultValue={host}
+                maxLength={253}
+              />
             </label>
             <label>
               Rights evidence URL
@@ -216,6 +440,23 @@ export function Pilot({
             <button className="plain">Save permission</button>
           </form>
         )}
+      </details>
+      <details>
+        <summary>Permission history</summary>
+        <p>
+          Latest 50 revisions. Only the current decision can authorize access.
+        </p>
+        {d.history.map((h) => (
+          <p key={h.host + h.revision}>
+            {h.host} · v{h.revision} ·{" "}
+            {h.state === "Scoped" ? "Approved" : h.state} · {h.basis} ·{" "}
+            {h.purposes} · {h.at?.slice(0, 10)} · ends {h.expires.slice(0, 10)}{" "}
+            ·{" "}
+            <a href={h.authority} target="_blank" rel="noreferrer">
+              Evidence
+            </a>
+          </p>
+        ))}
       </details>
       <details>
         <summary>Recent article rights decisions</summary>

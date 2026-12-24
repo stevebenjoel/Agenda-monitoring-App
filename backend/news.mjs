@@ -439,8 +439,30 @@ export async function newsTick(db, settings, now, analysis = null) {
               items.length,
             )
           : [];
+      const signals = await linkedRows(
+        t,
+        "feedLicences",
+        items.map((i) => i.id),
+      );
       for (const { id: storyId, ...item } of items) {
         const old = existing.find((r) => r.$id === storyId);
+        if (!old || old.source === id) {
+          const prev = signals.get(storyId),
+            hint = parsed.hints?.get(item.url);
+          if (hint) {
+            if (
+              !prev ||
+              prev.digest !== item.digest ||
+              prev.direct !== hint.direct ||
+              prev.license !== hint.license
+            )
+              await t[prev ? "patch" : "add"]("feedLicences", storyId, {
+                ...hint,
+                digest: item.digest,
+                seen: iso(now),
+              });
+          } else if (prev) await t.remove("feedLicences", storyId);
+        }
         if (!old) {
           await t.add("newsStories", storyId, {
             ...item,

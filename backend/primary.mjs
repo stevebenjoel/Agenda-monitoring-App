@@ -8,20 +8,8 @@ import { allowed } from "./preflight-news.mjs";
 import { fullId, storyDigest } from "./news-projects.mjs";
 
 // Only existing registry connectors fetch remotely. Additional primary records are reviewed transcriptions.
-export const agencies = {
-  WDI: "worldbank.org",
-  UN: "un.org",
-  AfDB: "afdb.org",
-  AU: "au.int",
-  UNDP: "undp.org",
-  UNICEF: "unicef.org",
-  FAO: "fao.org",
-  UNESCO: "unesco.org",
-  WHO: "who.int",
-  ILO: "ilo.org",
-  IRENA: "irena.org",
-  National: "",
-};
+import { agencies } from "./institutions-index.mjs";
+export { agencies };
 const contains = (h, root) => h === root || h.endsWith("." + root);
 const decimal = (v) =>
   typeof v === "string" &&

@@ -1,3 +1,4 @@
+import { institution } from "./institutions-index.mjs";
 import { connectionRetry } from "./news-recovery.mjs";
 import { providerFailure } from "./spending.mjs";
 import { queueReceipt } from "./receipts.mjs";
@@ -29,10 +30,10 @@ const terminal = (state, reason) => ({
 });
 export function selectStories(stories, hosts) {
   // Alternate publishers within country buckets. Direct approved articles precede unresolved aggregators.
-  const levels = [new Map(), new Map()];
+  const levels = [new Map(), new Map(), new Map()];
   for (const s of stories) {
     const host = cleanUrl(s.url) ? new URL(s.url).hostname : "";
-    const bucket = levels[hosts.has(host) ? 0 : 1];
+    const bucket = levels[hosts.has(host) ? (institution(host) ? 0 : 1) : 2];
     const group = s.country + "|" + host;
     if (!bucket.has(group)) bucket.set(group, []);
     bucket.get(group).push(s);

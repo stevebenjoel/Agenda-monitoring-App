@@ -13,6 +13,6 @@ for (const name of readdirSync(root)
 }
 const commit = process.env.SOURCE_COMMIT;
 export const build =
-  "49.4-" +
+  "49.5-" +
   hash.digest("hex").slice(0, 12) +
   (/^[0-9a-f]{7,40}$/i.test(commit || "") ? "@" + commit.slice(0, 12) : "");

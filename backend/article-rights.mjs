@@ -13,6 +13,8 @@ export const purposes = [
 ];
 export const policyId = (host, revision) => key("rights-v2", host, revision);
 export const reasons = [
+  "Feed licence conflict",
+  "Attribution incomplete",
   "Retrieval restricted",
   "Missing licence",
   "Conflicting licences",
@@ -41,7 +43,17 @@ export function permitsRead(p) {
     p && purposes.slice(0, 3).every((v) => p.purposes.split(",").includes(v))
   );
 }
+export function licenceHint(url) {
+  if (
+    /\/by-(nc|nd)|all rights reserved|noncommercial|non-commercial|noai/i.test(
+      url,
+    )
+  )
+    return "Restricted";
+  return licenses.get(String(url).trim().replace(/\/$/, "")) || "Unverified";
+}
 const licenses = new Map([
+  ["https://creativecommons.org/licenses/by/3.0", "CC BY 3.0"],
   ["https://creativecommons.org/licenses/by/4.0", "CC BY 4.0"],
   ["https://creativecommons.org/licenses/by-sa/4.0", "CC BY-SA 4.0"],
   ["https://creativecommons.org/publicdomain/zero/1.0", "CC0"],
@@ -57,6 +69,14 @@ export function decide(body, policy, grant) {
     restricted = false;
   const links = new Set();
   let declared = false;
+  const names = new Set(),
+    titles = new Set(),
+    notices = new Set();
+  const add = (set, v) => {
+    if (typeof v === "string" && v.trim())
+      set.add(v.trim().replace(/\s+/g, " "));
+  };
+  let incomplete = false;
   function walk(n) {
     const a = Object.fromEntries((n.attrs || []).map((v) => [v.name, v.value]));
     if (
@@ -69,6 +89,13 @@ export function decide(body, policy, grant) {
     }
     if (n.tagName === "meta") {
       const field = (a.name || a.property || a.itemprop || "").toLowerCase();
+      if (n.parentNode?.tagName === "head") {
+        if (field === "author" || field === "dc.creator") add(names, a.content);
+        if (field === "og:title" || field === "dc.title")
+          add(titles, a.content);
+        if (field === "copyright" || field === "dc.rights")
+          add(notices, a.content);
+      }
       if (
         [
           "license",
@@ -94,6 +121,19 @@ export function decide(body, policy, grant) {
           : Array.isArray(obj?.["@graph"])
             ? obj["@graph"]
             : [obj]) {
+          if (
+            ["Article", "NewsArticle", "Report", "ScholarlyArticle"].includes(
+              item?.["@type"],
+            )
+          ) {
+            add(titles, item.headline || item.name);
+            add(notices, item.copyrightNotice);
+            for (const a of [item.author ?? []].flat()) {
+              const name = typeof a === "string" ? a : a?.name;
+              if (typeof name !== "string" || !name.trim()) incomplete = true;
+              add(names, name);
+            }
+          }
           if (
             item?.license &&
             ["Article", "NewsArticle", "Report", "ScholarlyArticle"].includes(
@@ -149,19 +189,54 @@ export function decide(body, policy, grant) {
   // Shared reports may be translated, distributed and licensed. Do not send partial grants into this pipeline.
   else if (!purposes.every((v) => policy.purposes.split(",").includes(v)))
     reason = "Purpose restricted";
+  if (reason === "Eligible" && license === "CC BY 3.0") {
+    const author = [...names].join(", "),
+      title = [...titles][0],
+      notice = [...notices].join(" · ") || "-";
+    if (
+      incomplete ||
+      !author ||
+      titles.size !== 1 ||
+      author.length > 400 ||
+      title.length > 300 ||
+      notice.length > 512
+    )
+      reason = "Attribution incomplete";
+    else
+      return {
+        reason,
+        license,
+        evidence,
+        credit: { title, author, notice, license: evidence },
+      };
+  }
   return { reason, license, evidence };
 }
 export async function writeDecision(t, id, info, decision, now) {
   const { host, url, revision, sourceHash } = info;
+  const { credit, ...fields } = decision;
+  if (credit && fields.reason === "Eligible" && sourceHash !== "-")
+    await t[(await t.get("articleCredits", id)) ? "patch" : "add"](
+      "articleCredits",
+      id,
+      { ...credit, url, sourceHash, revision },
+    );
   await t[(await t.get("articleRights", id)) ? "patch" : "add"](
     "articleRights",
     id,
-    { host, url, revision, sourceHash, checked: iso(now), ...decision },
+    { host, url, revision, sourceHash, checked: iso(now), ...fields },
   );
 }
-export function bound(check, d) {
+export function bound(check, d, credit) {
   return (
     d?.reason === "Eligible" &&
+    (d.license !== "CC BY 3.0" ||
+      (!!credit?.author &&
+        !!credit.title &&
+        credit.url === d.url &&
+        credit.sourceHash === d.sourceHash &&
+        credit.revision === d.revision &&
+        credit.license === d.evidence)) &&
     d.host === check.host &&
     d.url === check.url &&
     d.sourceHash === check.sourceHash &&

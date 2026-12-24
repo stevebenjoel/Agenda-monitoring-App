@@ -729,7 +729,15 @@ try {
   await click("Original research");
   await page.getByText(/selected .* validated drafts/).waitFor();
   await page.getByRole("heading", { name: "Pilot readiness" }).waitFor();
+  await page.getByText(/Publisher discovery ·/).click();
+  await page.getByLabel("Discovery filter").selectOption("Institutional");
+  await page
+    .getByText("Eligible geography and screening results", { exact: true })
+    .click();
+  await page.getByText("Permission history", { exact: true }).click();
   await page.getByText(/Publisher permissions ·/).click();
+  await page.getByLabel("Filter decisions").selectOption("Requested");
+  await page.getByLabel("Required licence").selectOption("CC BY 3.0");
   await page.getByLabel("Publisher hostname").fill("publisher.example");
   await page
     .getByLabel("Rights evidence URL")

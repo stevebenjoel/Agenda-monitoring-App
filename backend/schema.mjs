@@ -1,9 +1,25 @@
-// v27 is additive. Positive integers specify bounded strings.
+// v28 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  feedLicences: [
+    { digest: hash, host: 253, license: 32, direct: 1024, seen: 24 },
+    ["host", "license"],
+  ],
+  articleCredits: [
+    {
+      url: 1024,
+      sourceHash: hash,
+      revision: num,
+      title: 300,
+      author: 400,
+      notice: 512,
+      license: 128,
+    },
+    ["sourceHash"],
+  ],
   aiHealth: [
     {
       state: 60,

@@ -3,6 +3,7 @@ import { api, type Me, type Run } from "./Portal";
 import { Compare, type Comparison, type Suggestion } from "./Primary";
 import { Pilot, type PilotInfo } from "./Pilot";
 type Item = {
+  credit?: { author: string; title: string; notice: string; license: string };
   comparisons: Comparison[];
   suggestions: Suggestion[];
   id: string;
@@ -44,6 +45,7 @@ type Page = {
   items: Item[];
 };
 export default function FullResearch({ run, me }: { run: Run; me: Me }) {
+  const [sourceAfter, browse] = useState("");
   const [chargeAfter, move] = useState("");
   const [batch, choose] = useState("Pilot"),
     [filter, select] = useState(""),
@@ -62,6 +64,7 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
           filter,
           after,
           chargeAfter,
+          sourceAfter,
         }),
     )
       .then((d) => {
@@ -73,7 +76,7 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
     return () => {
       alive = false;
     };
-  }, [batch, filter, after, serial, chargeAfter]);
+  }, [batch, filter, after, serial, chargeAfter, sourceAfter]);
   async function save(action: string, fields: object) {
     if (await run({ op: "director", action, ...fields, consent: true })) {
       if (action === "reconcile") move("");
@@ -91,6 +94,8 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
       {page?.pilot && (
         <Pilot
           data={page.pilot}
+          browse={browse}
+          sourceAfter={sourceAfter}
           admin={can("manage")}
           save={save}
           after={chargeAfter}
@@ -184,6 +189,17 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
               <a href={j.url} target="_blank" rel="noreferrer nofollow">
                 Original source ↗
               </a>
+              {j.credit && (
+                <p>
+                  Source credit · {j.credit.title} — {j.credit.author} ·{" "}
+                  {j.credit.notice !== "-" && j.credit.notice}{" "}
+                  <a href={j.credit.license} rel="noreferrer" target="_blank">
+                    CC BY 3.0
+                  </a>
+                  . Research summaries and translations are adaptations. Verify
+                  attribution and retain original notices before sharing.
+                </p>
+              )}
               {j.acquired !== "-" && (
                 <p>
                   Acquired {j.acquired} · SHA-256 {j.sourceHash}
