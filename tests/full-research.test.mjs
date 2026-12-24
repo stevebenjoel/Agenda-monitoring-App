@@ -1,3 +1,4 @@
+import { admitted, start, heartbeat } from "./supervision-fixture.mjs";
 import { researchAudit } from "../backend/research-audit.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -164,6 +165,7 @@ async function seed(schedule = true) {
       consent: true,
       revision: 0,
     });
+  await admitted(f, config);
   if (schedule)
     for (const s of await f.db.list("newsStories")) {
       await inspectStory(f.db, config, s, f.clock());
@@ -275,6 +277,8 @@ test("uncertain charges are held and retries bounded", async () => {
   };
   for (let i = 0; i < 5; i++) {
     f.advance(600000);
+    await heartbeat(f, f.config);
+    await heartbeat(f, f.config);
     await researchTick(f.db, f.config, send, f.clock);
   }
   assert.equal(await f.db.count("charges", { state: "Reserved" }), 1);
@@ -294,13 +298,48 @@ test("isolated pilot selects 100, caches articles, blocks backlog until authoriz
   const c = cfg(),
     preview = { ...cfg(), mode: "preview" };
   const previous = await f.db.count("charges");
-  for (let n = 0; n < 106; n++)
+  await f.act({ action: "ai", value: false });
+  await start(f, preview, 100);
+  for (let n = 0; n < 106; n++) {
+    if (n === 100) {
+      assert.equal(await f.db.count("previewSamples"), 100);
+      await start(f, preview, 10);
+    }
     await researchTick(
       f.db,
       preview,
       () => assert.fail("preview dispatch"),
       f.clock,
     );
+  }
+  await heartbeat(f, c);
+  const allow = {
+    action: "newsAuthorizePilot",
+    scope: scope(c),
+    consent: true,
+    token: "test",
+  };
+  await f.db.patch("researchRuns", "Pilot", { state: "Stopped" });
+  await assert.rejects(f.act(allow, f.staff));
+  const { windows } = await import("../backend/spending.mjs");
+  const [daily, , , calls] = await windows(f.db, f.clock(), "news-desk");
+  for (const [window, patch] of [
+    [daily, { reserved: c.policy.daily }],
+    [calls, { spent: c.policy.calls }],
+  ]) {
+    const prior = await f.db.get("usage", window.id);
+    await f.db.patch("usage", window.id, patch);
+    await assert.rejects(f.act(allow), /allowance/);
+    await f.db.patch("usage", window.id, {
+      reserved: prior.reserved,
+      spent: prior.spent,
+    });
+  }
+  await f.act(allow);
+  assert.equal((await f.db.get("controls", "director")).paid, false);
+  assert.equal((await f.db.get("researchRuns", "Pilot")).estimate, 565800);
+  await assert.rejects(f.act(allow));
+  await f.act({ action: "ai", value: true });
   assert.equal(await f.db.count("charges"), previous);
   assert.equal(await f.db.count("fullResearch"), 0);
   assert.equal(
@@ -323,6 +362,7 @@ test("isolated pilot selects 100, caches articles, blocks backlog until authoriz
   assert.equal(await f.db.count("researchCache"), 106);
   assert.equal(await f.db.count("releases"), 0);
   await f.act({ action: "newsAcceptPilot", consent: true });
+  await heartbeat(f, { ...cfg(), mode: "backlog" });
   await queueOriginals(f.db, { ...cfg(), mode: "backlog" }, f.clock());
   assert.equal(await f.db.count("fullResearch", { batch: "Backlog" }), 6);
   c.mode = "backlog";
@@ -396,6 +436,7 @@ test("host permissions and budget waits protect full article retrieval", async (
   await f.db.patch("charges", prior, { state: "Reconciled" });
   await f.act(action);
   config.policy.calls = 0;
+  await admitted(f, config);
   for (let n = 0; n < 2; n++) await researchTick(f.db, config, send, f.clock);
   const waiting = await f.db.get("fullResearch", j.$id);
   assert.equal(waiting.state, "Queued");
@@ -406,6 +447,7 @@ test("host permissions and budget waits protect full article retrieval", async (
     throw Error("unexpected second download");
   };
   f.advance(86400000);
+  await admitted(f, config);
   for (let n = 0; n < 2; n++) await researchTick(f.db, config, send, f.clock);
   assert.equal(await f.db.count("fullResearch", { state: "Draft" }), 2);
 });

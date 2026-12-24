@@ -20,7 +20,15 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.5",
+      "49.6",
+      cfg.policy.input,
+      cfg.policy.output,
+      cfg.policy.perRun,
+      cfg.policy.daily,
+      cfg.policy.monthly,
+      cfg.policy.calls,
+      cfg.policy.perUser,
+      cfg.pacing || "",
       [...cfg.articleHosts].sort(),
       [...cfg.hosts].sort(),
       !!cfg.tavily,
@@ -321,13 +329,14 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
       return record("Article too large");
     info.sourceHash = sha(content);
     cache = { url, content, at: iso(now), digest: info.sourceHash };
-  } catch {
+  } catch (e) {
+    if (e.publisherWake) return record("Publisher delay");
     info.attempts = (prior?.attempts || 0) + 1;
     return record(info.attempts < 3 ? "Retry" : "Unavailable");
   }
   return record("Eligible", cache);
 }
-export async function scan(db, cfg, now, order) {
+export async function scan(db, cfg, now, order, preview) {
   if (now < cfg.scan) return;
   if (!cfg.page?.length) {
     const page = await db.list(
@@ -363,8 +372,18 @@ export async function scan(db, cfg, now, order) {
         const id = fullId(s),
           p = checks.get(id);
         if (jobs.has(id)) return false;
+        if (preview) {
+          const host =
+            domain(s.url) === google ? domain(s.publisherUrl) : domain(s.url);
+          if (
+            !cfg.articleHosts.has(host) ||
+            !validGrant(grants.get(grantId(host)), now)
+          )
+            return false;
+        }
         if (!p || p.scope !== fingerprint) return true;
         const age = now - Date.parse(p.checked);
+        if (p.reason === "Publisher delay") return age >= 60000;
         if (p.reason === "Retry") return age >= 60000 * 4 ** (p.attempts - 1);
         if (p.reason === "Charge held") return age >= 600000;
         const g = grants.get(grantId(p.host));
@@ -381,6 +400,8 @@ export async function scan(db, cfg, now, order) {
     }
   }
   for (const [s, p] of cfg.page.splice(0, 1)) {
+    if (preview)
+      return preview(s, p && now - Date.parse(p.checked) < day ? p : null);
     await inspectStory(
       db,
       cfg,
@@ -414,6 +435,7 @@ export async function readiness(
       "Charge held",
       "Unresolved link",
       "Article too large",
+      "Publisher delay",
       "Retry",
       "Unavailable",
     ];

@@ -12,6 +12,7 @@ import { registrySettings } from "./registry.mjs";
 import { backfill } from "./news-projects.mjs";
 import { collectionSettings, collectionStatus } from "./collection.mjs";
 import { tavilySettings } from "./tavily.mjs";
+import { pacePublishers } from "./pacing.mjs";
 import { fullSettings } from "./original.mjs";
 export function hosted(
   env,
@@ -34,14 +35,17 @@ export function hosted(
   ];
   const sdk = make(c);
   const analysis = analysisSettings(env, settings, news);
-  return director(repository(sdk.db, c.databaseId), {
+  const db = repository(sdk.db, c.databaseId),
+    full = fullSettings(env, analysis);
+  pacePublishers(db, news, full, env.ARD_PUBLISHER_DELAYS);
+  return director(db, {
     storage: sdk.storage,
     email: emailChannel(env, sdk),
     registry,
     news,
     tavily,
     analysis,
-    full: fullSettings(env, analysis),
+    full,
     settings,
     catalogue: catalogueOrigin(env),
     providers,

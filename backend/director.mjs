@@ -148,6 +148,12 @@ export async function command(t, actor, x, now) {
   if (x.action === "pauseAll" || x.action === "ai") {
     validate(admin && typeof x.value === "boolean");
     const cfg = await controls(t);
+    if (x.action === "ai") {
+      const kind = x.value ? "Preview" : "Pilot";
+      const run = await t.get("researchRuns", kind);
+      if (run?.state === "Active")
+        await t.patch("researchRuns", kind, { state: "Stopped" });
+    }
     await switchboard(
       t,
       cfg,

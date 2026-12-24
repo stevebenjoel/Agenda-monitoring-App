@@ -1,3 +1,4 @@
+import { start } from "./supervision-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./hosted-fixture.mjs";
@@ -143,6 +144,10 @@ test("RSS and Atom hints never grant retrieval and cannot redirect to another pu
   const f = await setup();
   const d = (await f.view()).discovery.items[0];
   assert.equal(d.canonical, 1);
+  const [lead] = (await f.view()).open;
+  assert.equal(lead.host, host);
+  assert.equal(lead.count, 1);
+  assert.deepEqual(lead.licenses, ["CC BY 3.0"]);
   assert.deepEqual(d.signals, ["Feed · CC BY 3.0"]);
   assert.equal(await f.inspect(), "Permission missing or expired");
   assert.equal(await f.db.count("researchCache"), 0);
@@ -164,6 +169,7 @@ test("preview preserves credit and blocks changed attribution, changed licence, 
   const f = await setup(),
     id = fullId(f.story);
   await f.act(grant);
+  await start(f, f.cfg, 5);
   await researchTick(f.db, f.cfg, () => assert.fail("No generation"), f.clock);
   assert.equal((await f.pool()).ready.length, 1);
   const credit = await f.db.get("articleCredits", id);

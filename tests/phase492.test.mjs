@@ -1,3 +1,4 @@
+import { admitted } from "./supervision-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lab } from "./project-fixture.mjs";
@@ -300,6 +301,7 @@ test("corrected URL must be screened again even if a prior cache entry exists", 
       return { body: body + "Republished from another publisher" };
     },
   };
+  await admitted(f, cfg);
   await researchTick(f.db, cfg, () => assert.fail("paid generation"), f.clock);
   assert.equal(reads, 1);
   assert.equal((await f.db.get("fullResearch", f.id)).state, "Unavailable");

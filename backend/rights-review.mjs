@@ -1,0 +1,114 @@
+import { purposes, permitsRead } from "./article-rights.mjs";
+import { storyDigest, rows, fullId, analysisId } from "./news-projects.mjs";
+import { institution } from "./institutions-index.mjs";
+import { cleanUrl } from "./feeds.mjs";
+
+export function rightsSummary(g, p, now) {
+  const missing = purposes.filter((v) => !p?.purposes.split(",").includes(v));
+  const current =
+    g.state === "Scoped" &&
+    Date.parse(g.expires) > now &&
+    p?.revision === g.revision &&
+    p.host === g.host &&
+    p.authority === g.authority &&
+    p.state === g.state &&
+    p.expires === g.expires;
+  return {
+    missing,
+    days: Math.ceil((Date.parse(g.expires) - now) / 86400000),
+    access: !current
+      ? "No current grant"
+      : !permitsRead(p)
+        ? "Retrieval restricted"
+        : missing.length
+          ? "Temporary read only"
+          : "All uses recorded",
+  };
+}
+
+// Look beyond the current discovery page without fetching unapproved URLs.
+export async function openLeads(db, primary, now) {
+  const signals = await db.list(
+    "feedLicences",
+    {
+      license: [
+        "CC BY 3.0",
+        "CC BY 4.0",
+        "CC BY-SA 4.0",
+        "CC0",
+        "OGL v3",
+        "Public Domain Mark",
+      ],
+    },
+    250,
+  );
+  const stories = await rows(
+    db,
+    "newsStories",
+    signals.map((h) => h.$id),
+  );
+  const [sources, charges, decisions] = await Promise.all([
+    rows(
+      db,
+      "newsSources",
+      [...stories.values()].map((s) => s.source),
+    ),
+    rows(
+      db,
+      "charges",
+      [...stories.values()].flatMap((s) => [fullId(s), analysisId(s)]),
+    ),
+    rows(db, "articleRights", [...stories.values()].map(fullId)),
+  ]);
+  const hosts = new Map();
+  for (const h of signals) {
+    const s = stories.get(h.$id);
+    if (
+      !s ||
+      s.digest !== h.digest ||
+      storyDigest(s) !== s.digest ||
+      sources.get(s.source)?.state !== "Active" ||
+      !cleanUrl(s.url)
+    )
+      continue;
+    const indirect = new URL(s.url).hostname === "news.google.com";
+    const url = indirect ? h.direct : s.url;
+    if (
+      !cleanUrl(url) ||
+      new URL(url).hostname !== h.host ||
+      h.host === "news.google.com" ||
+      new URL(url).pathname === "/" ||
+      (indirect &&
+        (!cleanUrl(s.publisherUrl) ||
+          new URL(s.publisherUrl).hostname !== h.host))
+    )
+      continue;
+    const item = hosts.get(h.host) ?? {
+      host: h.host,
+      agency: institution(h.host, primary, now),
+      licenses: [],
+      links: [],
+      held: 0,
+      issues: 0,
+    };
+    if (!item.licenses.includes(h.license)) item.licenses.push(h.license);
+    const decision = decisions.get(fullId(s));
+    if (
+      charges.has(fullId(s)) ||
+      charges.get(analysisId(s))?.state === "Reserved"
+    )
+      item.held++;
+    else if (
+      decision &&
+      (decision.reason !== "Eligible" || decision.license !== h.license)
+    )
+      item.issues++;
+    else if (!item.links.includes(url)) item.links.push(url);
+    hosts.set(h.host, item);
+  }
+  return [...hosts.values()]
+    .sort(
+      (a, b) => b.links.length - a.links.length || a.host.localeCompare(b.host),
+    )
+    .map((h) => ({ ...h, count: h.links.length, links: h.links.slice(0, 3) }));
+}

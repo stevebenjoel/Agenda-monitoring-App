@@ -1,6 +1,23 @@
 import { Sources, type Source } from "./Primary";
 import { useState, useRef, type FormEvent } from "react";
+type ResearchRun = {
+  token: string;
+  maximum: number;
+  used: number;
+  state: string;
+  started: string;
+  expires: string;
+  estimate: number;
+};
+type Sample = {
+  host: string;
+  country: string;
+  size: number;
+  outcome: string;
+  credit: string;
+};
 type Grant = {
+  rights: { access: string; missing: string[]; days: number };
   basis?: string;
   uses?: string;
   host: string;
@@ -11,6 +28,21 @@ type Grant = {
 };
 const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
+  runs: {
+    Preview?: ResearchRun;
+    Pilot?: ResearchRun;
+    scope?: string;
+    samples?: Sample[];
+  };
+  open: {
+    host: string;
+    agency?: string;
+    licenses: string[];
+    links: string[];
+    count: number;
+    held: number;
+    issues: number;
+  }[];
   discovery: {
     next: string | null;
     items: {
@@ -100,6 +132,7 @@ export function Pilot({
   move: (v: string) => void;
   after: string;
 }) {
+  const [maximum, limit] = useState(5);
   const [host, setHost] = useState("");
   const [show, filter] = useState("All");
   const [view, select] = useState("All");
@@ -131,6 +164,13 @@ export function Pilot({
       (view === "Direct links" && x.links.length),
   );
   const { cost, blockers, geography } = d.assessment;
+  const samples = d.runs.samples || [];
+  const preview = d.runs.Preview,
+    pilot = d.runs.Pilot;
+  const sizes = samples.filter((s) => s.size > 0);
+  const outcomes = [...new Set(samples.map((s) => s.outcome))];
+  const available =
+    admin && d.matching && !d.paused && !d.paid && !!d.runs.scope;
   const remaining = Math.max(0, 100 - d.selected);
   const ready =
     d.matching &&
@@ -216,6 +256,246 @@ export function Pilot({
           </ul>
         </>
       )}
+      <section className="supervised">
+        <h3>Controlled preview</h3>
+        <p>
+          Each check uses a slot, including rejections and interrupted reads.
+          The worker stops at the limit or after 24 hours. Reload batch to
+          refresh.
+        </p>
+        {preview && (
+          <p role="status">
+            {preview.state} · {preview.used} / {preview.maximum} checks ·
+            expires {preview.expires}
+          </p>
+        )}
+        {admin && d.mode === "preview" && preview?.state !== "Active" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save("newsStartPreview", {
+                scope: d.runs.scope,
+                maximum,
+                token: preview?.token || "-",
+              });
+            }}
+          >
+            <label>
+              Preview limit
+              <select
+                value={maximum}
+                onChange={(e) => limit(Number(e.target.value))}
+              >
+                {[5, 10, 25, 100].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" required /> I reviewed publisher
+              permissions and authorize temporary reads and permitted private
+              caching.
+            </label>
+            <button className="plain" disabled={!available}>
+              Start preview
+            </button>
+          </form>
+        )}
+        {(!available || d.mode !== "preview") && (
+          <p>
+            Starting a preview requires an administrator, preview mode, one
+            matching worker, active collection and paid AI disabled.
+          </p>
+        )}
+        {(["Preview", "Pilot"] as const).map((kind) => {
+          const r = d.runs[kind];
+          return admin && r?.state === "Active" ? (
+            <button
+              className="plain"
+              key={kind}
+              onClick={() => void save("newsStopRun", { kind, token: r.token })}
+            >
+              {kind === "Preview"
+                ? "Stop preview"
+                : "Revoke pilot authorization"}
+            </button>
+          ) : null;
+        })}
+        <details>
+          <summary>Preview quality · {samples.length} checks</summary>
+          {!samples.length ? (
+            <p>No preview samples recorded.</p>
+          ) : (
+            <>
+              <div className="pilotNumbers">
+                <div>
+                  Text extracted
+                  <strong>
+                    {sizes.length} / {samples.length}
+                  </strong>
+                </div>
+                <div>
+                  CC BY 3.0 credits saved
+                  <strong>
+                    {samples.filter((s) => s.credit === "Credit saved").length}
+                  </strong>
+                </div>
+                <div>
+                  Country scopes
+                  <strong>
+                    {
+                      new Set(
+                        samples
+                          .filter((s) => s.country !== "GLOBAL")
+                          .map((s) => s.country),
+                      ).size
+                    }
+                  </strong>
+                </div>
+                <div>
+                  Publishers
+                  <strong>{new Set(samples.map((s) => s.host)).size}</strong>
+                </div>
+              </div>
+              <p>
+                These are screening results. Byte counts measure extracted text
+                length. Missing credit data requires review. Current eligibility
+                can change.
+              </p>
+              {outcomes.map((o) => (
+                <span className="pilotScope" key={o}>
+                  {o} · {samples.filter((s) => s.outcome === o).length}
+                </span>
+              ))}
+              <ul>
+                {samples.map((s, i) => (
+                  <li key={i}>
+                    {s.host} · {s.country} · {s.outcome} · {s.size} bytes ·{" "}
+                    {s.credit}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+        <h3>Pilot authorization</h3>
+        <p>
+          {pilot
+            ? pilot.state + " · expires " + pilot.expires
+            : "No authorization recorded"}
+          . Approval lasts up to 24 hours and leaves paid AI disabled. Stop paid
+          AI separately to suspend all paid work.
+        </p>
+        {admin && d.mode === "pilot" && pilot?.state !== "Active" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save("newsAuthorizePilot", {
+                token: pilot?.token || "-",
+                scope: d.runs.scope,
+              });
+            }}
+          >
+            <label>
+              <input type="checkbox" required /> I reviewed permissions,
+              eligible articles, provider funds, pending jobs and spending
+              limits for the supervised 100-job pilot.
+            </label>
+            <button
+              disabled={
+                !available ||
+                blockers.some(
+                  (b) =>
+                    ![
+                      "Paid AI disabled",
+                      "Administrator pilot authorization required",
+                    ].includes(b),
+                )
+              }
+              className="plain"
+            >
+              Authorize pilot
+            </button>
+          </form>
+        )}
+      </section>
+      <details>
+        <summary>Open licence leads · {d.open.length} publishers</summary>
+        <p>
+          Across up to 250 recent supported feed signals, check active sources
+          and direct links. Review exclusions and the exact article licence. A
+          signal cannot grant permission.
+        </p>
+        {!d.open.length && <p>No matching open licence signals yet.</p>}
+        <h4>Publisher policies to review</h4>
+        <p>
+          These references are independent of live feed matches. Verify each
+          work, third-party material and automated access before adding a host.
+        </p>
+        <ul>
+          <li>
+            <a
+              href="https://globalvoices.org/about/global-voices-attribution-policy/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Global Voices
+            </a>{" "}
+            · Original reporting and translation. Check author credit and media
+            exceptions.
+          </li>
+          <li>
+            <a
+              href="https://ourworldindata.org/faqs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Our World in Data
+            </a>{" "}
+            · Development analysis. Check separate licences for underlying
+            datasets.
+          </li>
+          <li>
+            <a
+              href="https://journals.plos.org/globalpublichealth/s/licenses-and-copyright"
+              target="_blank"
+              rel="noreferrer"
+            >
+              PLOS Global Public Health
+            </a>{" "}
+            · Public health research. Confirm each article’s licence and reuse
+            conditions.
+          </li>
+        </ul>
+        <h4>Live feed matches</h4>
+        {d.open.map((v) => (
+          <div className="publisherReview" key={v.host}>
+            <strong>{v.host}</strong> · {v.agency || "Publisher"} ·{" "}
+            {v.licenses.join(", ")}
+            <p>
+              {v.count} distinct links · {v.held} held or dispatched ·{" "}
+              {v.issues} page conflicts or exclusions
+            </p>
+            <div className="buttons">
+              {v.links.map((url, i) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer nofollow"
+                >
+                  Sample {i + 1} ↗
+                </a>
+              ))}
+              {admin && (
+                <button className="plain" onClick={() => review(v.host)}>
+                  Review {v.host}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </details>
       <details>
         <summary>Eligible geography and screening results</summary>
         <p>
@@ -343,6 +623,13 @@ export function Pilot({
               <a href={g.authority} target="_blank" rel="noreferrer">
                 Rights evidence
               </a>
+            </p>
+            <p>
+              {g.rights.access} ·{" "}
+              {g.rights.days > 0
+                ? g.rights.days + " days until expiry"
+                : "Expired"}{" "}
+              · Missing uses · {g.rights.missing.join(", ") || "None"}{" "}
             </p>
             {admin && (
               <button className="plain" onClick={() => review(g.host)}>

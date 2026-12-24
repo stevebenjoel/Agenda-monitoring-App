@@ -1,3 +1,4 @@
+import { authorized as pilotAuthorized, previewTick } from "./supervision.mjs";
 import { institution } from "./institutions-index.mjs";
 import { connectionRetry } from "./news-recovery.mjs";
 import { providerFailure } from "./spending.mjs";
@@ -58,6 +59,7 @@ export async function queueOriginals(db, cfg, now) {
   if (now < cfg.nextSelect || cfg.mode === "preview") return;
   const n = await db.count("fullResearch", { batch: "Pilot" });
   const batch = n < 100 ? "Pilot" : "Backlog";
+  if (!(await pilotAuthorized(db, cfg, now, batch))) return;
   if (
     n >= 100 &&
     (cfg.mode !== "backlog" ||
@@ -176,17 +178,37 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     gate = await controls(db);
   if (gate.paused) return;
   if (cfg.mode === "preview") {
-    await scan(db, cfg, now, selectStories);
+    if (!gate.paid) await previewTick(db, cfg, clock, selectStories);
     return;
   }
   if (!gate.paid) return;
   const [due] = await db.due("fullResearch", "wake", iso(now), 1);
+  if (
+    !(await pilotAuthorized(
+      db,
+      cfg,
+      now,
+      due?.batch || (cfg.mode === "backlog" ? "Backlog" : "Pilot"),
+    ))
+  ) {
+    if (due?.state === "Running")
+      await db.transaction(async (t) => {
+        const stale = await t.get("fullResearch", due.$id);
+        if (stale?.state === "Running" && stale.wake <= iso(now))
+          await t.patch(
+            "fullResearch",
+            due.$id,
+            terminal("Interrupted", "Check provider usage. No replay."),
+          );
+      });
+    return;
+  }
   if (!due) {
     await queueOriginals(db, cfg, now);
     if (
       !cfg.selection?.length &&
-      (cfg.mode === "backlog" ||
-        (await db.count("fullResearch", { batch: "Pilot" })) < 100)
+      cfg.mode === "backlog" &&
+      (await db.get("events", key("accept-pilot", "v1")))
     )
       await scan(db, cfg, now, selectStories);
     return;
@@ -323,6 +345,14 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
           "Same article already submitted. Review ownership and case.",
         ),
       ));
+    if (!(await pilotAuthorized(t, cfg, clock(), job.batch)))
+      return void (await stop({
+        state: "Queued",
+        lease: "-",
+        wake: iso(clock() + 60000),
+        attempts: j.attempts,
+        reason: "Awaiting pilot authorization",
+      }));
     const wait = {};
     const status = await reserve(t, job, clock(), cfg.policy, wait);
     if (status !== "Reserved")

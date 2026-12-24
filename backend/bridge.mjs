@@ -1,3 +1,5 @@
+import { supervision } from "./supervision.mjs";
+import { openLeads, rightsSummary } from "./rights-review.mjs";
 import { discover, plan } from "./pilot-review.mjs";
 import { grantId, validGrant, readiness, allowed } from "./preflight-news.mjs";
 import { checkConflicts, agencies, suggest } from "./primary.mjs";
@@ -354,7 +356,14 @@ export async function researchView(db, query, actor, now) {
     ),
     db.list("rightsPolicies", {}, 50),
   ]);
+  const runs = await supervision(db, agent, now);
+  if (runs.Pilot && !admin && !actor.permissions.includes("audit"))
+    delete runs.Pilot.estimate;
+  if (runs.Pilot?.state !== "Active")
+    assessment.blockers.push("Administrator pilot authorization required");
   const pilot = {
+    runs,
+    open: await openLeads(db, primary, now),
     discovery,
     assessment,
     history: history.map(
@@ -393,6 +402,7 @@ export async function researchView(db, query, actor, now) {
     selected,
     grants: grants.map((g) => ({
       host: g.host,
+      rights: rightsSummary(g, policies.get(policyId(g.host, g.revision)), now),
       basis: policies.get(policyId(g.host, g.revision))?.basis,
       uses: policies.get(policyId(g.host, g.revision))?.purposes,
       revision: g.revision,

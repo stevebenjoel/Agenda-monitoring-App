@@ -62,6 +62,7 @@ import {
 } from "../backend/administration.mjs";
 import { dispatchFixture } from "./dispatch-fixture.mjs";
 import { evidenceLab } from "./project-fixture.mjs";
+import { heartbeat as previewHeartbeat } from "./supervision-fixture.mjs";
 const lab = fixture();
 let newsLab = lab;
 const dispatches = await dispatchFixture({
@@ -262,7 +263,14 @@ try {
     } else if (req.url().endsWith("/api/dispatches"))
       json = await dispatches.desk();
     else if (req.url().includes("/api/news?"))
-      json = await newsView(newsLab.db, actor, new URL(req.url()).searchParams);
+      json = await newsView(
+        newsLab.db,
+        actor,
+        new URL(req.url()).searchParams,
+        new URL(req.url()).searchParams.get("view") === "full"
+          ? newsLab.clock()
+          : undefined,
+      );
     else if (req.url().endsWith("/api/admin/developer"))
       json = await dev.view(actor, true);
     else if (req.url().endsWith("/api/developer"))
@@ -726,6 +734,12 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 920 });
   await click("Research Director");
+  await previewHeartbeat(lab, {
+    ...sampleAI,
+    hosts: new Set(["publisher.example"]),
+    articleHosts: new Set(["publisher.example"]),
+    mode: "preview",
+  });
   await click("Original research");
   await page.getByText(/selected .* validated drafts/).waitFor();
   await page.getByRole("heading", { name: "Pilot readiness" }).waitFor();
@@ -764,6 +778,27 @@ try {
   await page.getByLabel(/I checked the evidence and exceptions/).check();
   await click("Save permission");
   await page.getByText(/Publisher permissions · 1/).waitFor();
+  await page.getByText(/Publisher permissions · 1/).click();
+  await page.getByText(/All uses recorded/).waitFor();
+  await page.getByLabel("Preview limit").selectOption("5");
+  await page.getByLabel(/I reviewed publisher permissions/).check();
+  await click("Start preview");
+  await page.getByText(/Active · 0 \/ 5 checks/).waitFor();
+  await page.getByText(/Preview quality ·/).click();
+  await page.getByText("No preview samples recorded.").waitFor();
+  await page.getByText(/Open licence leads ·/).click();
+  await page.getByText("Publisher policies to review").waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 920 });
+  await click("Stop preview");
+  await page.getByText(/Stopped · 0 \/ 5 checks/).waitFor();
+  assert.equal(await lab.db.count("charges"), 0);
+  await lab.db.remove("workers", "test");
   await page.getByText(/Official observations ·/).click();
   await page.getByLabel("Official provider").selectOption("AU");
   await page.getByLabel("Dataset and table reference").fill("Table 2");

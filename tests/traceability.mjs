@@ -183,9 +183,14 @@ export function verify(text, source) {
   );
   assert.equal(
     local.length,
-    133,
+    139,
     "Local feature count changed. Review feature IDs.",
   );
+  for (const feature of ["PACE", "LIMIT", "OPEN", "RIGHTS", "QUALITY", "GATE"])
+    assert(
+      local.includes(feature + "-496"),
+      "Missing Phase 49.6 coverage for " + feature,
+    );
   compareSource(
     source ??
       readFileSync(

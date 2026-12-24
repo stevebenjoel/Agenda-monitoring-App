@@ -708,9 +708,9 @@
     "id": "pilot-selection",
     "title": "Understand pilot selection",
     "question": "Will the first 100 stories use all pilot slots?",
-    "answer": "A fresh pilot requires 100 distinct eligible articles. The worker prioritizes recognized institutional domains, then other direct publishers, alternating feed scopes and hosts within each group. Global feeds do not represent an AU country.",
+    "answer": "A fresh pilot requires 100 distinct eligible articles. The worker prioritizes recognized institutional domains, then other direct publishers, alternating feed scopes and hosts within each group. Global feeds do not represent an AU country. An administrator must authorize the pilot before selection.",
     "steps": [
-      "In Original research check Pilot readiness. Review duplicate, permission, charge and source exclusions before the operator starts pilot mode.",
+      "In Original research check Pilot readiness. Review exclusions, switch to pilot mode with paid AI still off and follow Pilot authorization.",
       "Choose Pilot and Reload batch to compare the selected count with the slots left. Previously selected records retain their history.",
       "Compare AU country scopes with Eligible geography and screening results. Verify the country in each article."
     ],
@@ -734,10 +734,10 @@
     "id": "pilot-readiness",
     "title": "Preview research eligibility",
     "question": "How do I check readiness before paying for research?",
-    "answer": "Preview mode checks original articles without a paid news generation. The preview can download and privately cache authorized articles. It does not disable unrelated scheduled services.",
+    "answer": "Preview requires paid AI to be off and an administrator to start a bounded run. It may retrieve and privately cache permitted text. It cannot generate a paid draft.",
     "steps": [
       "Ask the operator to enable preview with permitted hosts. In Research Director choose Original research and Reload batch. Check Pilot readiness for one matching worker, permissions, eligible totals and exclusions.",
-      "Allow the scan to progress. Confirm spending limits and paid authorization separately. The operator switches to pilot only after reviewing the eligible pool. Preview counts can change as permissions and articles expire.",
+      "An administrator chooses Preview limit and Start preview. Review Preview quality before changing worker mode. Switching to pilot requires separate authorization and budget checks.",
       "Check Eligible geography and screening results, remaining calls and budget warnings. Cost figures require administrator or auditor access and a configured model."
     ],
     "category": "Research & reports",
@@ -1018,6 +1018,78 @@
     "steps": [
       "Open Original research → Pilot readiness and check Remaining call estimate, Calls left today and the allowances after holds. No price is shown without a configured model.",
       "Review Selection blockers and budget warnings and Eligible geography and screening results. Missing permissions, a stale worker or exhausted limits require review. Reload batch refreshes the view without authorizing paid work."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "publisher-pace",
+    "title": "Set publisher request delays",
+    "question": "Why did a publisher request wait?",
+    "answer": "The worker shares one delay per exact host across feeds and article reads. A delayed feed is rescheduled. A delayed article may need a later preview.",
+    "steps": [
+      "In Research Director → Original research check Preview quality for Publisher delay. Check the publisher’s current access rules before scheduling.",
+      "The operator can raise delays with ARD_PUBLISHER_DELAYS using host=seconds pairs separated by commas. Global Voices and configured article hosts have a ten-second minimum. Rebuild the worker and confirm the matching build."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "supervised-preview",
+    "title": "Run a limited preview",
+    "question": "How can I stop after five checks?",
+    "answer": "Administrators can start 5, 10, 25 or 100 checks with paid AI off. A rejection or interruption uses a slot. A run ends at its limit, when the scan is exhausted or after 24 hours.",
+    "steps": [
+      "Ask the operator to configure approved exact hosts and preview mode. Open Research Director → Original research → Controlled preview. Check the matching worker and reviewed permissions.",
+      "Choose Preview limit, confirm permitted access and select Start preview. Use Reload batch to check progress or Stop preview to prevent further checks. An in-flight read may finish."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "open-leads",
+    "title": "Review open licence leads",
+    "question": "Which publishers might allow reuse?",
+    "answer": "Research staff can review up to 250 recent supported feed signals across discovery pages. A licence hint or public domain mark alone never authorizes access.",
+    "steps": [
+      "Open Research Director → Original research → Open licence leads. Compare Publisher policies to review with Live feed matches. Check samples, conflicting evidence and holds. Reference links do not indicate live coverage.",
+      "Confirm the article owner, permitted uses and required credits. An administrator can use Review to prefill a hostname without approving it."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "rights-audit",
+    "title": "Check publisher access and renewals",
+    "question": "What does Temporary read only mean?",
+    "answer": "A matching grant covers discovery, metadata and retrieval but lacks one or more of the eight uses needed for the shared research pipeline. Worker host approval is also required.",
+    "steps": [
+      "Open Research Director → Original research → Publisher permissions. Compare Missing uses with Rights evidence, the expiry date and Permission history.",
+      "Select Expiring under Filter decisions to review grants due within 30 days. Administrators can use Update or Revoke. Missing or mismatched policies block access."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "preview-quality",
+    "title": "Check preview quality",
+    "question": "How do I know whether article extraction worked?",
+    "answer": "Research staff can inspect the latest run’s outcomes, extracted byte counts, publisher diversity, country scopes and CC BY 3.0 credit records. Length alone cannot establish accuracy.",
+    "steps": [
+      "Open Research Director → Original research and select Reload batch. Expand Preview quality. Pending can indicate a check interrupted before its result was saved.",
+      "Review incomplete attribution, missing licences and exclusions. Compare the results with Eligible geography and screening results. Duplicates or expired checks may no longer qualify."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "pilot-authorization",
+    "title": "Authorize or revoke the supervised pilot",
+    "question": "Does approving the pilot enable paid AI?",
+    "answer": "No. An administrator must authorize the pilot while paid AI is off. The authorization expires after 24 hours. Paid processing requires a separate decision and remains subject to the spending limits.",
+    "steps": [
+      "After reviewing the eligible pool, ask the operator to switch to pilot mode. In Research Director → Original research check the matching worker, permissions, provider access, remaining calls and allowances including outstanding jobs.",
+      "Under Pilot authorization confirm the review and choose Authorize pilot. Use Revoke pilot authorization to block new pilot reservations. Stop paid AI also stops the authorization. Neither action cancels a request already sent."
     ],
     "category": "Research & reports",
     "path": "/admin"

@@ -60,10 +60,15 @@ function approval(x) {
 import { batchReceipts, requestReceipt } from "./receipts.mjs";
 import { primaryCommand } from "./primary.mjs";
 import { permission } from "./preflight-news.mjs";
+import { command as supervise } from "./supervision.mjs";
 import { researchCommand, researchView } from "./bridge.mjs";
 export async function newsCommand(t, actor, x, now) {
   if (["newsCompare", "newsPrimary", "newsRetire"].includes(x.action))
     return primaryCommand(t, actor, x, now);
+  if (
+    ["newsStartPreview", "newsAuthorizePilot", "newsStopRun"].includes(x.action)
+  )
+    return supervise(t, actor, x, now);
   if (x.action === "newsPermission") return permission(t, actor, x, now);
   if (x.action === "newsBatchReceipts") return batchReceipts(t, actor, x, now);
   if (x.action === "newsReceipt") return requestReceipt(t, actor, x, now);
@@ -363,6 +368,7 @@ export async function newsTick(db, settings, now, analysis = null) {
   if (!s) return;
   let parsed,
     response,
+    deferred,
     error = "Host not approved";
   if (
     cleanUrl(s.url) === s.url &&
@@ -381,7 +387,8 @@ export async function newsTick(db, settings, now, analysis = null) {
         parsed = parseFeed(response.body, s.url, s.kind);
       }
       error = null;
-    } catch {
+    } catch (e) {
+      deferred = e.publisherWake;
       /* Do not persist untrusted response bodies or network errors. */
     }
   }
@@ -393,6 +400,8 @@ export async function newsTick(db, settings, now, analysis = null) {
       (await controls(t)).paused
     )
       return;
+    if (deferred)
+      return t.patch("newsSources", id, { lease: "-", wake: deferred });
     const patch = { checked: iso(now), lease: "-" };
     if (error) {
       const failures = s.failures + 1;

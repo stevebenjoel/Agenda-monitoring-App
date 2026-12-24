@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.5](PHASE49_5.md) extends publisher discovery and pilot controls. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.6](PHASE49_6.md) adds six supervised research controls. [Phase 49.5](PHASE49_5.md) extends publisher discovery and pilot controls. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -53,6 +53,12 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |LINK-495|Direct publisher review and canonical resolution|backend/preflight-news.mjs, backend/pilot-review.mjs|tests/phase495.test.mjs — exact hosts, conflicts and existing holds|
 |INST-495|Institutional leads and priority|backend/institutions-index.mjs, backend/full-research.mjs|tests/phase495.test.mjs — reviewed domains, scope and expiry|
 |GRANT-495|Permission revision tracking and review|src/Pilot.tsx, backend/bridge.mjs|tests/phase495.test.mjs and deployment.mjs — access controls, history and filters|
+|PACE-496|Shared per-publisher request delays|backend/pacing.mjs, backend/worker.mjs, backend/news.mjs|tests/phase496.test.mjs — exact hosts, restart and simultaneous access|
+|LIMIT-496|Administrator-started bounded previews|backend/supervision.mjs, backend/preflight-news.mjs|tests/phase496.test.mjs — persistent caps, stops and expiry|
+|OPEN-496|Open licence discovery across active feeds|backend/rights-review.mjs, src/Pilot.tsx|tests/phase495.test.mjs, tests/phase496.test.mjs — current signals and holds|
+|RIGHTS-496|Permission scope and renewal intelligence|backend/rights-review.mjs, backend/bridge.mjs|tests/phase496.test.mjs — missing uses, expiry and revision mismatch|
+|QUALITY-496|Preview extraction, attribution and geography|src/Pilot.tsx, backend/supervision.mjs|tests/phase496.test.mjs, tests/public-qa.mjs — outcomes, counts, paired guidance|
+|GATE-496|Separate pilot approval and expenditure gates|backend/full-research.mjs, backend/supervision.mjs|tests/full-research.test.mjs, tests/phase496.test.mjs — eligibility, budget and revocation|
 |PLAN-495|Geographic coverage, readiness and costs|backend/pilot-review.mjs, src/Pilot.tsx|tests/phase495.test.mjs and public-qa.mjs — allowances, holds, role visibility and paired guidance|
 |AIA-494|Direct Luna and model-specific briefing budgets|backend/openai.mjs, backend/spending.mjs, backend/director.mjs|tests/phase494.test.mjs · strict schema, token limits, pricing and opt-in routing|
 |AIB-494|Model access freshness, suspension and incident visibility|backend/reliability.mjs, src/Director.tsx|tests/phase494.test.mjs and phase493.test.mjs · authorization, quota, cooldown and overrun|
