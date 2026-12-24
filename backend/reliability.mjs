@@ -1,3 +1,4 @@
+import { probe, accessState } from "./openai.mjs";
 import { randomUUID } from "node:crypto";
 import { controls, switchboard, iso, key } from "./spending.mjs";
 import { notify } from "./notifications.mjs";
@@ -99,6 +100,30 @@ async function metadata(path, settings, send) {
   return (await r.json()).data;
 }
 export async function checkCredits(db, settings, send, now, ceiling) {
+  if (settings.policy?.direct) {
+    const h = empty(now, settings.timeoutMs);
+    let halt = false;
+    try {
+      await probe(settings, send);
+      h.state = accessState(settings.policy);
+    } catch (e) {
+      h.state = [401, 403, 404].includes(e.status)
+        ? "OpenAI model access denied"
+        : "OpenAI access unavailable";
+      halt = [401, 402, 403, 404].includes(e.status);
+    }
+    await db.transaction(async (t) => {
+      const old = await t.get("aiHealth", "provider");
+      if (old?.checked > h.checked) return;
+      h.failures = old?.failures || 0;
+      if (old?.until > h.until) h.until = old.until;
+      // A new direct route must not inherit an existing paid authorization.
+      const active = accessState(settings.policy);
+      if (h.state === active && old?.state !== active) halt = true;
+      await saveHealth(t, old, h, halt, now);
+    });
+    return;
+  }
   if (!router(settings)) return;
   const h = empty(now, settings.timeoutMs || 45000);
   let halt = false;
@@ -168,7 +193,10 @@ export async function observe(db, s, incident, now) {
       return;
     }
     h.failures++;
-    const halt = [401, 402, 403].includes(incident.status) || h.failures >= 3;
+    const halt =
+      incident.category === "Insufficient quota" ||
+      [401, 402, 403].includes(incident.status) ||
+      h.failures >= 3;
     const backoff = Math.max(
       incident.retryMs || 0,
       incident.status === 429

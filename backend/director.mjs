@@ -391,7 +391,11 @@ export function director(
     agent = randomUUID(),
   } = {},
 ) {
+  const reports = settings?.reportPolicy
+    ? guarded({ ...settings, policy: settings.reportPolicy }, db, clock)
+    : null;
   settings = guarded(settings, db, clock);
+  const reportSettings = reports ?? settings;
   analysis = guarded(analysis, db, clock);
   full = guarded(full, db, clock);
   let nextCredit = 0;
@@ -452,7 +456,7 @@ export function director(
     lastBeat = now;
   }
   async function work(id) {
-    const task = await claim(db, id, clock(), settings);
+    const task = await claim(db, id, clock(), reportSettings);
     if (!task) return;
     const { j, m, opt, lease, dispatch } = task;
     let cp = task.cp,
@@ -539,7 +543,7 @@ export function director(
               meter = { cost: 0, input: 0, output: 0 };
               cp.ai = "Stopped before dispatch";
             } else {
-              const result = await infer(cp, settings, send);
+              const result = await infer(cp, reportSettings, send);
               meter = result.meter;
               cp.ai = result.suggestion ? "Applied" : "Rejected output";
               if (result.suggestion) cp.suggestion = result.suggestion;
@@ -636,7 +640,7 @@ export function director(
       await feedbackTick(db, settings, send, clock);
       await questionTick(db, settings, send, clock);
       await dispatchTick(db, clock());
-      await briefingTick(db, settings, send, clock);
+      await briefingTick(db, reportSettings, send, clock);
       await notificationTick(db, email, clock);
       if (storage) await publicationTick(db, storage, clock);
       if (news && clock() >= nextNews) {

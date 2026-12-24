@@ -6,7 +6,7 @@ import { tables } from "./schema.mjs";
 
 export function scan(text, label) {
   assert(
-    !/(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:sk-or-|sk_live_|sk_test_|whsec_|ag19_|ghp_|github_pat_)[\w-]{20,}|\bAKIA[0-9A-Z]{16}\b|(?:ARD_AI_KEY|APPWRITE_\w+_KEY|BACKUP_ENCRYPTION_KEY|PARTNER_\w+_SECRET)[ \t]*=[ \t]*["']?[a-zA-Z0-9_.-]{20,})/.test(
+    !/(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:sk-proj-|sk-or-|sk_live_|sk_test_|whsec_|ag19_|ghp_|github_pat_)[\w-]{20,}|\bAKIA[0-9A-Z]{16}\b|(?:ARD_OPENAI_KEY|ARD_OPENROUTER_RECEIPT_KEY|ARD_AI_KEY|APPWRITE_\w+_KEY|BACKUP_ENCRYPTION_KEY|PARTNER_\w+_SECRET)[ \t]*=[ \t]*["']?[a-zA-Z0-9_.-]{20,})/.test(
       text,
     ),
     "Potential secret in " + label,

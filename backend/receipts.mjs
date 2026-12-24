@@ -41,7 +41,11 @@ export async function requestReceipt(t, actor, x, now) {
   const charge = await t.get("charges", x.id);
   const job =
     (await t.get("newsAnalyses", x.id)) || (await t.get("fullResearch", x.id));
-  check(charge?.state === "Reserved" && job?.state === "Interrupted");
+  check(
+    charge?.state === "Reserved" &&
+      charge.provider !== "gpt-6-luna" &&
+      job?.state === "Interrupted",
+  );
   check(!(await t.get("events", key("provider-receipt", x.reference))));
   const old = await t.get("providerReceipts", x.id);
   check(!old || ["Unmatched", "Requeued"].includes(old.state));
@@ -77,6 +81,10 @@ export async function queueReceipt(
   });
 }
 export async function receiptTick(db, settings, send, now) {
+  if (settings?.policy?.direct) {
+    if (!settings.receiptKey) return;
+    settings = { url: "https://openrouter.ai", secret: settings.receiptKey };
+  }
   const [r] = await db.list("providerReceipts", { state: "Pending" }, 1);
   if (!r) return;
   const c = await db.get("charges", r.charge);

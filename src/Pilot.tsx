@@ -247,7 +247,9 @@ export function Pilot({
           <p>
             Use the dispatch time and model to locate an individual provider
             record. Leave ambiguous charges reserved. Never submit an API key. A
-            lookup cannot authorize another generation.
+            lookup cannot authorize another generation. For direct OpenAI, use
+            an individual verified receipt or support reference. Batch lookup is
+            for OpenRouter only.
           </p>
           <details>
             <summary>Batch receipt lookup</summary>
@@ -318,7 +320,7 @@ export function Pilot({
                     readOnly={c.receipt?.state === "Matched"}
                   />
                 </label>
-                {c.receipt?.state !== "Matched" && (
+                {c.model !== "gpt-6-luna" && c.receipt?.state !== "Matched" && (
                   <button
                     type="submit"
                     name="lookup"

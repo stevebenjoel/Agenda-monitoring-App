@@ -681,10 +681,10 @@
     "id": "news-receipts",
     "title": "Reconcile interrupted news charges",
     "question": "How do I clear an unconfirmed research charge?",
-    "answer": "Only administrators can settle individual reservations. Use a matched generation or a unique documented manual receipt. An unknown result must remain reserved. A lookup never generates an answer.",
+    "answer": "Only administrators can settle individual reservations. Use a matched generation or a unique documented manual receipt. An unknown result must remain reserved. A lookup never generates an answer. Switching providers leaves existing reservations in place.",
     "steps": [
       "In Original research expand News reservations. Locate the exact dispatch by time, model and provider record. Use More reservations for older entries.",
-      "Enter the OpenRouter generation ID and select Look up OpenRouter generation. Choose Reload batch after the worker checks it. For manual reconciliation use a unique documented receipt reference and the confirmed cost in microdollars.",
+      "For OpenRouter only, enter the generation ID and select Look up OpenRouter generation, then Reload batch. For direct OpenAI use a unique documented reference and the confirmed cost in microdollars. If the provider cannot verify the individual charge, leave it reserved.",
       "Verify the exact dispatch and amount before selecting Confirm news charge. Leave recovery unchecked for any completed generation, even if free. Never infer zero from a failed lookup. An overrun stops paid AI."
     ],
     "category": "Research & reports",
@@ -694,10 +694,10 @@
     "id": "news-json",
     "title": "Review structured news output",
     "question": "Can a malformed AI response be recovered?",
-    "answer": "The worker requests schema-constrained news output on OpenRouter. It can remove formatting fences and trailing commas locally. Incomplete replies and unsupported claims remain rejected and may incur a charge.",
+    "answer": "The worker requests schema-constrained news output on direct OpenAI and OpenRouter. It can remove formatting fences and trailing commas locally. Incomplete replies and unsupported claims remain rejected and may incur a charge.",
     "steps": [
       "Open Research Director, News & sources and Research quality for excerpt rejections. For articles use Original research and select Rejected under Outcome.",
-      "Check the reason and source. Confirm model support with the operator. A failed response never authorizes an automatic paid retry."
+      "Check the source and rejection reason. Truncated or refused OpenAI responses cannot become drafts. Review charges even when no draft is shown."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -815,10 +815,11 @@
     "id": "ai-suspension",
     "title": "Resume paid research safely",
     "question": "What stops paid calls automatically?",
-    "answer": "Insufficient credit, authorization errors, an overrun or three consecutive provider failures stop paid AI. Collection can continue. A top-up alone cannot reauthorize spending.",
+    "answer": "Insufficient credit, authorization errors, an overrun or three consecutive provider failures stop paid AI. Collection can continue. A top-up alone cannot reauthorize spending. OpenAI quota exhaustion stops paid work immediately. Ordinary rate limits trigger a cooldown.",
     "steps": [
       "An administrator opens Operations → AI reliability. Check Deployment, the provider status, recent failures, budget and reservations. Use Stop paid AI to suspend calls manually.",
-      "After correcting the issue and checking current credit, use Authorize capped AI calls. Existing budget, provider and permission checks continue to apply."
+      "After correcting the issue and checking current credit, use Authorize capped AI calls. Existing budget, provider and permission checks continue to apply.",
+      "For direct OpenAI verify project access and credit in OpenAI billing. A successful model check cannot confirm available funds."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -863,10 +864,10 @@
     "id": "batch-receipts",
     "title": "Check several provider receipts",
     "question": "Can I reconcile a list of interrupted jobs together?",
-    "answer": "Administrators can request up to 20 individual lookups together. Each confirmed charge still requires a separate decision. Aggregate invoices cannot identify individual calls.",
+    "answer": "Administrators can request up to 20 OpenRouter lookups together. Each confirmed charge still requires a separate decision. Aggregate invoices cannot identify individual calls.",
     "steps": [
       "Under Original research → News reservations open Batch receipt lookup. Enter one dispatch ID and OpenRouter generation ID per line separated by a comma, without a header. Verify each pair.",
-      "Select Queue receipt checks. Choose Reload batch after the worker runs. Review the model, time and amount before using Confirm news charge for each matched receipt."
+      "Select Queue receipt checks. Choose Reload batch after the worker runs. Review the model, time and amount before using Confirm news charge for each matched receipt. While using direct OpenAI, the worker needs a separate OpenRouter receipt key to process these requests."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -891,6 +892,54 @@
     "steps": [
       "Open Research Director → Operations and check Deployment, Worker build and the last heartbeat. Confirm one private worker runs the same revision as the website.",
       "Check the active container and replacement logs with the operator. Reload Operations after another scan and confirm Matching before starting a pilot."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "direct-openai",
+    "title": "Connect GPT-6 Luna",
+    "question": "How do I switch research to direct OpenAI?",
+    "answer": "A server operator configures the private worker. Administrators control spending. Switching does not settle old charges or authorize a pilot.",
+    "steps": [
+      "In Administration → Research Director → Operations select Stop paid AI. Have the operator set ARD_AI_PROVIDER=openai and ARD_OPENAI_KEY on the private worker, clear old endpoint, model and prices, and redeploy matching builds.",
+      "Check Worker health for Deployment · Matching and open AI reliability. Confirm OpenAI access and separately check billing before selecting Authorize capped AI calls. Never enter keys in the dashboard."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "openai-budget",
+    "title": "Check OpenAI access and spending",
+    "question": "Does a successful OpenAI check mean I have credit?",
+    "answer": "No. Administrators and auditors can check model access and estimated usage. Missing or stale access blocks new calls. Prepaid balances are unavailable in this view.",
+    "steps": [
+      "Open Research Director → Operations → AI reliability. Check the last check time and incidents. If access is denied, ask the operator to verify permissions for the selected models.",
+      "Compare AI expenditure with the provider project usage. Estimates count all reported input and output at standard rates. Unknown usage stays reserved. Review quota errors before resuming."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "report-routing",
+    "title": "Choose report models",
+    "question": "Which model handles news and intelligence reports?",
+    "answer": "Direct OpenAI uses GPT-6 Luna for news, full articles, questions and routine tasks. Reports and briefings also use Luna unless an operator explicitly selects Sol or Astra. All share the same spending limits.",
+    "steps": [
+      "Under Research Director → Operations check AI expenditure for the active model and report route. No active configuration means there is no current model to verify.",
+      "Keep Luna for the standard mission budget. Higher-cost routes require explicit operator configuration and sufficient per-mission limits. Review evidence before publication."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
+    "id": "provider-switch",
+    "title": "Return to OpenRouter",
+    "question": "Can failed OpenAI calls automatically switch providers?",
+    "answer": "No. A different provider could charge twice for the same work. Only an operator can switch future calls. Interrupted jobs keep their original reservations.",
+    "steps": [
+      "Select Stop paid AI under Research Director → Operations. Have the operator drain the worker and restore OpenRouter credentials, model, endpoint and pricing.",
+      "Verify Deployment · Matching, then check both balances in AI reliability. Review News reservations under Original research before authorizing new calls."
     ],
     "category": "Research & reports",
     "path": "/admin"

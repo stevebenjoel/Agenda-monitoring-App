@@ -10,6 +10,8 @@ import { Development } from "./Development";
 import { NewsProjects } from "./NewsProjects";
 import { Library, type RecordItem } from "./ResearchLibrary";
 type Policy = {
+  direct?: boolean;
+  report?: string;
   daily: number;
   monthly: number;
   perRun: number;
@@ -432,8 +434,14 @@ function Spending({ data, me, run }: Props) {
       <p>
         {!p
           ? "No active model configuration"
-          : p.model + " · " + money(p.ceiling) + " maximum per call"}
+          : p.model + " · " + money(p.ceiling) + " maximum per standard call"}
       </p>
+      {p?.direct && (
+        <p>
+          Direct OpenAI · reports and briefings use {p.report}. News and reports
+          have separate request ceilings within the same budget.
+        </p>
+      )}
       <small>
         USD estimates use configured token rates. Days and months reset in UTC.
         Unconfirmed charges remain reserved.
@@ -710,16 +718,26 @@ export default function Director(props: Props) {
                       {date(data.health.checked)} · timeout{" "}
                       {data.health.timeout / 1000}s
                     </p>
-                    <p>
-                      OpenRouter account USD{" "}
-                      {data.health.account === "-"
-                        ? "unavailable"
-                        : Number(data.health.account).toFixed(6)}{" "}
-                      · key allowance USD{" "}
-                      {data.health.remaining === "-"
-                        ? "unavailable"
-                        : data.health.remaining}
-                    </p>
+                    {data.agents.find(
+                      (a) => !["Stale", "Stopped"].includes(a.status),
+                    )?.policy?.direct ? (
+                      <p>
+                        Direct OpenAI · model access only. Check prepaid credit
+                        and actual usage in OpenAI billing. A successful check
+                        does not confirm funds.
+                      </p>
+                    ) : (
+                      <p>
+                        OpenRouter account USD{" "}
+                        {data.health.account === "-"
+                          ? "unavailable"
+                          : Number(data.health.account).toFixed(6)}{" "}
+                        · key allowance USD{" "}
+                        {data.health.remaining === "-"
+                          ? "unavailable"
+                          : data.health.remaining}
+                      </p>
+                    )}
                     <p>
                       Consecutive failures · {data.health.failures}{" "}
                       {Date.parse(data.health.until) > Date.now() &&

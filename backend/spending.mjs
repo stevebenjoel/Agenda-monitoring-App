@@ -1,3 +1,10 @@
+import {
+  endpoint,
+  luna,
+  directSettings,
+  openAIRequest,
+  accessState,
+} from "./openai.mjs";
 import { createHash } from "node:crypto";
 export const key = (...v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 36);
@@ -5,6 +12,21 @@ export const iso = (n) => new Date(n).toISOString();
 export const day = (n) => iso(n).slice(0, 10);
 export function limits(env) {
   if (!env.ARD_AI_ENABLED || env.ARD_AI_ENABLED === "false") return null;
+  const direct = env.ARD_AI_PROVIDER === "openai";
+  if (env.ARD_AI_PROVIDER && !direct && env.ARD_AI_PROVIDER !== "openrouter")
+    throw Error("Invalid AI provider");
+  if (direct) {
+    if (env.ARD_AI_ENDPOINT && env.ARD_AI_ENDPOINT !== endpoint)
+      throw Error("Unexpected OpenAI endpoint");
+    env = {
+      ...env,
+      ARD_AI_ENDPOINT: endpoint,
+      ARD_AI_KEY: env.ARD_OPENAI_KEY,
+      ARD_AI_MODEL: env.ARD_AI_MODEL || luna,
+      ARD_INPUT_USD_PER_MILLION: env.ARD_INPUT_USD_PER_MILLION || "0.1",
+      ARD_OUTPUT_USD_PER_MILLION: env.ARD_OUTPUT_USD_PER_MILLION || "0.5",
+    };
+  }
   const number = (name) => {
     const n = Number(env[name]);
     if (!Number.isSafeInteger(n) || n < 1 || n > 1e9)
@@ -20,6 +42,11 @@ export function limits(env) {
   if (!URL.canParse(env.ARD_AI_ENDPOINT)) throw Error("Invalid AI endpoint");
   const url = new URL(env.ARD_AI_ENDPOINT);
   if (
+    (!direct &&
+      (url.hostname === "api.openai.com" ||
+        env.ARD_AI_KEY?.startsWith("sk-proj-"))) ||
+    (env.ARD_AI_PROVIDER === "openrouter" &&
+      url.href !== "https://openrouter.ai/api/v1/chat/completions") ||
     env.ARD_AI_ENABLED !== "true" ||
     url.protocol !== "https:" ||
     url.username ||
@@ -48,7 +75,15 @@ export function limits(env) {
   policy.ceiling = Math.ceil(4096 * policy.input + 256 * policy.output);
   if (policy.ceiling > policy.perRun)
     throw Error("Mission limit below maximum request cost");
-  return { policy, timeoutMs, url: url.href, secret: env.ARD_AI_KEY };
+  const settings = { policy, timeoutMs, url: url.href, secret: env.ARD_AI_KEY };
+  if (!direct) return settings;
+  const receiptKey = env.ARD_OPENROUTER_RECEIPT_KEY;
+  if (
+    receiptKey &&
+    (receiptKey === settings.secret || !receiptKey.startsWith("sk-or-"))
+  )
+    throw Error("Invalid receipt key");
+  return { ...settings, ...directSettings(env, policy), receiptKey };
 }
 export async function controls(db) {
   return (
@@ -154,6 +189,12 @@ export async function reserve(db, job, at, p, wait) {
   const health = await db.get("aiHealth", "provider");
   if (
     health?.until > iso(at) ||
+    (p.direct &&
+      (health?.state !== accessState(p) ||
+        !(
+          at >= Date.parse(health.checked) &&
+          at - Date.parse(health.checked) < 120000
+        ))) ||
     (p.creditCheck &&
       (!health ||
         health.state !== "Ready" ||
@@ -284,29 +325,33 @@ export function providerFailure(e) {
       "UND_ERR_CONNECT_TIMEOUT",
     ].includes(code);
   const category =
-    {
-      400: "Invalid request",
-      401: "Authentication failed",
-      402: "Insufficient credit",
-      403: "Access denied",
-      404: "Model or route unavailable",
-      408: "Provider timeout",
-      429: "Rate limited",
-      503: "Provider unavailable",
-    }[status] ||
-    (status
-      ? "Provider HTTP error"
-      : safe
-        ? "Connection not established"
-        : e?.name === "TimeoutError" || e?.name === "AbortError"
-          ? "Request timeout"
-          : e instanceof SyntaxError
-            ? "Invalid provider JSON"
-            : ["Response limit", "Unconfirmed usage", "Context limit"].includes(
-                  e?.message,
-                )
-              ? e.message
-              : "Transport or provider error");
+    e?.quota === true
+      ? "Insufficient quota"
+      : {
+          400: "Invalid request",
+          401: "Authentication failed",
+          402: "Insufficient credit",
+          403: "Access denied",
+          404: "Model or route unavailable",
+          408: "Provider timeout",
+          429: "Rate limited",
+          503: "Provider unavailable",
+        }[status] ||
+        (status
+          ? "Provider HTTP error"
+          : safe
+            ? "Connection not established"
+            : e?.name === "TimeoutError" || e?.name === "AbortError"
+              ? "Request timeout"
+              : e instanceof SyntaxError
+                ? "Invalid provider JSON"
+                : [
+                      "Response limit",
+                      "Unconfirmed usage",
+                      "Context limit",
+                    ].includes(e?.message)
+                  ? e.message
+                  : "Transport or provider error");
   return { category, status, safe };
 }
 export async function completion(messages, settings, send = fetch) {
@@ -347,31 +392,37 @@ async function dispatch(messages, settings, send) {
       },
       redirect: "error",
       signal: AbortSignal.timeout(settings.timeoutMs || 45000),
-      body: JSON.stringify({
-        model: p.model,
-        ...(settings.json && url && new URL(url).hostname === "openrouter.ai"
-          ? {
-              response_format: settings.schema
+      body: JSON.stringify(
+        p.direct
+          ? openAIRequest(settings, messages, outputLimit)
+          : {
+              model: p.model,
+              ...(settings.json &&
+              url &&
+              new URL(url).hostname === "openrouter.ai"
                 ? {
-                    type: "json_schema",
-                    json_schema: {
-                      name: "news_research",
-                      strict: true,
-                      schema: settings.schema,
-                    },
+                    response_format: settings.schema
+                      ? {
+                          type: "json_schema",
+                          json_schema: {
+                            name: "news_research",
+                            strict: true,
+                            schema: settings.schema,
+                          },
+                        }
+                      : { type: "json_object" },
+                    ...(settings.schema
+                      ? { provider: { require_parameters: true } }
+                      : {}),
+                    reasoning: { enabled: false },
                   }
-                : { type: "json_object" },
-              ...(settings.schema
-                ? { provider: { require_parameters: true } }
                 : {}),
-              reasoning: { enabled: false },
-            }
-          : {}),
-        messages,
-        temperature: 0,
-        max_tokens: outputLimit,
-        stream: false,
-      }),
+              messages,
+              temperature: 0,
+              max_tokens: outputLimit,
+              stream: false,
+            },
+      ),
     });
   } catch (e) {
     throw Object.assign(Error("Transport failed"), {
@@ -381,7 +432,8 @@ async function dispatch(messages, settings, send) {
     });
   }
   if (!res.ok) {
-    let generation;
+    let generation,
+      quota = false;
     try {
       const parts = [];
       let length = 0;
@@ -389,8 +441,16 @@ async function dispatch(messages, settings, send) {
         if ((length += b.length) > 32768) break;
         parts.push(b);
       }
-      if (length <= 32768)
-        generation = JSON.parse(Buffer.concat(parts).toString())?.id;
+      if (length <= 32768) {
+        const error = JSON.parse(Buffer.concat(parts).toString());
+        quota =
+          p.direct &&
+          res.status === 429 &&
+          [error?.error?.code, error?.error?.type].includes(
+            "insufficient_quota",
+          );
+        if (!p.direct) generation = error?.id;
+      }
     } catch {
       /* Ignore non-JSON error pages and retain the HTTP status. */
     }
@@ -400,6 +460,7 @@ async function dispatch(messages, settings, send) {
       (/^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - Date.now());
     throw Object.assign(Error("Unconfirmed dispatch"), {
       httpStatus: res.status,
+      quota,
       generation,
       retryMs: Number.isFinite(ms) ? Math.min(86400000, Math.max(ms, 0)) : 0,
     });
@@ -414,7 +475,7 @@ async function dispatch(messages, settings, send) {
   if (data?.error && !data.usage)
     throw Object.assign(Error("Unconfirmed dispatch"), {
       httpStatus: data.error.code,
-      generation: data.id,
+      generation: p.direct ? undefined : data.id,
     });
   const input = data.usage?.prompt_tokens,
     output = data.usage?.completion_tokens;
@@ -424,7 +485,9 @@ async function dispatch(messages, settings, send) {
     input <= 0 ||
     output < 0
   )
-    throw Object.assign(Error("Unconfirmed usage"), { generation: data.id });
+    throw Object.assign(Error("Unconfirmed usage"), {
+      generation: p.direct ? undefined : data.id,
+    });
   const meter = {
     input,
     output,
@@ -441,7 +504,12 @@ async function dispatch(messages, settings, send) {
   };
   return {
     meter,
-    content: data.choices?.[0]?.message?.content,
+    content:
+      p.direct &&
+      (data.choices?.[0]?.finish_reason !== "stop" ||
+        data.choices?.[0]?.message?.refusal)
+        ? undefined
+        : data.choices?.[0]?.message?.content,
     truncated: data.choices?.[0]?.finish_reason === "length",
   };
 }
