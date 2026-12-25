@@ -190,7 +190,7 @@ export async function tavilyTick(db, cfg, analysis, send, now) {
         permits(analysis, current) &&
         !(await t.get("newsAnalyses", analysisId(story)))
       )
-        await enqueueAnalysis(t, story, now);
+        await enqueueAnalysis(t, { ...data, ...story }, now);
     }
     await t.patch("newsSources", sourceId, {
       checked: iso(now),

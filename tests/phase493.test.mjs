@@ -349,3 +349,43 @@ test("web scan notifies active administrators once per deployment transition inc
   assert.equal(await f.db.count("notifications", { account: "admin" }), 6);
   assert.equal(await f.db.count("notifications", { account: "author" }), 0);
 });
+
+test("staged worker deployment sends a single reminder and matching confirmation, with faults taking priority", async () => {
+  const f = fixture();
+  await f.db.add("profiles", "admin", {
+    role: "Administrator",
+    disabled: false,
+    removal: false,
+  });
+  const worker = f.run();
+  await worker.heartbeat("Idle");
+  const [w] = await f.db.list("workers");
+  const scan = () => deploymentTick(f.db, f.clock());
+  await scan();
+  await f.db.patch("workers", w.$id, {
+    limits: JSON.stringify({ build: "49.6-b7206dbf6c46@7cf6e960810a" }),
+  });
+  await scan();
+  await scan();
+  const view = await f.view();
+  assert.equal(view.deployment, "Worker deployment pending");
+  assert.ok(view.deploymentReminder.includes(build));
+  const notices = await f.db.list("notifications");
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].kind, "Deployment");
+  assert.equal(notices[0].body, view.deploymentReminder);
+  await worker.heartbeat("Idle", "-", true);
+  await scan();
+  assert.equal(
+    (await f.db.list("notifications"))[0].title,
+    "AU55 deployment complete",
+  );
+  await f.db.patch("workers", w.$id, {
+    status: "Degraded",
+    limits: JSON.stringify({ build: "49.6-b7206dbf6c46" }),
+  });
+  await scan();
+  assert.equal((await f.view()).deployment, "Worker degraded");
+  assert.equal((await f.db.list("notifications"))[0].kind, "Alert");
+  assert.equal((await controls(f.db)).paid, false);
+});

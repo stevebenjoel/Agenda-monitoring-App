@@ -6,6 +6,16 @@ type Job = {
   state: string;
   reason: string;
   disposition: string;
+  local?: {
+    reason: string;
+    topics: string[];
+    goals: number[];
+    quantities: string[];
+    measured: boolean;
+    event: boolean;
+    priority: number;
+  };
+  reference?: { english: string; completed: string };
   country: string | null;
   publisher: string | null;
   title: string | null;
@@ -174,6 +184,12 @@ export function ResearchQuality() {
             <>
               <h3>Analysis queue</h3>
               <p>
+                Local screening · {page.counts.Screened ?? 0} held for review ·{" "}
+                {page.counts.Duplicate ?? 0} repeated excerpts ·{" "}
+                {page.counts.Reused ?? 0} draft references. These outcomes
+                require no new AI call and add no evidence.
+              </p>
+              <p>
                 {Object.entries(page.counts)
                   .map(([k, n]) => k + " · " + n)
                   .join(" / ")}
@@ -245,6 +261,26 @@ export function ResearchQuality() {
                     {j.disposition}
                     {j.reason !== j.disposition && " · " + j.reason}
                   </p>
+                  {j.local && (
+                    <p>
+                      Local signals · {j.local.reason} ·{" "}
+                      {j.local.topics.join(", ") || "No topic match"} ·{" "}
+                      {j.local.quantities.join(", ") ||
+                        (j.local.measured
+                          ? "Number found"
+                          : "No quantity detected")}{" "}
+                      · {j.local.event ? "Action found" : "No action detected"}{" "}
+                      · Suggested goals {j.local.goals.join(", ") || "none"}.
+                      Unverified.
+                    </p>
+                  )}
+                  {j.state === "Reused" && (
+                    <p>
+                      {j.reference
+                        ? "Prior draft (unverified) · " + j.reference.english
+                        : "Prior draft unavailable or expired."}
+                    </p>
+                  )}
                   <p>
                     {j.country} {j.publisher}{" "}
                     {j.language && j.language + " → " + j.target}

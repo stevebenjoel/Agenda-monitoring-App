@@ -1,3 +1,4 @@
+import { screen, reusable, sameText } from "./local-research.mjs";
 import series from "../data/indicators.json" with { type: "json" };
 import { analysisId, rows, storyDigest } from "./news-projects.mjs";
 import { Failure } from "./administration.mjs";
@@ -9,6 +10,9 @@ const states = [
   "Rejected",
   "Interrupted",
   "Blocked",
+  "Screened",
+  "Duplicate",
+  "Reused",
 ];
 export async function quality(db, actor, filter, after, now) {
   if (filter && !states.includes(filter))
@@ -44,10 +48,28 @@ export async function quality(db, actor, filter, after, now) {
         )
       : null,
   ]);
+  const references = new Map();
+  for (const j of jobs)
+    if (j.state === "Reused") {
+      try {
+        const ref = JSON.parse(j.body);
+        if (/^[a-f0-9]{36}$/.test(ref.id)) references.set(j.$id, ref);
+      } catch {}
+    }
+  const origins = await rows(
+    db,
+    "newsAnalyses",
+    [...references.values()].map((r) => r.id),
+  );
+  const originals = await rows(
+    db,
+    "newsStories",
+    [...origins.values()].map((r) => r.story),
+  );
   const sources = await rows(
     db,
     "newsSources",
-    [...stories.values()].map((s) => s.source),
+    [...stories.values(), ...originals.values()].map((s) => s.source),
   );
   const items = jobs.map((j) => {
     const s = stories.get(j.story),
@@ -60,6 +82,15 @@ export async function quality(db, actor, filter, after, now) {
       s.digest === j.digest &&
       storyDigest(s) === s.digest;
     const visible = current && src?.state === "Active";
+    const ref = references.get(j.$id),
+      origin = origins.get(ref?.id),
+      original = originals.get(origin?.story);
+    const linked =
+      visible &&
+      original &&
+      sources.get(original.source)?.state === "Active" &&
+      sameText(s, original) &&
+      reusable(s, origin, original, ref.target, ref.model, now);
     const draft = visible && j.state === "Draft" ? JSON.parse(j.body) : null;
     const disposition = !current
       ? "Superseded or missing"
@@ -80,6 +111,10 @@ export async function quality(db, actor, filter, after, now) {
       state: j.state,
       reason: j.reason,
       disposition,
+      local: visible ? screen(s) : undefined,
+      reference: linked
+        ? { english: linked.english, completed: origin.completed }
+        : undefined,
       title: visible ? s.title : null,
       country: visible ? s.country : null,
       publisher: visible ? publisher || "Publisher unknown" : null,

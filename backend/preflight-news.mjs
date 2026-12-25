@@ -1,3 +1,4 @@
+import { screen } from "./local-research.mjs";
 import { parse } from "parse5";
 import { cleanUrl } from "./feeds.mjs";
 import { key, iso } from "./spending.mjs";
@@ -20,7 +21,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.7",
+      "49.8",
       cfg.policy.input,
       cfg.policy.output,
       cfg.policy.perRun,
@@ -327,6 +328,7 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
       ) > cfg.policy.contextBytes
     )
       return record("Article too large");
+    if (!screen(s, content).priority) return record("Local review");
     info.sourceHash = sha(content);
     cache = { url, content, at: iso(now), digest: info.sourceHash };
   } catch (e) {
@@ -435,6 +437,7 @@ export async function readiness(
       "Charge held",
       "Unresolved link",
       "Article too large",
+      "Local review",
       "Publisher delay",
       "Retry",
       "Unavailable",

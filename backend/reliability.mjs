@@ -4,6 +4,14 @@ import { controls, switchboard, iso, key } from "./spending.mjs";
 import { notify } from "./notifications.mjs";
 import { build } from "./worker-build.mjs";
 
+const pending = "Worker deployment pending";
+export function deploymentReminder(status) {
+  return status === pending
+    ? "The website has been updated. Deploy the private AU55 worker in Coolify using the same release (" +
+        build +
+        "). Check Research Director → Operations for Matching before starting a pilot."
+    : undefined;
+}
 export function deploymentStatus(workers, now) {
   const active = workers.filter(
     (w) =>
@@ -19,14 +27,26 @@ export function deploymentStatus(workers, now) {
     actual = JSON.parse(worker.limits).build;
   } catch {}
   if (!actual) return "Worker build unreported";
-  if (actual !== build) return "Worker and website builds differ";
   if (worker.status === "Degraded") return "Worker degraded";
+  if (actual !== build) {
+    const release = /^(\d+)\.(\d+)-[a-f0-9]{12}(?:@[a-f0-9]{7,12})?$/i;
+    const running = release.exec(actual),
+      website = release.exec(build);
+    if (
+      running &&
+      website &&
+      (+running[1] < +website[1] ||
+        (+running[1] === +website[1] && +running[2] <= +website[2]))
+    )
+      return pending;
+    return "Worker and website builds differ";
+  }
   return "Matching";
 }
-async function alertAdmins(t, ref, title, body, now) {
+async function alertAdmins(t, ref, title, body, now, kind = "Alert") {
   for (const p of await t.list("profiles", { role: "Administrator" })) {
     if (!p.disabled && !p.removal)
-      await notify(t, p.$id, ref, "Alert", title, body, "/admin", now);
+      await notify(t, p.$id, ref, kind, title, body, "/admin", now);
   }
 }
 // The web process detects missing and obsolete workers even if they cannot report their own version.
@@ -51,6 +71,23 @@ export async function deploymentTick(db, now = Date.now()) {
       revision,
       expected: build,
     });
+    if (
+      status === pending ||
+      (status === "Matching" && prior?.status === pending)
+    ) {
+      await alertAdmins(
+        t,
+        ref,
+        status === pending
+          ? "Next step · Deploy the AU55 worker"
+          : "AU55 deployment complete",
+        deploymentReminder(status) ??
+          "The AU55 worker and website now match " + build + ".",
+        now,
+        "Deployment",
+      );
+      return;
+    }
     if (status !== "Matching" || (prior && prior.status !== "Matching"))
       await alertAdmins(
         t,

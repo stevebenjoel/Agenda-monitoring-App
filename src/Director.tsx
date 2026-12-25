@@ -96,6 +96,7 @@ export type Monitor = {
   paused: boolean;
   paid: boolean;
   deployment: string;
+  deploymentReminder?: string;
   health?: {
     state: string;
     account: string;
@@ -708,8 +709,19 @@ export default function Director(props: Props) {
         <div className="columns">
           <section className="portalCard">
             <h2>Worker health</h2>
-            <p role={data.deployment === "Matching" ? "status" : "alert"}>
+            <p
+              role={
+                data.deploymentReminder || data.deployment === "Matching"
+                  ? "status"
+                  : "alert"
+              }
+            >
               Deployment · {data.deployment}
+              {data.deploymentReminder && (
+                <span style={{ display: "block", overflowWrap: "anywhere" }}>
+                  {data.deploymentReminder}
+                </span>
+              )}
             </p>
             {data.incidents && (
               <details>
@@ -805,7 +817,9 @@ export default function Director(props: Props) {
                   Worker build · {a.build || "unreported"} ·{" "}
                   {a.build && a.build === a.expectedBuild
                     ? "matches website"
-                    : "check deployment"}{" "}
+                    : data.deploymentReminder && a.status !== "Stopped"
+                      ? "awaiting manual deployment"
+                      : "check deployment"}{" "}
                   · started {a.started ? date(a.started) : "unknown"}
                 </small>
                 <small>Last mission · {a.current}</small>

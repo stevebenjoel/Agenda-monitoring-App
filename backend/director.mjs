@@ -5,7 +5,7 @@ import { briefingTick } from "./outlook.mjs";
 import { randomUUID } from "node:crypto";
 import { newsCommand, newsTick } from "./news.mjs";
 import { corroborationTick } from "./corroboration.mjs";
-import { analysisTick, backlogTick } from "./news-analysis.mjs";
+import { analysisTick, backlogTick, localTick } from "./news-analysis.mjs";
 import { tavilyTick } from "./tavily.mjs";
 import { publicationTick } from "./publications.mjs";
 import { notificationTick, notify } from "./notifications.mjs";
@@ -378,7 +378,12 @@ async function claim(db, id, at, settings) {
 import { recover } from "./news-recovery.mjs";
 import { receiptTick, confirmReceipt } from "./receipts.mjs";
 import { scope as articleScope } from "./preflight-news.mjs";
-import { guarded, checkCredits, deploymentStatus } from "./reliability.mjs";
+import {
+  guarded,
+  checkCredits,
+  deploymentReminder,
+  deploymentStatus,
+} from "./reliability.mjs";
 import { build } from "./worker-build.mjs";
 import { researchTick } from "./full-research.mjs";
 import { requestTick } from "./retrieval.mjs";
@@ -409,6 +414,7 @@ export function director(
   full = guarded(full, db, clock);
   let nextCredit = 0;
   const sweep = { next: 0 };
+  const localCursor = {};
   let registered = false;
   let failures = 0,
     nextReceipt = 0,
@@ -666,6 +672,7 @@ export function director(
         nextReceipt = clock() + 30000;
         await receiptTick(db, settings, send, clock());
       }
+      if (analysis) await localTick(db, analysis, localCursor, clock());
       if (full) await researchTick(db, full, send, clock);
       else if (analysis) {
         await backlogTick(db, analysis, clock());
@@ -786,6 +793,7 @@ export async function monitor(db, actor, now = Date.now()) {
     found: r.found,
     ...(reviewer ? { actor: r.actor, note: r.note, reviewer: r.reviewer } : {}),
   });
+  const deployment = deploymentStatus(workers, now);
   return {
     candidates: pending.filter(intact).map(show),
     historyOfEvidence: closed.filter(intact).map(show),
@@ -793,7 +801,8 @@ export async function monitor(db, actor, now = Date.now()) {
       (r) => !intact(r),
     ).length,
     institutions: profiles(current.map(show)),
-    deployment: deploymentStatus(workers, now),
+    deployment,
+    deploymentReminder: deploymentReminder(deployment),
     ...(privileged
       ? {
           health: await db.get("aiHealth", "provider"),

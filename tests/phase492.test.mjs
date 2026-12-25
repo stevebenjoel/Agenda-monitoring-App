@@ -135,6 +135,28 @@ test("requests, partial purposes and exceptions never authorize storage or paid 
   assert.equal(view.pilot.decisions[0].reason, "Third-party exception");
   assert.equal(view.pilot.grants[0].basis, grant.basis);
 });
+test("original screening excludes irrelevant text after checking permission, with no cache or new charge", async () => {
+  const f = await setup();
+  const before = await f.db.count("charges");
+  let reads = 0;
+  f.cfg.read = async () => {
+    reads++;
+    return {
+      body:
+        tag(cc) +
+        "<article><p>" +
+        "A commentary about a movie premiere. ".repeat(14) +
+        "</p><p>End.</p></article>",
+    };
+  };
+  assert.equal(await f.inspect(), "Permission missing or expired");
+  assert.equal(reads, 0);
+  await f.act(grant);
+  assert.equal(await f.inspect(), "Local review");
+  assert.equal(reads, 1);
+  assert.equal(await f.db.count("researchCache"), 0);
+  assert.equal(await f.db.count("charges"), before);
+});
 test("revisions and missing article decisions block selection and dispatch, including concurrent withdrawal", async () => {
   const f = await setup();
   await f.act(grant);

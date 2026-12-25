@@ -514,7 +514,8 @@ export async function newsTick(db, settings, now, analysis = null) {
             JSON.parse(prior.body),
             now,
           );
-        if (auto && !prior) await enqueueAnalysis(t, revision, now);
+        if (auto && !prior)
+          await enqueueAnalysis(t, { ...item, ...revision }, now);
       }
       for (const candidate of parsed.candidates) {
         const candidateId = idFor(s.country, candidate.url);

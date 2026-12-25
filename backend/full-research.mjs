@@ -1,3 +1,4 @@
+import { screen } from "./local-research.mjs";
 import { enabled, policy } from "./economy.mjs";
 import { authorized as pilotAuthorized, previewTick } from "./supervision.mjs";
 import { institution } from "./institutions-index.mjs";
@@ -318,6 +319,12 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         "fullResearch",
         id,
         terminal("Blocked", "Source or cache changed"),
+      ));
+    if (!screen(s, cache.content).priority)
+      return void (await t.patch(
+        "fullResearch",
+        id,
+        terminal("Blocked", "Local review"),
       ));
     if (!(await t.get("researchCache", cacheId)))
       await t.add("researchCache", cacheId, cache);

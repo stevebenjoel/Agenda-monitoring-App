@@ -69,7 +69,7 @@ const sample = async () => {
         body:
           '<link rel="license" href="https://creativecommons.org/licenses/by/4.0/"><article><p>' +
           u +
-          " Development and infrastructure. ".repeat(15) +
+          " Completed public infrastructure upgrades. ".repeat(15) +
           "</p><p>Additional context.</p></article>",
       };
     },

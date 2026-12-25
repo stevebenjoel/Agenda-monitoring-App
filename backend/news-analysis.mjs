@@ -1,3 +1,10 @@
+import {
+  screen,
+  remember,
+  reuseKey,
+  reusable,
+  sameText,
+} from "./local-research.mjs";
 import { enabled, policy, released } from "./economy.mjs";
 import { connectionRetry } from "./news-recovery.mjs";
 import { providerFailure } from "./spending.mjs";
@@ -99,17 +106,18 @@ export const permits = (cfg, src) =>
       src.url === "https://api.tavily.com/search"));
 export async function enqueueAnalysis(t, s, now) {
   const id = analysisId(s);
+  const local = screen(s);
   await t.add("newsAnalyses", id, {
     story: s.$id,
     digest: s.digest,
     actor: "news-desk",
-    state: "Queued",
-    reason: "Awaiting worker",
-    wake: iso(now),
+    state: local.priority ? "Queued" : "Screened",
+    reason: local.priority ? "Local candidate" : local.reason,
+    wake: local.priority ? iso(now) : never,
     lease: "-",
     body: "-",
     model: "-",
-    completed: "-",
+    completed: local.priority ? "-" : iso(now),
   });
 }
 function messages(s, target) {
@@ -431,12 +439,157 @@ export async function backlogTick(db, cfg, now) {
   sweep.after = page.length === 20 ? page.at(-1).$id : undefined;
   if (!sweep.after) sweep.next = now + 6 * 3600000;
 }
+// Never rewrite a dispatched job, including an interrupted or cleared retry.
+async function localDecision(t, row, s, cfg, target, now) {
+  const local = screen(s);
+  if (!local.priority) return { state: "Screened", reason: local.reason };
+  const match = await t.get(
+    "researchReuse",
+    reuseKey(s, target, cfg.policy.model),
+  );
+  if (!match || match.job === row.$id) return;
+  const prior = await t.get("newsAnalyses", match.job);
+  if (!prior) return;
+  if (["Running", "Interrupted", "Rejected"].includes(prior.state)) {
+    const charge = await t.get("charges", prior.$id);
+    if (charge && (charge.state === "Reserved" || charge.cost > 0))
+      return {
+        state: "Duplicate",
+        reason: "Prior dispatch · check original job",
+      };
+    return;
+  }
+  if (prior.state !== "Draft") return;
+  const source = await eligible(t, prior, cfg);
+  if (!source || !reusable(s, prior, source, target, cfg.policy.model, now))
+    return;
+  const charge = await t.get("charges", prior.$id);
+  if (charge?.state !== "Metered") return;
+  return sameText(s, source)
+    ? {
+        state: "Reused",
+        reason: "Existing draft · no new evidence",
+        body: JSON.stringify({
+          id: prior.$id,
+          target,
+          model: cfg.policy.model,
+        }),
+      }
+    : { state: "Duplicate", reason: "Repeated excerpt · review headline" };
+}
+async function closeLocal(t, id, decision, at) {
+  await t.patch("newsAnalyses", id, {
+    ...decision,
+    wake: never,
+    completed: iso(at),
+  });
+}
+// Bounded historical sweep, independent of paid allowances and provider calls.
+// Index only current drafts. Never read a publisher page or create an AI job.
+export async function localTick(db, cfg, cursor, now) {
+  if (!cfg || cursor.next > now || (await controls(db)).paused) return;
+  cursor.next = now + 30000;
+  const state = cursor.drafts ? "Draft" : "Queued";
+  cursor.drafts = !cursor.drafts;
+  let page;
+  try {
+    page = await db.list(
+      "newsAnalyses",
+      { state },
+      12,
+      "$createdAt",
+      cursor[state],
+    );
+  } catch (e) {
+    if (e.code !== 404) throw e;
+    cursor[state] = undefined;
+    return;
+  }
+  const stories = await rows(
+    db,
+    "newsStories",
+    page.map((j) => j.story),
+  );
+  const translations = (await policy(db)).translations;
+  const keys = new Map();
+  for (const j of page) {
+    const s = stories.get(j.story);
+    if (!s) continue;
+    if (state === "Draft") {
+      if (!(now - Date.parse(j.completed) < 14 * 86400000)) continue;
+      try {
+        keys.set(j.$id, reuseKey(s, JSON.parse(j.body).target, j.model));
+      } catch {}
+    } else
+      keys.set(
+        j.$id,
+        reuseKey(
+          s,
+          translations ? readingLanguage(s.country, cfg.target) : "en",
+          cfg.policy.model,
+        ),
+      );
+  }
+  const known = await rows(db, "researchReuse", [...keys.values()]);
+  const candidates = page.filter((j) => {
+    if (!keys.has(j.$id)) return false;
+    const match = known.get(keys.get(j.$id));
+    return state === "Draft"
+      ? !match || match.completed < j.completed
+      : !!match || j.reason === "Awaiting worker";
+  });
+  const start = performance.now();
+  for (const item of candidates) {
+    if (performance.now() - start > 15000) {
+      cursor[state] = candidates[candidates.indexOf(item) - 1]?.$id;
+      return;
+    }
+    await db.transaction(async (t) => {
+      const row = await t.get("newsAnalyses", item.$id);
+      if (row?.state !== state || (await controls(t)).paused) return;
+      const s = await eligible(t, row, cfg);
+      if (!s) return;
+      if (state === "Draft") return remember(t, s, row, now);
+      if (await t.get("charges", row.$id)) return;
+      const target = (await policy(t)).translations
+        ? readingLanguage(s.country, cfg.target)
+        : "en";
+      const decision = await localDecision(t, row, s, cfg, target, now);
+      if (decision) await closeLocal(t, row.$id, decision, now);
+      else if (row.reason === "Awaiting worker")
+        await t.patch("newsAnalyses", row.$id, { reason: "Local candidate" });
+    });
+  }
+  cursor[state] = page.length === 12 ? page.at(-1).$id : undefined;
+}
 export async function analysisTick(db, cfg, send, clock) {
   if (!cfg) return;
   const at = clock();
   if (cfg.wait?.until > at) return;
   delete cfg.wait;
-  const [due] = await db.due("newsAnalyses", "wake", iso(at), 1);
+  const pending = await db.due("newsAnalyses", "wake", iso(at), 12);
+  // Resolve expired leases first. Rank within a bounded oldest-first window.
+  if (!pending.length) return;
+  if (!pending.some((j) => j.state === "Running")) {
+    const gate = await controls(db);
+    if (!gate.paid || gate.paused || !released(await policy(db), at)) return;
+  }
+  const stories = await rows(
+    db,
+    "newsStories",
+    pending.map((j) => j.story),
+  );
+  const rank = new Map(
+    pending.map((j) => [
+      j,
+      j.state === "Running"
+        ? 100
+        : !stories.has(j.story)
+          ? 0
+          : screen(stories.get(j.story)).priority,
+    ]),
+  );
+  const [due] = pending.sort((a, b) => rank.get(b) - rank.get(a));
   if (!due) return;
   const id = due.$id,
     lease = randomUUID();
@@ -474,6 +627,13 @@ export async function analysisTick(db, cfg, send, clock) {
     const target = rules.translations
       ? readingLanguage(s.country, cfg.target)
       : "en";
+    if (!(await t.get("charges", id))) {
+      const decision = await localDecision(t, row, s, cfg, target, at);
+      if (decision) {
+        await closeLocal(t, id, decision, at);
+        return;
+      }
+    }
     const input = messages(s, target);
     if (Buffer.byteLength(JSON.stringify(input)) > cfg.policy.contextBytes) {
       await t.patch("newsAnalyses", id, {
@@ -496,6 +656,12 @@ export async function analysisTick(db, cfg, send, clock) {
       });
       return { wait };
     }
+    const ref = reuseKey(s, target, cfg.policy.model);
+    await t[(await t.get("researchReuse", ref)) ? "patch" : "add"](
+      "researchReuse",
+      ref,
+      { job: id, completed: "-", indexed: iso(at) },
+    );
     await t.patch("newsAnalyses", id, {
       state: "Running",
       reason: "Reserved",
@@ -581,8 +747,15 @@ export async function analysisTick(db, cfg, send, clock) {
         : meter
           ? "Rejected"
           : "Interrupted";
-    if (state === "Draft")
+    if (state === "Draft") {
       await indexFinding(t, allowed, JSON.parse(body), clock());
+      await remember(
+        t,
+        allowed,
+        { ...row, state, body, completed: iso(clock()) },
+        clock(),
+      );
+    }
     await t.patch("newsAnalyses", id, {
       state,
       reason: allowed ? reason : "Source or story changed",

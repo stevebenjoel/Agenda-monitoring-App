@@ -406,12 +406,13 @@
     "path": "/admin",
     "title": "Investigate AI rejections",
     "question": "Why did the worker reject a news analysis?",
-    "answer": "A reply may change a number, misquote the source, omit a required field or propose an invalid goal. Older rejections can have a generic reason. A rejected reply may still incur a charge.",
+    "answer": "A reply may change a number, misquote the source, omit a required field or propose an invalid goal. Older rejections can have a generic reason. A rejected reply may still incur a charge. Screened, Duplicate and Reused are local decisions that require no new AI call.",
     "steps": [
       "With staff access open Administration, Research Director, News & sources and Research quality.",
       "Select Rejected and expand an item for its first failed check. Check the original in News inbox. Never lower evidence standards to clear the queue.",
       "Select Draft to distinguish Other stories from indexed leads. Check missing entries in Project histories. Counts cover versions and the summaries describe one page. Administrators and auditors can see recorded costs.",
-      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately."
+      "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately.",
+      "Screened, Duplicate and Reused are local decisions that require no new AI call."
     ]
   },
   {
@@ -420,13 +421,14 @@
     "path": "/admin",
     "title": "Check analysis delays",
     "question": "Why is my analysis waiting when there is money left?",
-    "answer": "Daily calls and spending limits apply separately. The worker reserves the configured request ceiling. Shared limits can delay new analysis until the next UTC day or month. Provider credit checks and cooldowns can also delay work. AI costs also requires News excerpts and an active allowance.",
+    "answer": "Daily calls and spending limits apply separately. The worker reserves the configured request ceiling. Shared limits can delay new analysis until the next UTC day or month. Provider credit checks and cooldowns can also delay work. AI costs also requires News excerpts and an active allowance. Check Research quality for local decisions before investigating budget delays.",
     "steps": [
       "Open Research Director and Operations. Check the latest heartbeat, spending and call totals. Review interrupted reservations before reconciling usage.",
       "Use News & sources, Research quality and Queued to inspect job age and eligibility. The shared pause can delay an eligible job. Select Reload snapshot to refresh the counts.",
       "For full-source jobs use Original research. The earlier excerpt queue can remain visible while original articles are processed separately.",
       "Administrators can review individual news holds under Original research and News reservations.",
-      "AI costs also requires News excerpts and an active allowance."
+      "AI costs also requires News excerpts and an active allowance.",
+      "Check Research quality for local decisions before investigating budget delays."
     ]
   },
   {
@@ -727,7 +729,7 @@
     "answer": "Yes. A heartbeat reports activity. The worker build identifies backend code separately and can include a deployed commit identifier.",
     "steps": [
       "In Research Director choose Operations. Compare Worker build and the start time with the website release.",
-      "If the build is unreported or differs, check the private worker target and replacement container with the operator. Confirm only one live worker before starting.",
+      "If deployment is pending, deploy the worker from the website release. If the wrong build persists, check the private worker target and replacement logs. Confirm only one live worker before starting.",
       "Check Deployment in Operations and review any administrator alerts before authorizing calls."
     ],
     "category": "Research & reports",
@@ -737,11 +739,12 @@
     "id": "pilot-readiness",
     "title": "Preview research eligibility",
     "question": "How do I check readiness before paying for research?",
-    "answer": "Preview requires paid AI to be off and an administrator to start a bounded run. It may retrieve and privately cache permitted text. It cannot generate a paid draft.",
+    "answer": "Preview requires paid AI to be off and an administrator to start a bounded run. It may retrieve and privately cache permitted text. It cannot generate a paid draft. Local review excludes weak development signals even with publisher permission.",
     "steps": [
       "Ask the operator to enable preview with permitted hosts. In Research Director choose Original research and Reload batch. Check Pilot readiness for one matching worker, permissions, eligible totals and exclusions.",
       "An administrator chooses Preview limit and Start preview. Review Preview quality before changing worker mode. Switching to pilot requires separate authorization and budget checks.",
-      "Check Eligible geography and screening results, remaining calls and budget warnings. Cost figures require administrator or auditor access and a configured model."
+      "Check Eligible geography and screening results, remaining calls and budget warnings. Cost figures require administrator or auditor access and a configured model.",
+      "Local review excludes weak development signals even with publisher permission."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -895,13 +898,26 @@
     "path": "/admin"
   },
   {
+    "id": "worker-reminder",
+    "title": "Deploy the worker after the website",
+    "question": "What does Worker deployment pending mean?",
+    "answer": "The website has updated and the private AU55 worker is still reporting another build. This is expected during a staged deployment. Active administrators get a reminder in their inbox, followed by confirmation when the builds match. Repeated checks of the same pending release do not repeat the reminder.",
+    "steps": [
+      "Open Research Director → Operations and read the website release shown under Worker health. A missing heartbeat or degraded worker requires separate investigation.",
+      "After the website deployment and any database updates, have the operator deploy the private AU55 worker in Coolify from that commit using the worker target.",
+      "Refresh Operations after the next heartbeat and look for Matching. If the reminder persists after deployment, check the running container and deployment logs. Paid AI and pilot controls remain separate."
+    ],
+    "category": "Research & reports",
+    "path": "/admin"
+  },
+  {
     "id": "deployment-alerts",
     "title": "Respond to worker alerts",
     "question": "Who receives a worker deployment alert?",
-    "answer": "Active administrators receive an inbox alert when the website detects a missing, duplicate, degraded, unreported or mismatched worker and when deployment recovers. Email depends on preferences and an available delivery worker.",
+    "answer": "Active administrators receive an inbox reminder when the website updates before a healthy worker. A missing, duplicate, degraded, unreported or unexpected worker still triggers an alert. Email depends on preferences and an available delivery worker.",
     "steps": [
       "Open Research Director → Operations and check Deployment, Worker build and the last heartbeat. Confirm one private worker runs the same revision as the website.",
-      "Check the active container and replacement logs with the operator. Reload Operations after another scan and confirm Matching before starting a pilot."
+      "For Worker deployment pending, deploy the private AU55 worker when ready. For alerts, check the active container and replacement logs. Reload Operations after another scan and confirm Matching before starting a pilot."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -1151,10 +1167,11 @@
     "id": "excerpt-quarantine",
     "title": "Control the news queue",
     "question": "Will turning on AI drain the backlog?",
-    "answer": "New and older excerpts need a shared administrator allowance of up to 20 reservations for 24 hours. Interrupted jobs remain separate.",
+    "answer": "New and older excerpts need a shared administrator allowance of up to 20 reservations for 24 hours. Interrupted jobs remain separate. Local screening can continue while the paid queue is closed.",
     "steps": [
       "As an administrator or auditor, open Administration, Research Director and AI costs.",
-      "With paid AI off and News excerpts enabled, set Reservations and select Grant 24-hour allowance only after approval. Use Revoke allowance to stop further reservations."
+      "With paid AI off and News excerpts enabled, set Reservations and select Grant 24-hour allowance only after approval. Use Revoke allowance to stop further reservations.",
+      "Local screening can continue while the paid queue is closed."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -1218,5 +1235,65 @@
     ],
     "category": "Research & reports",
     "path": "/admin"
+  },
+  {
+    "category": "Research & reports",
+    "id": "local-screening",
+    "path": "/admin",
+    "title": "Review local screening",
+    "question": "What can the worker do while paid AI is off?",
+    "answer": "For feeds configured for analysis, the worker checks text locally for development topics, actions and numbers. It can screen existing queued excerpts and index current drafts without contacting a model. Collection pause stops the sweep. A weak match can miss relevant reporting.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Under Analysis state select Screened and expand a record. Compare Local signals against News inbox. Suggested goals and quantities are clues for review and cannot change scores."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "draft-reuse",
+    "path": "/admin",
+    "title": "Inspect a reused draft",
+    "question": "Why does a repeated story show Reused?",
+    "answer": "An identical excerpt can reference a metered draft less than 14 days old for the same country, publication day, framework, model and reading language. The worker checks current sources before reuse. A reference adds no independent evidence.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Select Reused in Analysis state. Expand the record for the prior English draft. It can become unavailable after expiry, source suspension or a change to the original story."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "repeat-excerpts",
+    "path": "/admin",
+    "title": "Review repeated excerpts",
+    "question": "Why is an excerpt marked Duplicate?",
+    "answer": "The worker can hold copies with typographic headline differences and repeats of an earlier pending or failed paid attempt. Changed figures and materially different text get separate checks. A duplicate does not clear the earlier reservation.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Choose Duplicate in Analysis state. Read the reason and compare sources in News inbox. Administrators should check unresolved holds in Original research before making any billing decision."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "local-priority",
+    "path": "/admin",
+    "title": "Understand selection order",
+    "question": "Which news excerpts receive priority for AI review?",
+    "answer": "Within the oldest twelve due jobs, expired leases take precedence. The worker prioritizes candidates with both an action and a number over those with one signal. Relevance is a heuristic, not verification.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Select Queued under Analysis state and review Local signals. Administrators can check AI costs for module stops, spending caps and the excerpt allowance. Being queued never authorizes a paid call."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "original-screening",
+    "path": "/admin",
+    "title": "Check original article exclusions",
+    "question": "Can an approved publisher still have an article held for local review?",
+    "answer": "Yes. After permission, licence and size checks, the worker screens the permitted article for development relevance. Local review excludes weak matches from automatic selection. Preview still requires authorization and paid AI off.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "In Original research check Pilot readiness for Local review and other exclusions. Review the original source before drawing conclusions. Permission, verification and spending requirements still apply."
+    ]
   }
 ]
