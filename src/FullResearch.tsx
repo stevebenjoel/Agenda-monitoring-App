@@ -27,6 +27,7 @@ type Item = {
     stage: string;
     citations: { quote: string; paragraph: number }[];
     limitations: string;
+    coverage?: string;
     periodEvidence: {
       status: string;
       value: string | null;
@@ -153,9 +154,10 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
         <>
           <p>
             {Object.values(page.counts).reduce((a, b) => a + b, 0)} selected ·{" "}
-            {page.counts.Draft} validated drafts · {page.counts.Unavailable}{" "}
-            unavailable · {page.counts.Rejected} rejected ·{" "}
-            {page.counts.Held + page.counts.Interrupted} require reconciliation
+            {page.counts.Draft} validated drafts · {page.counts.Partial} partial
+            · {page.counts.Unavailable} unavailable · {page.counts.Rejected}{" "}
+            rejected · {page.counts.Held + page.counts.Interrupted} require
+            reconciliation
           </p>
           {batch === "Pilot" && can("manage") && !page.approved && (
             <form
@@ -228,6 +230,12 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
                     {j.body.periodEvidence.value} ·{" "}
                     {j.body.periodEvidence.guidance}
                   </p>
+                  {j.body.coverage && (
+                    <p>
+                      {j.body.coverage} · Partial evidence. Review the complete
+                      original. Excluded from automatic project indexing.
+                    </p>
+                  )}
                   <p>Limitations · {j.body.limitations}</p>
                   {j.body.citations.map((c, n) => (
                     <p key={n} dir="auto">

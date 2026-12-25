@@ -106,10 +106,11 @@ export async function plan(
   selected,
   now,
   privileged,
+  size = 100,
 ) {
   const rules = await policy(db);
   const p = effective(agent?.policy, rules),
-    remaining = Math.max(0, 100 - selected);
+    remaining = Math.max(0, size - selected);
   const geography = {};
   for (const s of ready) {
     const code = countries.has(s.country) ? s.country : "GLOBAL";
@@ -169,5 +170,17 @@ export async function plan(
   if (monthly < projected) blockers.push("Monthly allowance below estimate");
   if (privileged)
     summary.cost = { ceiling, projected, daily, monthly, desk, calls };
+  if (privileged)
+    summary.simulations = [5, 10, 25, 100].map((count) => ({
+      count,
+      maximum: count * ceiling,
+      english: count * Math.ceil(p.input * 30000 + p.output * 1792),
+      translated: count * Math.ceil(p.input * 30000 + p.output * 2304),
+      fits:
+        ceiling > 0 &&
+        ceiling <= p.perRun &&
+        count <= calls &&
+        count * ceiling <= Math.min(daily, monthly, desk),
+    }));
   return summary;
 }

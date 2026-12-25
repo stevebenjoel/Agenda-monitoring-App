@@ -1,2 +1,20 @@
-// Share compression across route styles while keeping JavaScript lazy-loaded.
-export default { build: { cssCodeSplit: false } };
+// Share compression across related lazy routes without adding them to the initial bundle.
+export default {
+  build: {
+    cssCodeSplit: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: "publications",
+              test: /[\\/](Press|Publications|Dispatches|Hall)\.tsx$/,
+            },
+            { name: "account", test: /[\\/](Developer|Billing|Inbox)\.tsx$/ },
+          ],
+        },
+      },
+    },
+  },
+};

@@ -1,3 +1,5 @@
+import { packet, tune } from "./research-packets.mjs";
+import { benchmarkSlot } from "./supervision.mjs";
 import { screen } from "./local-research.mjs";
 import { enabled, policy } from "./economy.mjs";
 import { authorized as pilotAuthorized, previewTick } from "./supervision.mjs";
@@ -60,6 +62,9 @@ import {
 export async function queueOriginals(db, cfg, now) {
   if (now < cfg.nextSelect || cfg.mode === "preview") return;
   const n = await db.count("fullResearch", { batch: "Pilot" });
+  const run = await db.get("researchRuns", "Pilot");
+  const cap = run?.maximum === 5 ? 5 : 100;
+  if (cap === 5 && n >= 5) return;
   const batch = n < 100 ? "Pilot" : "Backlog";
   if (!(await pilotAuthorized(db, cfg, now, batch))) return;
   if (
@@ -70,10 +75,14 @@ export async function queueOriginals(db, cfg, now) {
     cfg.nextSelect = now + 60000;
     return;
   }
+  if (cfg.selectionToken !== run?.token) {
+    cfg.selection = [];
+    cfg.selectionToken = run?.token;
+  }
   if (!cfg.selection?.length) {
     if (
       batch === "Pilot" &&
-      (await db.count("articleChecks", { reason: "Eligible" })) < 100 - n
+      (await db.count("articleChecks", { reason: "Eligible" })) < cap - n
     ) {
       cfg.nextSelect = now + 60000;
       return;
@@ -85,21 +94,34 @@ export async function queueOriginals(db, cfg, now) {
       await db.list("publisherRights"),
       true,
     );
-    if (ready.length < (batch === "Pilot" ? 100 - n : 1)) {
+    if (ready.length < (batch === "Pilot" ? cap - n : 1)) {
       cfg.nextSelect = now + 60000;
       return;
     }
-    cfg.selection = selectStories(ready, cfg.articleHosts);
+    if (cap === 5) {
+      const slots = await db.list("benchmarkSlots", { run: run.token }, 5);
+      cfg.selection = ready.filter((s) =>
+        slots.some((slot) => slot.job === fullId(s) && !slot.claimed),
+      );
+    } else cfg.selection = selectStories(ready, cfg.articleHosts);
   }
   for (const s of cfg.selection.splice(
     0,
-    Math.min(10, batch === "Pilot" ? 100 - n : 10),
+    Math.min(10, batch === "Pilot" ? cap - n : 10),
   ))
     await scheduleChecked(db, cfg, s, batch, now);
 }
 export async function scheduleChecked(db, cfg, s, batch, now) {
   await db.transaction(async (t) => {
     const id = fullId(s);
+    const run = await t.get("researchRuns", "Pilot");
+    if (
+      batch === "Pilot" &&
+      run?.maximum === 5 &&
+      (!(await pilotAuthorized(t, cfg, now, batch)) ||
+        !(await benchmarkSlot(t, run, id)))
+    )
+      return;
     if (
       (await t.get("fullResearch", id)) ||
       (batch === "Pilot" && (await t.count("fullResearch", { batch })) >= 100)
@@ -305,7 +327,28 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
   const target = (await policy(db)).translations
       ? readingLanguage(s.country, cfg.target)
       : "en",
-    input = originalMessages(s, cache.content, target);
+    check = await db.get("articleChecks", id),
+    segmentId = key(
+      j.url,
+      s.country,
+      s.source,
+      check?.revision,
+      scope(cfg),
+      target,
+    ),
+    base = await db.get("researchSegments", segmentId),
+    previous = base && (await db.get("fullResearch", base.job)),
+    evidence = packet(
+      cache.content,
+      previous?.state === "Draft" &&
+        previous.url === j.url &&
+        (await allowed(db, previous, clock()))
+        ? base
+        : null,
+      clock(),
+    ),
+    input = originalMessages(s, evidence.content, target, evidence.mode),
+    tuned = tune(cfg.policy, target, true);
   const authorized = await db.transaction(async (t) => {
     const job = await t.get("fullResearch", id);
     if (job?.lease !== lease || job.wake <= iso(clock())) return;
@@ -338,7 +381,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
       "fullResearch",
       {
         sourceHash: cache.digest,
-        state: ["Draft", "Running", "Interrupted", "Rejected"],
+        state: ["Draft", "Partial", "Running", "Interrupted", "Rejected"],
       },
       1,
     );
@@ -346,7 +389,9 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
       duplicates.some(
         (d) =>
           d.$id !== id &&
-          ["Draft", "Running", "Interrupted", "Rejected"].includes(d.state),
+          ["Draft", "Partial", "Running", "Interrupted", "Rejected"].includes(
+            d.state,
+          ),
       )
     )
       return void (await stop(
@@ -364,7 +409,12 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         reason: "Awaiting pilot authorization",
       }));
     const wait = {};
-    const status = await reserve(t, job, clock(), cfg.policy, wait, {
+    const run = await t.get("researchRuns", "Pilot");
+    if (job.batch === "Pilot" && !(await benchmarkSlot(t, run, id)))
+      return void (await stop(
+        terminal("Held", "Outside benchmark or slot already used"),
+      ));
+    const status = await reserve(t, job, clock(), tuned, wait, {
       module: "research",
       story: { country: s.country, url: job.url },
       translation: target !== "en",
@@ -382,13 +432,20 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
             }
           : terminal("Blocked", status),
       ));
+    if (job.batch === "Pilot" && run.maximum === 5) {
+      await t.patch("benchmarkSlots", key(run.token, id), { claimed: true });
+      await t.patch("researchRuns", "Pilot", { used: run.used + 1 });
+    }
     await stop({
       state: "Running",
       reason: "Reserved",
       model: cfg.policy.model,
       wake: iso(clock() + 90000),
     });
-    return true;
+    return {
+      token: run?.token,
+      benchmark: job.batch === "Pilot" && run.maximum === 5,
+    };
   });
   if (!authorized) return;
   let meter,
@@ -403,6 +460,9 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
       current.paused ||
       !current.paid ||
       !(await enabled(db, "research", target !== "en")) ||
+      !(await pilotAuthorized(db, cfg, clock(), j.batch)) ||
+      (j.batch === "Pilot" &&
+        (await db.get("researchRuns", "Pilot"))?.token !== authorized.token) ||
       live.lease !== lease ||
       live.wake <= iso(clock()) ||
       !(await eligible(db, live, cfg, clock()))
@@ -412,7 +472,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     } else {
       const res = await completion(
         input,
-        { ...cfg, jobId: id, schema: newsSchema(true) },
+        { ...cfg, policy: tuned, jobId: id, schema: newsSchema(true) },
         send,
       );
       meter = res.meter;
@@ -424,6 +484,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
           cache.content,
           parseNews(res.content),
           target,
+          evidence,
         );
     }
   } catch (e) {
@@ -457,13 +518,37 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         id,
         terminal("Blocked", "Original story changed"),
       );
-    if (safe && (await connectionRetry(t, live, reason, clock()))) return;
-    if (result) await indexFinding(t, s, result, clock(), true);
-    const state = result ? "Draft" : meter ? "Rejected" : "Interrupted";
+    if (
+      safe &&
+      !authorized.benchmark &&
+      (await connectionRetry(t, live, reason, clock()))
+    )
+      return;
+    if (result && evidence.mode === "Complete") {
+      await indexFinding(t, s, result, clock(), true);
+      const existing = await t.get("researchSegments", segmentId);
+      await t[existing ? "patch" : "add"]("researchSegments", segmentId, {
+        job: id,
+        fingerprint: key(cache.content),
+        length: cache.content.length,
+        completed: iso(clock()),
+      });
+    }
+    const state = result
+      ? result.coverage
+        ? "Partial"
+        : "Draft"
+      : meter
+        ? "Rejected"
+        : "Interrupted";
     await t.patch("fullResearch", id, {
       ...terminal(
         state,
-        result ? "Unverified. Period " + result.periodEvidence.status : reason,
+        "Complete" !== evidence.mode && result
+          ? evidence.mode + " · review manually"
+          : result
+            ? "Unverified. Period " + result.periodEvidence.status
+            : reason,
       ),
       body: result ? JSON.stringify(result) : "-",
     });

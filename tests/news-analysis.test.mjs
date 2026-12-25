@@ -148,7 +148,7 @@ test("director translates a French feed, extracts literal claims and maps Agenda
   await worker.tick();
   await worker.tick();
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].max_tokens, 2048);
+  assert.equal(requests[0].max_tokens, 1664);
   assert.deepEqual(Object.keys(JSON.parse(requests[0].messages[1].content)), [
     "headline",
     "excerpt",

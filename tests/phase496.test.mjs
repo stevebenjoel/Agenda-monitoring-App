@@ -5,80 +5,14 @@ import { heartbeat, start, admitted } from "./supervision-fixture.mjs";
 import { pacePublishers } from "../backend/pacing.mjs";
 import { rightsSummary, openLeads } from "../backend/rights-review.mjs";
 import { purposes } from "../backend/article-rights.mjs";
-import { newsTick, newsView } from "../backend/news.mjs";
+import { newsView } from "../backend/news.mjs";
 import { scope } from "../backend/preflight-news.mjs";
 import { supervision, authorized } from "../backend/supervision.mjs";
 import { controls } from "../backend/spending.mjs";
-import { researchTick } from "../backend/full-research.mjs";
-import { analysis } from "./news-analysis-fixture.mjs";
 
-const host = "press.example",
+import { sample, grant } from "./publisher-fixture.mjs";
+const host = grant.host,
   url = "https://" + host + "/feed";
-const grant = {
-  action: "newsPermission",
-  host,
-  authority: "https://press.example/policy",
-  expires: "2030-01-01",
-  state: "Approved",
-  revision: 0,
-  consent: true,
-  basis: "CC BY 4.0",
-  purposes,
-};
-const sample = async () => {
-  const f = fixture();
-  await f.act({
-    action: "newsRegister",
-    kind: "Feed",
-    name: "Publisher",
-    country: "GHA",
-    url,
-  });
-  const [s] = await f.db.list("newsSources");
-  await f.act({
-    action: "newsApprove",
-    id: s.$id,
-    state: s.state,
-    language: "English",
-    rights: "Approved excerpt",
-    consent: true,
-  });
-  const xml =
-    "<rss><channel>" +
-    Array.from(
-      { length: 9 },
-      (_, i) =>
-        "<item><title>Development report " +
-        i +
-        "</title><link>https://press.example/item/" +
-        i +
-        '</link><cc:license rdf:resource="https://creativecommons.org/licenses/by/4.0/"/></item>',
-    ).join("") +
-    "</channel></rss>";
-  const hosts = new Set([host]);
-  await newsTick(f.db, { hosts, read: async () => ({ body: xml }) }, f.clock());
-  let reads = 0;
-  const cfg = {
-    ...analysis,
-    hosts,
-    mode: "preview",
-    articleHosts: hosts,
-    read: async (u) => {
-      reads++;
-      return {
-        body:
-          '<link rel="license" href="https://creativecommons.org/licenses/by/4.0/"><article><p>' +
-          u +
-          " Completed public infrastructure upgrades. ".repeat(15) +
-          "</p><p>Additional context.</p></article>",
-      };
-    },
-  };
-  await f.act(grant);
-  const tick = (c = cfg) =>
-    researchTick(f.db, c, () => assert.fail("paid dispatch"), f.clock);
-  return { ...f, cfg, tick, reads: () => reads };
-};
 test("feed and article pacing survives restart, separates hosts and respects configured delays", async () => {
   const f = fixture();
   let requests = 0;

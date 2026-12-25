@@ -29,6 +29,15 @@ type Grant = {
 const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
   runs: {
+    benchmark?: {
+      metered: number;
+      input: number;
+      output: number;
+      held: number;
+      cost: number;
+      unknown: number;
+      drafts: number;
+    };
     Preview?: ResearchRun;
     Pilot?: ResearchRun;
     scope?: string;
@@ -57,6 +66,13 @@ export type PilotInfo = {
     }[];
   };
   assessment: {
+    simulations?: {
+      count: number;
+      maximum: number;
+      english: number;
+      translated: number;
+      fits: boolean;
+    }[];
     geography: Record<string, number>;
     blockers: string[];
     cost?: {
@@ -132,6 +148,7 @@ export function Pilot({
   move: (v: string) => void;
   after: string;
 }) {
+  const stats = d.runs.benchmark;
   const [maximum, limit] = useState(5);
   const [host, setHost] = useState("");
   const [show, filter] = useState("All");
@@ -378,6 +395,76 @@ export function Pilot({
             </>
           )}
         </details>
+        <h3>Research cost simulation</h3>
+        {d.assessment.simulations ? (
+          <>
+            <p>
+              USD ceilings for complete requests with English only or a
+              translation. Budget checks use the higher planning ceiling and
+              include outstanding holds. Access, rights and quality checks still
+              apply.
+            </p>
+            <ul>
+              {d.assessment.simulations.map((s) => (
+                <li key={s.count}>
+                  {s.count} articles · {usd(s.english)} English ·{" "}
+                  {usd(s.translated)} translated · {usd(s.maximum)} planning
+                  ceiling ·{" "}
+                  {s.fits ? "Within budget" : "Insufficient allowance"}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>Administrator or auditor access and worker pricing required.</p>
+        )}
+        <h3>Five-article benchmark</h3>
+        <p>
+          Uses the first five eligible pilot slots. Requires direct Luna,
+          economy mode, an empty pilot, and only original research enabled among
+          paid modules. Authorization leaves paid AI off. Each claimed attempt
+          consumes a slot. Use Revoke pilot authorization to stop the run.
+        </p>
+        {stats && (
+          <p>
+            {pilot?.state} · {pilot?.used}/5 claimed · {stats.metered} metered ·{" "}
+            {stats.drafts} drafts · {stats.input} input and {stats.output}{" "}
+            output tokens · {usd(stats.cost)} metered · {usd(stats.held)} held ·{" "}
+            {stats.unknown} unresolved.{" "}
+            {stats.metered === 5
+              ? "Mean per article " + usd(stats.cost / 5)
+              : "Incomplete sample"}
+          </p>
+        )}
+        {admin &&
+          d.mode === "pilot" &&
+          !d.selected &&
+          pilot?.state !== "Active" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save("newsBenchmark", {
+                  scope: d.runs.scope,
+                  token: pilot?.token || "-",
+                  confirmFive: true,
+                });
+              }}
+            >
+              <label>
+                <input type="checkbox" required />I reviewed rights, funding and
+                the five-article ceiling. I authorize only this benchmark.
+              </label>
+              <button
+                disabled={
+                  !available ||
+                  d.eligible < 5 ||
+                  !d.assessment.simulations?.find((s) => s.count === 5)?.fits
+                }
+              >
+                Authorize five articles
+              </button>
+            </form>
+          )}
         <h3>Pilot authorization</h3>
         <p>
           {pilot

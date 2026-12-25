@@ -1,3 +1,5 @@
+import { luna } from "./openai.mjs";
+import { policy, modules } from "./economy.mjs";
 import { randomUUID } from "node:crypto";
 import { build } from "./worker-build.mjs";
 import { Failure } from "./administration.mjs";
@@ -66,7 +68,9 @@ export async function command(t, actor, x, now) {
     agent.providers.includes("Original " + (preview ? "preview" : "pilot")),
     "Check the worker mode.",
   );
-  const maximum = preview ? x.maximum : 100;
+  const benchmark = x.action === "newsBenchmark";
+  const maximum = preview ? x.maximum : benchmark ? 5 : 100;
+  let sample;
   requireState(
     [5, 10, 25, 100].includes(maximum),
     "Choose 5, 10, 25 or 100 checks.",
@@ -81,11 +85,22 @@ export async function command(t, actor, x, now) {
     const { ready } = await readiness(t, agent.scope, now, grants, true);
     requireState(
       jobs.length <= 100 &&
-        jobs.length + ready.length >= 100 &&
+        jobs.length + ready.length >= maximum &&
         jobs.length - pending < 100,
       "Review the eligible pool and outstanding pilot jobs.",
     );
     const p = agent.policy;
+    if (benchmark) {
+      requireState(
+        !jobs.length && x.confirmFive === true && (await isolated(t, p)),
+        "Require an empty pilot, explicit five-article consent, direct Luna, economy mode and only the research module enabled.",
+      );
+      sample = ready.slice(0, 5).map(fullId);
+      requireState(
+        new Set(sample).size === 5,
+        "Five distinct articles required.",
+      );
+    }
     requireState(
       p &&
         [
@@ -114,6 +129,7 @@ export async function command(t, actor, x, now) {
       jobs.length - pending,
       now,
       true,
+      maximum,
     );
     const blockers = review.blockers.filter((s) => s !== "Paid AI disabled");
     requireState(
@@ -123,6 +139,15 @@ export async function command(t, actor, x, now) {
     estimate = review.cost.projected;
   }
   const token = randomUUID();
+  if (sample)
+    for (const [slot, job] of sample.entries())
+      await t.add("benchmarkSlots", key(token, job), {
+        run: token,
+        job,
+        slot: slot + 1,
+        claimed: false,
+        binding: binding(await t.get("articleChecks", job)),
+      });
   const run = {
     token,
     scope: agent.scope,
@@ -141,7 +166,9 @@ export async function command(t, actor, x, now) {
     subject: token,
     action: preview
       ? "Started preview of " + maximum
-      : "Authorized pilot within limits " + estimate + " micro USD",
+      : benchmark
+        ? "Authorized five originals"
+        : "Authorized pilot within limits " + estimate + " micro USD",
   });
 }
 export async function authorized(db, cfg, now, batch = "Pilot") {
@@ -154,6 +181,13 @@ export async function authorized(db, cfg, now, batch = "Pilot") {
     )
       return false;
   } else if (!valid(await db.get("researchRuns", "Pilot"), fingerprint, now))
+    return false;
+  const run = await db.get("researchRuns", "Pilot");
+  if (
+    run?.maximum === 5 &&
+    batch === "Pilot" &&
+    (cfg.mode !== "pilot" || !(await isolated(db, cfg.policy)))
+  )
     return false;
   const worker = await current(db, now);
   return (
@@ -286,10 +320,35 @@ export async function supervision(db, agent, now) {
           ? "Expired"
           : !valid(run, agent?.scope, now)
             ? "Scope changed"
-            : kind === "Preview" && used >= maximum
+            : (kind === "Preview" || maximum === 5) && used >= maximum
               ? "Limit reached"
               : "Active";
     result[kind] = { token, maximum, used, started, expires, state, estimate };
+    if (kind === "Pilot" && maximum === 5) {
+      const stats = {
+        metered: 0,
+        held: 0,
+        input: 0,
+        output: 0,
+        cost: 0,
+        drafts: 0,
+        unknown: 0,
+      };
+      for (const slot of await db.list("benchmarkSlots", { run: token }, 5)) {
+        if (!slot.claimed) continue;
+        const c = await db.get("charges", slot.job);
+        if (c?.state === "Metered") {
+          stats.metered++;
+          stats.input += c.inputTokens;
+          stats.output += c.outputTokens;
+          stats.cost += c.cost;
+          if ((await db.get("fullResearch", slot.job))?.state === "Draft")
+            stats.drafts++;
+        } else if (c?.state === "Reserved") stats.held += c.ceiling;
+        else stats.unknown++;
+      }
+      result.benchmark = stats;
+    }
     if (kind === "Preview")
       result.samples = (
         await db.list("previewSamples", { run: token }, 100)
@@ -302,4 +361,30 @@ export async function supervision(db, agent, now) {
       }));
   }
   return { ...result, scope: agent?.scope };
+}
+
+async function isolated(t, p) {
+  const rules = await policy(t);
+  return (
+    p?.direct === true &&
+    p.model === luna &&
+    rules.economy &&
+    rules.research &&
+    modules.every((m) => m === "research" || !rules[m])
+  );
+}
+const binding = (check) =>
+  key(check.url, check.sourceHash, check.revision, check.scope);
+export async function benchmarkSlot(t, run, id) {
+  if (run.maximum !== 5) return true;
+  const slot = await t.get("benchmarkSlots", key(run.token, id));
+  const check = await t.get("articleChecks", id);
+  return (
+    check &&
+    slot?.binding === binding(check) &&
+    run.used < 5 &&
+    slot.job === id &&
+    !slot.claimed &&
+    !(await t.get("charges", id))
+  );
 }

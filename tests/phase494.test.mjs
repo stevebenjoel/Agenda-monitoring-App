@@ -118,7 +118,7 @@ test("Luna multilingual news is strictly structured, metered and held for review
     assert.equal(b.model, "gpt-6-luna");
     assert.equal(b.store, false);
     assert.equal(b.reasoning_effort, "none");
-    assert.equal(b.max_completion_tokens, 2048);
+    assert.equal(b.max_completion_tokens, 1664);
     assert.equal(b.response_format.json_schema.strict, true);
     for (const field of ["provider", "reasoning", "temperature", "max_tokens"])
       assert.ok(!(field in b));

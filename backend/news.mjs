@@ -67,7 +67,12 @@ export async function newsCommand(t, actor, x, now) {
   if (["newsCompare", "newsPrimary", "newsRetire"].includes(x.action))
     return primaryCommand(t, actor, x, now);
   if (
-    ["newsStartPreview", "newsAuthorizePilot", "newsStopRun"].includes(x.action)
+    [
+      "newsBenchmark",
+      "newsStartPreview",
+      "newsAuthorizePilot",
+      "newsStopRun",
+    ].includes(x.action)
   )
     return supervise(t, actor, x, now);
   if (x.action === "newsPermission") return permission(t, actor, x, now);

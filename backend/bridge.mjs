@@ -119,6 +119,7 @@ export async function researchCommand(t, actor, x, now) {
         pilot.every(
           (j) =>
             [
+              "Partial",
               "Draft",
               "Duplicate",
               "Unavailable",
@@ -357,8 +358,10 @@ export async function researchView(db, query, actor, now) {
     db.list("rightsPolicies", {}, 50),
   ]);
   const runs = await supervision(db, agent, now);
-  if (runs.Pilot && !admin && !actor.permissions.includes("audit"))
+  if (runs.Pilot && !admin && !actor.permissions.includes("audit")) {
     delete runs.Pilot.estimate;
+    delete runs.benchmark;
+  }
   if (runs.Pilot?.state !== "Active")
     assessment.blockers.push("Administrator pilot authorization required");
   const pilot = {
@@ -466,6 +469,7 @@ export async function researchView(db, query, actor, now) {
     "Retry",
     "Running",
     "Draft",
+    "Partial",
     "Rejected",
     "Unavailable",
     "Interrupted",

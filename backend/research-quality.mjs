@@ -1,3 +1,4 @@
+import { validated } from "./research-packets.mjs";
 import { screen, reusable, sameText } from "./local-research.mjs";
 import series from "../data/indicators.json" with { type: "json" };
 import { analysisId, rows, storyDigest } from "./news-projects.mjs";
@@ -71,63 +72,72 @@ export async function quality(db, actor, filter, after, now) {
     "newsSources",
     [...stories.values(), ...originals.values()].map((s) => s.source),
   );
-  const items = jobs.map((j) => {
-    const s = stories.get(j.story),
-      src = s && sources.get(s.source),
-      f = findings.get(j.story),
-      charge = charges?.get(j.$id);
-    const current =
-      s &&
-      analysisId(s) === j.$id &&
-      s.digest === j.digest &&
-      storyDigest(s) === s.digest;
-    const visible = current && src?.state === "Active";
-    const ref = references.get(j.$id),
-      origin = origins.get(ref?.id),
-      original = originals.get(origin?.story);
-    const linked =
-      visible &&
-      original &&
-      sources.get(original.source)?.state === "Active" &&
-      sameText(s, original) &&
-      reusable(s, origin, original, ref.target, ref.model, now);
-    const draft = visible && j.state === "Draft" ? JSON.parse(j.body) : null;
-    const disposition = !current
-      ? "Superseded or missing"
-      : !visible
-        ? "Inactive source"
-        : !draft
-          ? j.reason
-          : draft.category === "Other"
-            ? "Other · no project expected"
-            : f?.digest === j.digest
-              ? "Indexed · " + f.decision
-              : "Check missing index";
-    let publisher;
-    if (visible && s.publisherUrl && URL.canParse(s.publisherUrl))
-      publisher = new URL(s.publisherUrl).hostname;
-    return {
-      id: j.$id,
-      state: j.state,
-      reason: j.reason,
-      disposition,
-      local: visible ? screen(s) : undefined,
-      reference: linked
-        ? { english: linked.english, completed: origin.completed }
-        : undefined,
-      title: visible ? s.title : null,
-      country: visible ? s.country : null,
-      publisher: visible ? publisher || "Publisher unknown" : null,
-      language: draft?.language,
-      target: draft?.target,
-      ageHours: j.$createdAt
-        ? Math.max(0, Math.floor((now - Date.parse(j.$createdAt)) / 3600000))
-        : null,
-      wake: j.state === "Queued" ? j.wake : null,
-      charge: finance ? (charge?.state ?? "No charge") : undefined,
-      cost: charge && charge.state !== "Reserved" ? charge.cost : undefined,
-    };
-  });
+  const items = await Promise.all(
+    jobs.map(async (j) => {
+      const s = stories.get(j.story),
+        src = s && sources.get(s.source),
+        f = findings.get(j.story),
+        charge = charges?.get(j.$id);
+      const current =
+        s &&
+        analysisId(s) === j.$id &&
+        s.digest === j.digest &&
+        storyDigest(s) === s.digest;
+      const visible = current && src?.state === "Active";
+      const ref = references.get(j.$id),
+        origin = origins.get(ref?.id),
+        original = originals.get(origin?.story);
+      const linked =
+        visible &&
+        original &&
+        sources.get(original.source)?.state === "Active" &&
+        sameText(s, original) &&
+        reusable(s, origin, original, ref.target, ref.model, now);
+      const fields =
+        linked && ref.validated ? await validated(db, origin) : undefined;
+      const draft = visible && j.state === "Draft" ? JSON.parse(j.body) : null;
+      const disposition = !current
+        ? "Superseded or missing"
+        : !visible
+          ? "Inactive source"
+          : !draft
+            ? j.reason
+            : draft.category === "Other"
+              ? "Other · no project expected"
+              : f?.digest === j.digest
+                ? "Indexed · " + f.decision
+                : "Check missing index";
+      let publisher;
+      if (visible && s.publisherUrl && URL.canParse(s.publisherUrl))
+        publisher = new URL(s.publisherUrl).hostname;
+      return {
+        id: j.$id,
+        state: j.state,
+        reason: j.reason,
+        disposition,
+        local: visible ? screen(s) : undefined,
+        reference:
+          linked && (!ref.validated || fields)
+            ? {
+                english: fields || linked.english,
+                validated: !!fields,
+                completed: origin.completed,
+              }
+            : undefined,
+        title: visible ? s.title : null,
+        country: visible ? s.country : null,
+        publisher: visible ? publisher || "Publisher unknown" : null,
+        language: draft?.language,
+        target: draft?.target,
+        ageHours: j.$createdAt
+          ? Math.max(0, Math.floor((now - Date.parse(j.$createdAt)) / 3600000))
+          : null,
+        wake: j.state === "Queued" ? j.wake : null,
+        charge: finance ? (charge?.state ?? "No charge") : undefined,
+        cost: charge && charge.state !== "Reserved" ? charge.cost : undefined,
+      };
+    }),
+  );
   return {
     counts: Object.fromEntries(counts),
     items,

@@ -1,9 +1,18 @@
-// v31 is additive. Positive integers specify bounded strings.
+// v32 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  researchSignals: [{ job: id, completed: 24 }, []],
+  researchSegments: [
+    { job: id, fingerprint: hash, length: num, completed: 24 },
+    [],
+  ],
+  benchmarkSlots: [
+    { run: id, job: id, slot: num, claimed: flag, binding: id },
+    ["run"],
+  ],
   researchReuse: [{ job: id, completed: 24, indexed: 24 }, []],
   spendPolicy: [
     {

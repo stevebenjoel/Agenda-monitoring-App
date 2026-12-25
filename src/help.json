@@ -578,7 +578,7 @@
     "path": "/admin",
     "title": "Read original research",
     "question": "What counts as a full article draft?",
-    "answer": "The worker needs approved original text. An excerpt, a search result or an inaccessible article cannot qualify. Drafts are private and require review. Before selection the worker checks both operator authorization and current publisher permissions.",
+    "answer": "The worker needs approved original text. An excerpt, a search result or an inaccessible article cannot qualify. Drafts are private and require review. Partial results cover selected passages or additions only. Before selection the worker checks both operator authorization and current publisher permissions.",
     "steps": [
       "With staff access open Administration, Research Director and Original research.",
       "Choose Batch and Outcome. Expand a draft and compare the cited paragraphs, summary, translations, location, goals and limitations with Original source."
@@ -1257,7 +1257,7 @@
     "answer": "An identical excerpt can reference a metered draft less than 14 days old for the same country, publication day, framework, model and reading language. The worker checks current sources before reuse. A reference adds no independent evidence.",
     "steps": [
       "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
-      "Select Reused in Analysis state. Expand the record for the prior English draft. It can become unavailable after expiry, source suspension or a change to the original story."
+      "Select Reused in Analysis state. Expand the record for the prior English draft. It can become unavailable after expiry, source suspension or a change to the original story. Earlier models can show only independently corroborated fields."
     ]
   },
   {
@@ -1266,7 +1266,7 @@
     "path": "/admin",
     "title": "Review repeated excerpts",
     "question": "Why is an excerpt marked Duplicate?",
-    "answer": "The worker can hold copies with typographic headline differences and repeats of an earlier pending or failed paid attempt. Changed figures and materially different text get separate checks. A duplicate does not clear the earlier reservation.",
+    "answer": "The worker can hold copies with typographic headline differences and repeats of an earlier pending or failed paid attempt. Changed figures and materially different text get separate checks. A duplicate does not clear the earlier reservation. Similar wording can also trigger review.",
     "steps": [
       "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
       "Choose Duplicate in Analysis state. Read the reason and compare sources in News inbox. Administrators should check unresolved holds in Original research before making any billing decision."
@@ -1294,6 +1294,102 @@
     "steps": [
       "With staff access open Administration, Research Director and Original research.",
       "In Original research check Pilot readiness for Local review and other exclusions. Review the original source before drawing conclusions. Permission, verification and spending requirements still apply."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "validated-reuse",
+    "path": "/admin",
+    "title": "Check earlier models",
+    "question": "Can a different model supply a reference?",
+    "answer": "Only current, metered, matching excerpts under 14 days old qualify. Two independent groups must document the same stage and implementer with enough confidence. This adds no vote.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Select Reused and inspect the period, stage and implementer. Conflicts, expiry or loss of support can hide the reference."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "similar-headlines",
+    "path": "/admin",
+    "title": "Compare similar headlines",
+    "question": "Can two different headlines describe the same event?",
+    "answer": "A local vocabulary matches close wording from the same feed and publisher on the same day with a matching detailed summary. It can miss paraphrases.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Select Duplicate. Compare Similar headline records with News inbox. Preserve independent sources and investigate changed figures."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "local-names",
+    "path": "/admin",
+    "title": "Identify names locally",
+    "question": "Who identified the project or institution?",
+    "answer": "Local rules flag possible names in headlines and excerpts before AI. They can miss names or include unrelated words.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Expand Local signals. Check Institution leads and Project leads against the publisher before assigning credit."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "compact-passages",
+    "path": "/admin",
+    "title": "Check selected passages",
+    "question": "Why does an original show Selected passages?",
+    "answer": "Long articles may send a subset of verbatim paragraphs. Citations must match the submitted text and the original. Partial results skip automatic project indexing.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "Select Partial under Outcome. Compare Selected passages and Limitations with the complete source before relying on any claim."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "output-limits",
+    "path": "/admin",
+    "title": "Check generation limits",
+    "question": "What happens if an answer is cut short?",
+    "answer": "Excerpts allow up to 1,152 output tokens and originals 1,792. A second language adds up to 512. Truncation rejects the draft and usage can still cost money.",
+    "steps": [
+      "With staff access open Administration, Research Director, News & sources and Research quality. Select Reload snapshot.",
+      "Select Rejected and check for Output token limit. Administrators and auditors can compare usage in AI costs."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "article-updates",
+    "path": "/admin",
+    "title": "Review article updates",
+    "question": "When is only new material analyzed?",
+    "answer": "An authorized recent complete draft can supply a fingerprint for the same article. A substantial measured addition after an unchanged original can be read separately. Rewrites require fresh review.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "Look for Update only or Selected update. Compare the addition against the earlier version. Partial drafts cannot establish a complete history."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "cost-simulation",
+    "path": "/admin",
+    "title": "Simulate research costs",
+    "question": "Can I estimate spending with paid AI off?",
+    "answer": "Administrators and auditors can compare ceilings for 5, 10, 25 and 100 articles. Worker pricing is required. The check includes holds and call limits and never reserves funds.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "Compare English and translated estimates under Research cost simulation. Review the planning ceiling, provider status and AI costs before requesting approval."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "five-benchmark",
+    "path": "/admin",
+    "title": "Review five articles",
+    "question": "Does the five-article benchmark enable paid AI?",
+    "answer": "No. It needs separate administrator approval, direct Luna, economy mode, five eligible originals, an empty pilot and only the research module open. Approval expires within 24 hours.",
+    "steps": [
+      "With staff access open Administration, Research Director and Original research.",
+      "Review Five-article benchmark in pilot mode. Only with separate approval use Authorize five articles. Paid AI stays off until separately enabled. Use Revoke pilot authorization to stop the run. Compare claimed slots, tokens, drafts, holds and metered USD before any larger run."
     ]
   }
 ]

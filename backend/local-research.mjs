@@ -78,6 +78,7 @@ export function screen(s, content) {
           ? "No measure or action"
           : "Candidate";
   return {
+    ...entities(content ? { title: prose } : s),
     reason,
     topics,
     goals,
@@ -149,6 +150,7 @@ export async function remember(t, s, job, at) {
   }
   if (!draft?.target || !reusable(s, job, s, draft.target, job.model, at))
     return;
+  await indexSignals(t, s, job, draft.target);
   const id = reuseKey(s, draft.target, job.model),
     prior = await t.get("researchReuse", id);
   if (
@@ -167,4 +169,84 @@ export function sameText(a, b) {
     compact(a.title) === compact(b.title) &&
     compact(a.summary) === compact(b.summary)
   );
+}
+
+// Conservative equivalence classes. Preserve word order, negations, figures and units.
+const synonyms = new Map(
+  [
+    "opens inaugurates",
+    "launched unveiled",
+    "builds constructs",
+    "completed finished",
+    "inaugure ouvre",
+    "inaugura abre",
+    "receives obtains",
+    "provides supplies",
+    "funds finances",
+    "financed funded",
+    "allocated earmarked",
+    "begins starts",
+    "commenced started",
+    "restores reinstates",
+    "construit bâtit",
+    "finance subventionne",
+    "inicia começa",
+    "financia custeia",
+    "imefungua imezindua",
+    "افتتح دشن",
+  ].flatMap((g) => g.split(" ").map((w) => [w, g.split(" ")[0]])),
+);
+function concepts(title) {
+  return title
+    .normalize("NFC")
+    .replace(/[\p{L}]+/gu, (w) => synonyms.get(w.toLowerCase()) || w)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+export function signalKeys(s, target) {
+  const ids = [key("validated", copyKey(s), target)];
+  if (s.summary?.length >= 70 && s.title.split(/\s+/).length >= 4)
+    ids.push(
+      key(
+        "semantic",
+        s.source,
+        s.publisherUrl || "-",
+        s.country,
+        s.published.slice(0, 10),
+        target,
+        concepts(s.title),
+        s.summary,
+      ),
+    );
+  return ids;
+}
+export async function indexSignals(t, s, j, target) {
+  for (const id of signalKeys(s, target)) {
+    const prev = await t.get("researchSignals", id);
+    if (!prev || prev.completed < j.completed)
+      await t[prev ? "patch" : "add"]("researchSignals", id, {
+        job: j.$id,
+        completed: j.completed,
+      });
+  }
+}
+
+export function entities(s) {
+  const text = [s.title, s.summary].join("\n");
+  const names = (pattern) =>
+    [
+      ...new Set(
+        [...text.matchAll(pattern)]
+          .map((m) => m[0].trim())
+          .filter((v) => v.length <= 110),
+      ),
+    ].slice(0, 4);
+  return {
+    institutions: names(
+      /(?:Ministry|Department|Ministère|Ministério|Wizara)(?: (?:of|de|da|do|des|ya|and|et|du|la|[\p{Lu}][\p{L}-]*)){1,6}|(?:\p{Lu}[\p{L}-]* ){1,5}(?:Bank|Authority|Agency|University|Commission|Fund)\b|وزارة(?: [\p{Script=Arabic}]+){1,3}/gu,
+    ),
+    projects: names(
+      /(?:\p{Lu}[\p{L}-]* ){1,5}(?:Project|Programme|Initiative|Dam|Corridor|Plant)\b|(?:Projet|Projeto|Mradi|Project)(?: \p{Lu}[\p{L}-]*){1,4}|مشروع(?: [\p{Script=Arabic}]+){1,3}/gu,
+    ),
+  };
 }

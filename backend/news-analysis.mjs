@@ -1,5 +1,7 @@
+import { alternative, tune } from "./research-packets.mjs";
 import {
   screen,
+  signalKeys,
   remember,
   reuseKey,
   reusable,
@@ -447,7 +449,8 @@ async function localDecision(t, row, s, cfg, target, now) {
     "researchReuse",
     reuseKey(s, target, cfg.policy.model),
   );
-  if (!match || match.job === row.$id) return;
+  if (!match || match.job === row.$id)
+    return alternative(t, s, cfg, target, now, eligible);
   const prior = await t.get("newsAnalyses", match.job);
   if (!prior) return;
   if (["Running", "Interrupted", "Rejected"].includes(prior.state)) {
@@ -530,13 +533,43 @@ export async function localTick(db, cfg, cursor, now) {
         ),
       );
   }
+  const signals = new Map();
+  for (const j of page)
+    if (keys.has(j.$id)) {
+      const s = stories.get(j.story);
+      signals.set(
+        j.$id,
+        signalKeys(
+          s,
+          state === "Draft"
+            ? JSON.parse(j.body).target
+            : translations
+              ? readingLanguage(s.country, cfg.target)
+              : "en",
+        ),
+      );
+    }
+  const indexed = await rows(
+    db,
+    "researchSignals",
+    [...signals.values()].flat(),
+  );
   const known = await rows(db, "researchReuse", [...keys.values()]);
   const candidates = page.filter((j) => {
     if (!keys.has(j.$id)) return false;
     const match = known.get(keys.get(j.$id));
     return state === "Draft"
-      ? !match || match.completed < j.completed
-      : !!match || j.reason === "Awaiting worker";
+      ? !match ||
+          match.completed < j.completed ||
+          signals
+            .get(j.$id)
+            .some(
+              (id) =>
+                !indexed.has(id) || indexed.get(id).completed < j.completed,
+            )
+      : !!match ||
+          signals.get(j.$id).some((id) => indexed.has(id)) ||
+          j.reason === "Awaiting worker";
   });
   const start = performance.now();
   for (const item of candidates) {
@@ -644,7 +677,8 @@ export async function analysisTick(db, cfg, send, clock) {
       return;
     }
     const wait = {};
-    const status = await reserve(t, row, at, cfg.policy, wait, {
+    const tuned = tune(cfg.policy, target);
+    const status = await reserve(t, row, at, tuned, wait, {
       module: "news",
       story: s,
       translation: target !== "en",
@@ -669,7 +703,7 @@ export async function analysisTick(db, cfg, send, clock) {
       wake: iso(at + 90000),
       model: cfg.policy.model,
     });
-    return { row, input, s, target };
+    return { row, input, s, target, tuned };
   });
   if (!task) return;
   if (task.wait) {
@@ -696,7 +730,13 @@ export async function analysisTick(db, cfg, send, clock) {
     } else {
       const res = await completion(
         task.input,
-        { ...cfg, jobId: id, json: true, schema: newsSchema(false) },
+        {
+          ...cfg,
+          policy: task.tuned,
+          jobId: id,
+          json: true,
+          schema: newsSchema(false),
+        },
         send,
       );
       meter = res.meter;

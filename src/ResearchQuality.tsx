@@ -9,13 +9,15 @@ type Job = {
   local?: {
     reason: string;
     topics: string[];
+    institutions?: string[];
+    projects?: string[];
     goals: number[];
     quantities: string[];
     measured: boolean;
     event: boolean;
     priority: number;
   };
-  reference?: { english: string; completed: string };
+  reference?: { validated?: boolean; english: string; completed: string };
   country: string | null;
   publisher: string | null;
   title: string | null;
@@ -271,13 +273,19 @@ export function ResearchQuality() {
                           : "No quantity detected")}{" "}
                       · {j.local.event ? "Action found" : "No action detected"}{" "}
                       · Suggested goals {j.local.goals.join(", ") || "none"}.
-                      Unverified.
+                      Institution leads ·{" "}
+                      {j.local.institutions?.join(", ") || "none"}. Project
+                      leads · {j.local.projects?.join(", ") || "none"}. Verify
+                      names before use. Unverified.
                     </p>
                   )}
                   {j.state === "Reused" && (
                     <p>
                       {j.reference
-                        ? "Prior draft (unverified) · " + j.reference.english
+                        ? (j.reference.validated
+                            ? "Corroborated period, stage and implementer · "
+                            : "Prior draft (unverified) · ") +
+                          j.reference.english
                         : "Prior draft unavailable or expired."}
                     </p>
                   )}
