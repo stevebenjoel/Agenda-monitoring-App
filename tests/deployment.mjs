@@ -734,6 +734,9 @@ try {
   );
   await page.setViewportSize({ width: 1280, height: 920 });
   await click("Research Director");
+  await click("AI costs");
+  await page.getByRole("heading", { name: "Spending controls" }).waitFor();
+  await audit.check(page, "ai-costs");
   await previewHeartbeat(lab, {
     ...sampleAI,
     hosts: new Set(["publisher.example"]),
@@ -1392,7 +1395,7 @@ try {
     .first()
     .getByText(/NY.GDP.PCAP.CD/)
     .waitFor();
-  audit.finish(40);
+  audit.finish(41);
   assert.deepEqual(errors, []);
   console.log(
     "Production HTTP offline checks and simulated Appwrite browser workflow passed.",

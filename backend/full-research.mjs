@@ -1,3 +1,4 @@
+import { enabled, policy } from "./economy.mjs";
 import { authorized as pilotAuthorized, previewTick } from "./supervision.mjs";
 import { institution } from "./institutions-index.mjs";
 import { connectionRetry } from "./news-recovery.mjs";
@@ -181,7 +182,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     if (!gate.paid) await previewTick(db, cfg, clock, selectStories);
     return;
   }
-  if (!gate.paid) return;
+  if (!gate.paid || !(await enabled(db, "research"))) return;
   const [due] = await db.due("fullResearch", "wake", iso(now), 1);
   if (
     !(await pilotAuthorized(
@@ -300,7 +301,9 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     });
     return;
   }
-  const target = readingLanguage(s.country, cfg.target),
+  const target = (await policy(db)).translations
+      ? readingLanguage(s.country, cfg.target)
+      : "en",
     input = originalMessages(s, cache.content, target);
   const authorized = await db.transaction(async (t) => {
     const job = await t.get("fullResearch", id);
@@ -354,7 +357,11 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
         reason: "Awaiting pilot authorization",
       }));
     const wait = {};
-    const status = await reserve(t, job, clock(), cfg.policy, wait);
+    const status = await reserve(t, job, clock(), cfg.policy, wait, {
+      module: "research",
+      story: { country: s.country, url: job.url },
+      translation: target !== "en",
+    });
     if (status !== "Reserved")
       return void (await stop(
         wait.until
@@ -388,6 +395,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
     if (
       current.paused ||
       !current.paid ||
+      !(await enabled(db, "research", target !== "en")) ||
       live.lease !== lease ||
       live.wake <= iso(clock()) ||
       !(await eligible(db, live, cfg, clock()))
@@ -432,7 +440,7 @@ export async function researchTick(db, cfg, send, clock = Date.now) {
             : "Invalid structure";
   }
   await db.transaction(async (t) => {
-    if (meter) await settle(t, id, meter);
+    if (meter) await settle(t, id, meter, "worker", false, !!result);
     else await queueReceipt(t, id, generation, clock());
     const live = await t.get("fullResearch", id);
     if (live?.lease !== lease || live.wake <= iso(clock())) return;

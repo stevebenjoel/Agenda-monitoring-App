@@ -1,3 +1,4 @@
+import { enabled } from "./economy.mjs";
 import {
   completion,
   controls,
@@ -99,6 +100,8 @@ export async function feedbackTick(db, settings, send, clock) {
             { $id: id, actor: request.actor },
             at,
             settings.policy,
+            undefined,
+            { module: "feedback" },
           );
     const dispatch = reason === "Reserved";
     await t.patch("feedbackAnalysis", id, {
@@ -138,6 +141,7 @@ export async function feedbackTick(db, settings, send, clock) {
     if (
       context &&
       cfg.paid &&
+      (await enabled(db, "feedback")) &&
       !cfg.paused &&
       clock() < at + 90000 &&
       (await input(db, id)) &&
@@ -172,7 +176,8 @@ export async function feedbackTick(db, settings, send, clock) {
     }
   } catch {}
   await db.transaction(async (t) => {
-    if (meter) await settle(t, id, meter);
+    if (meter)
+      await settle(t, id, meter, "worker", false, state === "Analyzed");
     const current = await t.get("feedbackAnalysis", id);
     if (current.state !== "Running" || current.wake <= iso(clock())) return;
     if (!(await input(t, id)) || (await controls(t)).paused) {

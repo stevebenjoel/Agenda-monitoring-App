@@ -1,3 +1,4 @@
+import { enabled, effective, policy } from "./economy.mjs";
 import { windows } from "./spending.mjs";
 import { rows, analysisId, storyDigest, fullId } from "./news-projects.mjs";
 import { cleanUrl } from "./feeds.mjs";
@@ -106,7 +107,8 @@ export async function plan(
   now,
   privileged,
 ) {
-  const p = agent?.policy,
+  const rules = await policy(db);
+  const p = effective(agent?.policy, rules),
     remaining = Math.max(0, 100 - selected);
   const geography = {};
   for (const s of ready) {
@@ -117,6 +119,8 @@ export async function plan(
   if (!agent?.scope) blockers.push("No current article screening scope");
   if (!matching) blockers.push("One matching healthy worker required");
   if (gate.paused) blockers.push("Collection paused");
+  if (!(await enabled(db, "research", false, rules)))
+    blockers.push("Research module disabled or stopped");
   if (!gate.paid) blockers.push("Paid AI disabled");
   if (!["pilot", "backlog"].includes(mode))
     blockers.push(

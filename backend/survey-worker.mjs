@@ -1,3 +1,4 @@
+import { enabled } from "./economy.mjs";
 import { randomUUID } from "node:crypto";
 import { digest } from "../research/assessment.mjs";
 import { rewrite, languages } from "../research/questionnaire.mjs";
@@ -41,7 +42,9 @@ export async function surveyTick(db, settings, send, clock) {
       ? "Blocked"
       : s.state === "Running"
         ? "Interrupted · check ledger"
-        : await reserve(t, s, at, settings?.policy);
+        : await reserve(t, s, at, settings?.policy, undefined, {
+            module: "surveys",
+          });
     const dispatch = reason === "Reserved";
     await t.add("events", key("survey", id, s.state), {
       actor: "worker",
@@ -64,6 +67,7 @@ export async function surveyTick(db, settings, send, clock) {
     const cfg = await controls(db);
     if (
       !cfg.paid ||
+      !(await enabled(db, "surveys")) ||
       cfg.paused ||
       !(await eligible(db, task.s)) ||
       (await db.get("surveys", id)).lease !== lease ||
@@ -101,7 +105,8 @@ export async function surveyTick(db, settings, send, clock) {
     }
   } catch {}
   await db.transaction(async (t) => {
-    if (meter) await settle(t, id, meter);
+    if (meter)
+      await settle(t, id, meter, "worker", false, form?.mode === "Hosted AI");
     const s = await t.get("surveys", id);
     if (s.lease !== lease || s.state !== "Running" || s.wake <= iso(clock()))
       return;

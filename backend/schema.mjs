@@ -1,9 +1,50 @@
-// v29 is additive. Positive integers specify bounded strings.
+// v30 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  spendPolicy: [
+    {
+      revision: num,
+      economy: flag,
+      news: flag,
+      research: flag,
+      reports: flag,
+      questions: flag,
+      surveys: flag,
+      feedback: flag,
+      translations: flag,
+      tavily: flag,
+      remaining: num,
+      expires: 24,
+    },
+    [],
+  ],
+  spendTags: [
+    {
+      module: 20,
+      country: 12,
+      host: 253,
+      translation: flag,
+      outcome: 20,
+      basis: 20,
+      vendor: 20,
+    },
+    [],
+  ],
+  spendQuality: [{ samples: 20, stop: 64 }, []],
+  spendBills: [
+    {
+      month: 7,
+      vendor: 20,
+      amount: num,
+      reference: 64,
+      actor: id,
+      recorded: 24,
+    },
+    ["month"],
+  ],
   publisherPace: [{ host: 253, nextRead: 24, seconds: num }, []],
   researchRuns: [
     {

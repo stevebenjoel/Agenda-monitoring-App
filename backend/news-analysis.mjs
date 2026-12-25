@@ -1,3 +1,4 @@
+import { enabled, policy, released } from "./economy.mjs";
 import { connectionRetry } from "./news-recovery.mjs";
 import { providerFailure } from "./spending.mjs";
 import { queueReceipt } from "./receipts.mjs";
@@ -366,7 +367,13 @@ export async function backlogTick(db, cfg, now) {
   if (!sweep || sweep.next > now) return;
   sweep.next = now + 60000;
   const gate = await controls(db);
-  if (gate.paused || !gate.paid) return;
+  if (
+    gate.paused ||
+    !gate.paid ||
+    !(await enabled(db, "news")) ||
+    !released(await policy(db), now)
+  )
+    return;
   let page;
   try {
     page = await db.list("newsStories", {}, 20, "$createdAt", sweep.after);
@@ -452,6 +459,9 @@ export async function analysisTick(db, cfg, send, clock) {
     }
     const gate = await controls(t);
     if (gate.paused || !gate.paid) return;
+    const rules = await policy(t);
+    if (!(await enabled(t, "news", false, rules)) || !released(rules, at))
+      return;
     const s = await eligible(t, row, cfg);
     if (!s) {
       await t.patch("newsAnalyses", id, {
@@ -461,7 +471,9 @@ export async function analysisTick(db, cfg, send, clock) {
       });
       return;
     }
-    const target = readingLanguage(s.country, cfg.target);
+    const target = rules.translations
+      ? readingLanguage(s.country, cfg.target)
+      : "en";
     const input = messages(s, target);
     if (Buffer.byteLength(JSON.stringify(input)) > cfg.policy.contextBytes) {
       await t.patch("newsAnalyses", id, {
@@ -472,7 +484,11 @@ export async function analysisTick(db, cfg, send, clock) {
       return;
     }
     const wait = {};
-    const status = await reserve(t, row, at, cfg.policy, wait);
+    const status = await reserve(t, row, at, cfg.policy, wait, {
+      module: "news",
+      story: s,
+      translation: target !== "en",
+    });
     if (status !== "Reserved") {
       await t.patch("newsAnalyses", id, {
         reason: status,
@@ -503,6 +519,7 @@ export async function analysisTick(db, cfg, send, clock) {
     const gate = await controls(db);
     if (
       !gate.paid ||
+      !(await enabled(db, "news", task.target !== "en")) ||
       gate.paused ||
       !(await eligible(db, task.row, cfg)) ||
       (await db.get("newsAnalyses", id))?.lease !== lease ||
@@ -546,7 +563,7 @@ export async function analysisTick(db, cfg, send, clock) {
     // Unknown provider usage stays reserved for administrator reconciliation.
   }
   await db.transaction(async (t) => {
-    if (meter) await settle(t, id, meter);
+    if (meter) await settle(t, id, meter, "worker", false, body !== "-");
     else await queueReceipt(t, id, generation, clock());
     const row = await t.get("newsAnalyses", id);
     if (

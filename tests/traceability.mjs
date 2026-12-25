@@ -183,9 +183,22 @@ export function verify(text, source) {
   );
   assert.equal(
     local.length,
-    139,
+    149,
     "Local feature count changed. Review feature IDs.",
   );
+  for (const id of [
+    "COST-497",
+    "TAGS-497",
+    "HISTORY-497",
+    "SWITCH-497",
+    "QUEUE-497",
+    "TRIP-497",
+    "YIELD-497",
+    "SEARCH-497",
+    "ECON-497",
+    "BILL-497",
+  ])
+    assert(local.includes(id));
   for (const feature of ["PACE", "LIMIT", "OPEN", "RIGHTS", "QUALITY", "GATE"])
     assert(
       local.includes(feature + "-496"),

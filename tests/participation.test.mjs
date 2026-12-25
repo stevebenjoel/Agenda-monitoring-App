@@ -177,10 +177,25 @@ test("consent, spending limits, privacy and strict feedback labels", async () =>
   };
   await send({ ...msg, op: "observation" }, c);
   assert.equal(await db.count("feedbackAnalysis"), 0);
-  await db.add("controls", "director", {
+  const { configure } = await import("../backend/economy.mjs");
+  await db.transaction((t) =>
+    configure(
+      t,
+      { account: "admin", permissions: ["manage"] },
+      {
+        action: "costSwitch",
+        module: "feedback",
+        revision: 0,
+        value: true,
+        consent: true,
+      },
+      Date.now(),
+    ),
+  );
+  await db.patch("controls", "director", {
     paused: false,
     paid: true,
-    version: 1,
+    version: 2,
   });
   await send({ ...msg, op: "evidence", aiConsent: true }, c);
   await feedbackTick(db, settings, respond(labels), Date.now);

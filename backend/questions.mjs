@@ -1,3 +1,4 @@
+import { enabled } from "./economy.mjs";
 import { studies, validateStudy } from "./studies.mjs";
 import { randomUUID } from "node:crypto";
 import { briefData, checkSpec } from "../research/briefing.mjs";
@@ -99,7 +100,9 @@ export async function questionTick(db, settings, send, clock) {
       profile &&
       !profile.disabled &&
       q.deadline > iso(now) &&
-      (await reserve(t, q, now, settings?.policy)) === "Reserved";
+      (await reserve(t, q, now, settings?.policy, undefined, {
+        module: "questions",
+      })) === "Reserved";
     await t.add("events", key("question", id, q.state), {
       actor: "worker",
       action: dispatch ? "Highlight selection" : "Local answer retained",
@@ -121,6 +124,7 @@ export async function questionTick(db, settings, send, clock) {
       p = await db.get("profiles", task.actor);
     if (
       !cfg.paid ||
+      !(await enabled(db, "questions")) ||
       cfg.paused ||
       !p ||
       p.disabled ||
@@ -203,7 +207,7 @@ export async function questionTick(db, settings, send, clock) {
     /* Keep the complete local answer. Unconfirmed usage remains reserved. */
   }
   await db.transaction(async (t) => {
-    if (meter) await settle(t, id, meter);
+    if (meter) await settle(t, id, meter, "worker", false, !!claims?.length);
     const q = await t.get("questions", id);
     if (q.lease !== lease || q.wake <= iso(clock())) return;
     if (q.deadline <= iso(clock())) claims = [];

@@ -1,3 +1,4 @@
+import { expenditure } from "./expenditure.mjs";
 import { quality, refreshAudit } from "./research-quality.mjs";
 import { releaseSelection, selectionList } from "./dispatches.mjs";
 import { rows as linkedRows } from "./news-projects.mjs";
@@ -200,6 +201,8 @@ export async function newsView(db, actor, query, now = Date.now()) {
         ["Active", "Suspended", "Pending", "Rejected"].includes(state)) &&
       (!after || /^[a-f0-9]{36}$/.test(after)),
   );
+  if (query.get("view") === "expenditure")
+    return expenditure(db, actor, query, now);
   if (query.get("view") === "full") return researchView(db, query, actor, now);
   if (query.get("view") === "quality")
     return quality(db, actor, query.get("analysis"), after, now);

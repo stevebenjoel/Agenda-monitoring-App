@@ -1,3 +1,4 @@
+import { policy } from "./economy.mjs";
 import { members } from "../data/members.mjs";
 import { cleanUrl } from "./feeds.mjs";
 import { source } from "./news.mjs";
@@ -30,7 +31,7 @@ export function tavilySettings(env) {
 // Charge each attempted basic search before dispatch. Never refund an uncertain request.
 async function reserveSearch(db, now) {
   return db.transaction(async (t) => {
-    if ((await controls(t)).paused) return null;
+    if ((await controls(t)).paused || !(await policy(t)).tavily) return null;
     const day = iso(now).slice(0, 10),
       month = day.slice(0, 7);
     const periods = [
@@ -117,7 +118,8 @@ async function search(send, cfg, member) {
 export async function tavilyTick(db, cfg, analysis, send, now) {
   if (!cfg) return;
   const member = await reserveSearch(db, now);
-  if (!member) return;
+  if (!member || (await controls(db)).paused || !(await policy(db)).tavily)
+    return;
   let items;
   try {
     items = await search(send, cfg, member);

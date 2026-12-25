@@ -130,6 +130,11 @@ test("shared call pause defers queue scans and resumes once at UTC reset after r
     f.clock,
   );
   f.advance(86400000);
+  await analysisTick(f.db, cfg, assert.fail, f.clock);
+  assert.equal(await f.db.count("charges"), 1);
+  await f.act({ action: "ai", value: false });
+  await f.act({ action: "costRelease", consent: true, revision: 1, count: 1 });
+  await f.act({ action: "ai", value: true });
   await analysisTick(f.db, cfg, async () => answer(), f.clock);
   assert.equal((await f.view()).counts.Draft, 1);
   assert.equal(await f.db.count("charges"), 2);

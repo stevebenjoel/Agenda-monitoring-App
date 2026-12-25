@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { countries, regions, years } from "./atlasData";
 import { Form, type Me, type Run } from "./Portal";
 import "./director.css";
+import Expenditure from "./Expenditure";
 import FullResearch from "./FullResearch";
 import { News } from "./News";
 import { Briefings } from "./Briefings";
@@ -579,6 +580,7 @@ export default function Director(props: Props) {
             : []),
           "Schedules",
           "Operations",
+          ...(admin || me.permissions.includes("audit") ? ["AI costs"] : []),
         ].map((m) => (
           <button
             key={m}
@@ -701,6 +703,7 @@ export default function Director(props: Props) {
           ))}
         </section>
       )}
+      {mode === "AI costs" && <Expenditure admin={admin} run={run} />}
       {mode === "Operations" && (
         <div className="columns">
           <section className="portalCard">

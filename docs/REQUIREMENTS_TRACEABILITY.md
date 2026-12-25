@@ -1,6 +1,6 @@
 # Requirements traceability
 
-The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.6](PHASE49_6.md) adds six supervised research controls. [Phase 49.5](PHASE49_5.md) extends publisher discovery and pilot controls. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
+The [implementation handoff](specifications/README.md) pairs the original baseline with the 19 December 2026 strategic addendum. The [strategic crosswalk](STRATEGIC_TRACEABILITY.md) maps the supplement to this matrix. [Phase 49.7](PHASE49_7.md) adds ten expenditure controls. [Phase 49.6](PHASE49_6.md) adds six supervised research controls. [Phase 49.5](PHASE49_5.md) extends publisher discovery and pilot controls. [Phase 49.4](PHASE49_4.md) adds direct GPT-6 Luna with shared controls. [Phase 49.3](PHASE49_3.md) adds eight AI reliability and deployment controls. [Phase 49.2](PHASE49_2.md) adds five controls for rights and official evidence. [Phase 49.1](PHASE49_1.md) adds seven implementation records to Phase 49. CI checks both original files. Its IDs and acceptance criteria remain in effect.
 
 Baseline v1.0, 16 December 2026. IDs reference section and original line in Agenda_2063_Monitor_Master_Codex_Implementation_Specification.md. The source paragraph governs each row, including clauses beyond the excerpt. A planned target is a component and acceptance scenario, not an existing test. Compound requirements remain open until all clauses pass.
 
@@ -53,6 +53,16 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |LINK-495|Direct publisher review and canonical resolution|backend/preflight-news.mjs, backend/pilot-review.mjs|tests/phase495.test.mjs — exact hosts, conflicts and existing holds|
 |INST-495|Institutional leads and priority|backend/institutions-index.mjs, backend/full-research.mjs|tests/phase495.test.mjs — reviewed domains, scope and expiry|
 |GRANT-495|Permission revision tracking and review|src/Pilot.tsx, backend/bridge.mjs|tests/phase495.test.mjs and deployment.mjs — access controls, history and filters|
+|COST-497|Read AI costs|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — ai-costs|
+|TAGS-497|Compare charge groups|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — charge-groups|
+|HISTORY-497|Check historical costs|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — historical-costs|
+|SWITCH-497|Choose AI modules|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — spending-controls|
+|QUEUE-497|Control the news queue|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — excerpt-quarantine|
+|TRIP-497|Review quality stops|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — quality-stops|
+|YIELD-497|Review cost per result|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — research-costs|
+|SEARCH-497|Monitor search spending|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — search-spend|
+|ECON-497|Check economy limits|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — economy-mode|
+|BILL-497|Compare provider statements|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — billing-check|
 |PACE-496|Shared per-publisher request delays|backend/pacing.mjs, backend/worker.mjs, backend/news.mjs|tests/phase496.test.mjs — exact hosts, restart and simultaneous access|
 |LIMIT-496|Administrator-started bounded previews|backend/supervision.mjs, backend/preflight-news.mjs|tests/phase496.test.mjs — persistent caps, stops and expiry|
 |OPEN-496|Open licence discovery across active feeds|backend/rights-review.mjs, src/Pilot.tsx|tests/phase495.test.mjs, tests/phase496.test.mjs — current signals and holds|

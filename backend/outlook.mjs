@@ -1,3 +1,4 @@
+import { enabled } from "./economy.mjs";
 import { members } from "../data/members.mjs";
 import { framework } from "../research/framework.mjs";
 import { progressView, summarizeProgress } from "./progress.mjs";
@@ -426,7 +427,9 @@ export async function briefingTick(db, settings, send, clock = Date.now) {
     }
     if (report.binding !== r.binding || report.score === null)
       return stop("Evidence changed");
-    const status = await reserve(t, r, at, settings?.policy);
+    const status = await reserve(t, r, at, settings?.policy, undefined, {
+      module: "reports",
+    });
     if (status !== "Reserved")
       return status === "Budget exhausted"
         ? stop(status, "Queued", iso(at + hour))
@@ -446,6 +449,7 @@ export async function briefingTick(db, settings, send, clock = Date.now) {
     const gate = await controls(db);
     if (
       !gate.paid ||
+      !(await enabled(db, "reports")) ||
       gate.paused ||
       clock() >= at + 90000 ||
       !(await allowed(db, job.actor))
@@ -456,7 +460,15 @@ export async function briefingTick(db, settings, send, clock = Date.now) {
     /* Unconfirmed provider usage remains reserved for reconciliation. */
   }
   await db.transaction(async (t) => {
-    if (result?.meter) await settle(t, id, result.meter);
+    if (result?.meter)
+      await settle(
+        t,
+        id,
+        result.meter,
+        "worker",
+        false,
+        !!result.suggestion?.report,
+      );
     const r = await t.get("intelligenceTasks", id);
     if (
       r?.state !== "Running" ||

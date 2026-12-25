@@ -85,6 +85,24 @@ export function fixture() {
         .slice(0, n);
     },
   };
+  // Explicit test grant for existing paid paths. Production defaults deny AI.
+  rows
+    .get("spendPolicy")
+    .set("director", {
+      $id: "director",
+      revision: 1,
+      economy: false,
+      news: true,
+      research: true,
+      reports: true,
+      questions: true,
+      surveys: true,
+      feedback: true,
+      translations: true,
+      tavily: true,
+      remaining: 20,
+      expires: new Date(now + 86400000).toISOString(),
+    });
   const admin = {
     account: "admin",
     permissions: ["manage", "research", "review", "audit"],

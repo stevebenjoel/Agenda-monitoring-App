@@ -1,4 +1,12 @@
 import {
+  effective,
+  enabled,
+  policy,
+  released,
+  attribute,
+  record,
+} from "./economy.mjs";
+import {
   endpoint,
   luna,
   directSettings,
@@ -144,7 +152,14 @@ async function write(db, row, delta, paid) {
   if (row.exists) await db.patch("usage", id, data);
   else await db.add("usage", id, data);
 }
-export async function reserve(db, job, at, p, wait) {
+export async function reserve(
+  db,
+  job,
+  at,
+  p,
+  wait,
+  ctx = { module: "reports" },
+) {
   const prior = await db.get("charges", job.$id);
   if (
     prior &&
@@ -158,6 +173,18 @@ export async function reserve(db, job, at, p, wait) {
     return "Already dispatched · never retry";
   const cfg = await controls(db);
   if (!p || cfg.paused || !cfg.paid) return "AI disabled";
+  const rules = await policy(db);
+  if (
+    !(await enabled(db, ctx.module, ctx.translation, rules)) ||
+    (ctx.module === "news" && !released(rules, at))
+  ) {
+    if (wait) {
+      wait.until = at + 60000;
+      wait.limit = "Module";
+    }
+    return "Module disabled";
+  }
+  p = effective(p, rules);
   const rows = await windows(db, at, job.actor);
   const caps = [p.daily, p.monthly, p.perUser, p.calls];
   const exhausted = rows.map(
@@ -213,6 +240,7 @@ export async function reserve(db, job, at, p, wait) {
     }
     return "Provider unavailable";
   }
+  await attribute(db, job, p, ctx, rules);
   if (p.creditCheck)
     await db.patch("aiHealth", "provider", {
       headroom: String(Number(health.headroom) - p.ceiling),
@@ -232,7 +260,14 @@ export async function reserve(db, job, at, p, wait) {
   });
   return "Reserved";
 }
-export async function settle(db, id, meter, actor = "worker", retry = false) {
+export async function settle(
+  db,
+  id,
+  meter,
+  actor = "worker",
+  retry = false,
+  valid = false,
+) {
   const charge = await db.get("charges", id);
   if (!charge || charge.state !== "Reserved")
     throw Error("No open reservation");
@@ -240,6 +275,7 @@ export async function settle(db, id, meter, actor = "worker", retry = false) {
   const cost = meter.cost;
   if (!Number.isInteger(cost) || cost < 0 || cost > 1e9)
     throw Error("Invalid cost");
+  await record(db, id, meter, valid, actor !== "worker");
   const over = cost > charge.ceiling || meter.over;
   await switchboard(
     db,
@@ -489,6 +525,14 @@ async function dispatch(messages, settings, send) {
       generation: p.direct ? undefined : data.id,
     });
   const meter = {
+    truncated: data.choices?.[0]?.finish_reason === "length",
+    reported: !!(
+      Number.isFinite(data.usage.cost) &&
+      data.usage.cost >= 0 &&
+      data.usage.cost <= 1000 &&
+      url &&
+      new URL(url).origin === "https://openrouter.ai"
+    ),
     input,
     output,
     cost: Math.ceil(

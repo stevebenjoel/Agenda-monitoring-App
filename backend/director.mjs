@@ -1,3 +1,4 @@
+import { enabled, configure } from "./economy.mjs";
 import { registryTick } from "./registry.mjs";
 import { dispatchTick } from "./dispatches.mjs";
 import { briefingTick } from "./outlook.mjs";
@@ -139,6 +140,8 @@ async function scheduleChange(t, row, patch, actor, action) {
   await t.patch("schedules", row.$id, { ...patch, version: row.version + 1 });
 }
 export async function command(t, actor, x, now) {
+  if (typeof x.action === "string" && x.action.startsWith("cost"))
+    return configure(t, actor, x, now);
   if (typeof x.action === "string" && x.action.startsWith("news"))
     return newsCommand(t, actor, x, now);
   const { account, permissions } = actor;
@@ -541,6 +544,7 @@ export function director(
             if (
               (!cp.institutions.count && !cp.summary.findings.length) ||
               !cfg.paid ||
+              !(await enabled(db, "reports")) ||
               cfg.paused ||
               current.lease !== lease ||
               current.wake <= iso(clock()) ||
@@ -567,7 +571,8 @@ export function director(
     return db.transaction(async (t) => {
       const latest = await t.get("jobs", id),
         now = clock();
-      if (meter) await settle(t, id, meter);
+      if (meter)
+        await settle(t, id, meter, "worker", false, cp?.ai === "Applied");
       if (latest.lease !== lease || latest.state !== "Running") return;
       const expired = latest.deadline <= iso(now);
       if (!failed && !expired) {
