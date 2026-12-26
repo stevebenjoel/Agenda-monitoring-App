@@ -1,3 +1,4 @@
+import { publisherGuidance } from "./publisher-guidance.mjs";
 import { supervision } from "./supervision.mjs";
 import { openLeads, rightsSummary } from "./rights-review.mjs";
 import { discover, plan } from "./pilot-review.mjs";
@@ -366,6 +367,7 @@ export async function researchView(db, query, actor, now) {
     assessment.blockers.push("Administrator pilot authorization required");
   const pilot = {
     runs,
+    guidance: publisherGuidance(runs, reasons, decisions),
     open: await openLeads(db, primary, now),
     discovery,
     assessment,

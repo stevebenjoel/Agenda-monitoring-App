@@ -185,6 +185,7 @@ export function parseFeed(body, base, kind) {
     nodes = 0,
     entryDepth = 0,
     channel = false;
+  const channelLicences = new Set();
   parser.on("opentag", ({ name, attributes: a }) => {
     const tag = name.toLowerCase().split(":").pop();
     if (++nodes > 24000 || stack.length > 32) throw Error("XML budget");
@@ -196,6 +197,16 @@ export function parseFeed(body, base, kind) {
       if (!format) throw Error("Unsupported feed");
     }
     if (tag === "channel" && stack.length === 2) channel = true;
+    if (
+      !entry &&
+      ((parent === "feed" && stack.length === 2) ||
+        (parent === "channel" && stack.length === 3))
+    ) {
+      if (tag === "link" && a.rel === "license" && a.href)
+        channelLicences.add(a.href);
+      if (tag === "license" && a["rdf:resource"])
+        channelLicences.add(a["rdf:resource"]);
+    }
     if (
       (format === "Atom" && tag === "entry" && parent === "feed") ||
       (format === "RSS" &&
@@ -324,6 +335,22 @@ export function parseFeed(body, base, kind) {
       suggest(new URL(url).origin, "Website");
   });
   parser.write(body).close();
+  // Inspect the entire feed before inheriting a channel signal. A late
+  // conflicting declaration must count, and item-level terms always win.
+  if (channelLicences.size === 1) {
+    const license = licenceHint([...channelLicences][0]);
+    if (!["Restricted", "Unverified"].includes(license))
+      for (const item of items) {
+        const hint = hints.get(item.url);
+        if (hint && hint.license !== "-") continue;
+        const source = new URL(item.url);
+        const host =
+          source.hostname === "news.google.com"
+            ? new URL(item.publisherUrl).hostname
+            : source.hostname;
+        hints.set(item.url, { host, direct: hint?.direct || "-", license });
+      }
+  }
   if (!format || (format === "RSS" && !channel)) throw Error("Invalid feed");
   return {
     format,

@@ -21,7 +21,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.9",
+      "49.10",
       cfg.policy.input,
       cfg.policy.output,
       cfg.policy.perRun,
@@ -104,44 +104,75 @@ export async function permission(t, actor, x, now) {
 export function validGrant(grant, now) {
   return grant?.state === "Scoped" && Date.parse(grant.expires) > now;
 }
-// Only inspect the public redirect or explicit publisher metadata. Never execute page scripts.
-export async function resolveArticle(s, cfg, host) {
-  const valid = (url) => {
-    const u = cleanUrl(url);
-    return u &&
-      u.length <= 1024 &&
-      domain(u) === host &&
-      new URL(u).pathname !== "/"
-      ? u
-      : null;
-  };
-  if (domain(s.url) !== google) return valid(s.url);
+// Resolve only public, already discovered links. Never decode opaque IDs or run scripts.
+export function articleURL(url, host) {
+  const u = cleanUrl(url);
+  return u &&
+    u.length <= 1024 &&
+    domain(u) === host &&
+    new URL(u).pathname !== "/"
+    ? u
+    : null;
+}
+const normalizeTitle = (value) =>
+  value
+    ?.normalize("NFC")
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .toLowerCase() || "";
+export function localLink(s, cfg, host) {
+  const valid = (url) => articleURL(url, host);
+  if (domain(s.url) !== google) return { url: valid(s.url) };
   if (
     host === google ||
     domain(s.publisherUrl) !== host ||
     !cfg.articleHosts.has(host) ||
     !cfg.hosts.has(google)
   )
-    return null;
-  const direct = valid(new URL(s.url).searchParams.get("url"));
-  const canonical = valid(cfg.canonical);
-  if (direct && canonical && direct !== canonical) return null;
-  if (direct || canonical) return direct || canonical;
-  // Match already discovered publisher URLs only on an unambiguous title and country.
-  const title = s.title?.replace(/\s+-\s+[^-]{1,80}$/u, "").trim();
-  if (title?.length >= 24 && cfg.related) {
-    const hits = new Set(
-      cfg.related
-        .filter(
-          (other) =>
-            other.country === s.country &&
-            other.title === title &&
-            valid(other.url),
-        )
-        .map((other) => valid(other.url)),
+    return { blocked: true };
+  const query = new URL(s.url).searchParams;
+  const supplied = [
+    ...query.getAll("url"),
+    ...query.getAll("q").filter((v) => /^https?:/i.test(v)),
+  ];
+  if (cfg.canonical && cfg.canonical !== "-") supplied.push(cfg.canonical);
+  const targets = new Set(supplied.map(valid));
+  if (targets.size > 1 || targets.has(null)) return { blocked: true };
+  if (targets.size) return { url: [...targets][0] };
+  const title = normalizeTitle(s.title)
+    .replace(/\s+[-–—|]\s+[^-–—|]{1,80}$/u, "")
+    .trim();
+  if (title.length < 24) return {};
+  const hits = new Map();
+  for (const other of cfg.related || []) {
+    const url = valid(other.url);
+    if (!url || normalizeTitle(other.title) !== title) continue;
+    const same = s.country === other.country;
+    const distance = Math.abs(
+      Date.parse(s.published) - Date.parse(other.published),
     );
-    if (hits.size === 1) return [...hits][0];
+    if (
+      !same &&
+      (![other.country, s.country].includes("GLOBAL") || !(distance <= 2 * day))
+    )
+      continue;
+    if (same && distance > 2 * day) continue;
+    hits.set(url, other);
   }
+  if (hits.size > 1) return { blocked: true };
+  if (hits.size === 1) {
+    const [url, match] = [...hits][0];
+    return { url, match };
+  }
+  return {};
+}
+export async function resolveArticle(s, cfg, host) {
+  const valid = (url) => articleURL(url, host);
+  const found = localLink(s, cfg, host);
+  if (found.blocked || found.url || domain(s.url) !== google)
+    return found.url || null;
+
   const response = await cfg.read(s.url, { Accept: "text/html" }, true);
   if (response.location) return valid(response.location);
   const links = new Set();
@@ -150,9 +181,11 @@ export async function resolveArticle(s, cfg, host) {
       (node.attrs || []).map((a) => [a.name, a.value]),
     );
     const url =
-      node.tagName === "link" && attrs.rel === "canonical"
+      node.tagName === "link" &&
+      attrs.rel?.toLowerCase().split(/\s+/).includes("canonical")
         ? attrs.href
-        : node.tagName === "meta" && attrs.property === "og:url"
+        : node.tagName === "meta" &&
+            (attrs.property || attrs.name)?.toLowerCase() === "og:url"
           ? attrs.content
           : node.tagName === "meta" &&
               attrs["http-equiv"]?.toLowerCase() === "refresh"
@@ -355,12 +388,15 @@ export async function scan(db, cfg, now, order, preview) {
       "newsSources",
       page.map((s) => s.source),
     );
-    cfg.related = page.filter(
+    const directStories = page.filter(
       (s) =>
         permits(cfg, sources.get(s.source)) &&
         storyDigest(s) === s.digest &&
         cfg.articleHosts.has(domain(s.url)),
     );
+    // Keep one previous page for an indirect entry following its original.
+    cfg.related = [...directStories, ...(cfg.previousDirect || [])];
+    cfg.previousDirect = cfg.cursor ? directStories : [];
     const jobs = await rows(db, "fullResearch", ids),
       checks = await rows(db, "articleChecks", ids);
     const grants = await rows(
@@ -368,6 +404,33 @@ export async function scan(db, cfg, now, order, preview) {
       "publisherRights",
       [...cfg.articleHosts].map(grantId),
     );
+    // The aggregator may appear before its original at a page boundary.
+    // Look one page ahead only for approved hosts with an indirect entry.
+    if (
+      preview &&
+      cfg.cursor &&
+      page.some(
+        (s) =>
+          domain(s.url) === google &&
+          cfg.articleHosts.has(domain(s.publisherUrl)) &&
+          validGrant(grants.get(grantId(domain(s.publisherUrl))), now),
+      )
+    ) {
+      const next = (
+        await db.list("newsStories", {}, 500, "$createdAt", cfg.cursor)
+      ).filter(
+        (s) =>
+          cfg.articleHosts.has(domain(s.url)) && storyDigest(s) === s.digest,
+      );
+      const approved = await rows(
+        db,
+        "newsSources",
+        next.map((s) => s.source),
+      );
+      cfg.related.push(
+        ...next.filter((s) => permits(cfg, approved.get(s.source))),
+      );
+    }
     const fingerprint = scope(cfg);
     cfg.page = order(
       page.filter((s) => {

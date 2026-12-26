@@ -28,7 +28,9 @@ type Grant = {
 };
 const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
+  guidance?: Record<string, string>;
   runs: {
+    skipped?: Record<string, number>;
     benchmark?: {
       metered: number;
       input: number;
@@ -47,6 +49,7 @@ export type PilotInfo = {
     host: string;
     agency?: string;
     licenses: string[];
+    origins?: string[];
     links: string[];
     count: number;
     held: number;
@@ -181,6 +184,7 @@ export function Pilot({
       (view === "Direct links" && x.links.length),
   );
   const { cost, blockers, geography } = d.assessment;
+  const skipped = Object.entries(d.runs.skipped || {});
   const samples = d.runs.samples || [];
   const preview = d.runs.Preview,
     pilot = d.runs.Pilot;
@@ -340,6 +344,22 @@ export function Pilot({
         })}
         <details>
           <summary>Preview quality · {samples.length} checks</summary>
+          <h4>Skipped before allocation</h4>
+          <p>
+            Known holds and duplicate links use no slots. Once claimed, a check
+            counts even if the read fails.
+          </p>
+          {skipped.length ? (
+            <ul>
+              {skipped.map(([k, n]) => (
+                <li key={k}>
+                  {k} · {n} — {d.guidance?.[k]}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No recorded skips for this run.</p>
+          )}
           {!samples.length ? (
             <p>No preview samples recorded.</p>
           ) : (
@@ -381,7 +401,8 @@ export function Pilot({
               </p>
               {outcomes.map((o) => (
                 <span className="pilotScope" key={o}>
-                  {o} · {samples.filter((s) => s.outcome === o).length}
+                  {o} · {samples.filter((s) => s.outcome === o).length} —{" "}
+                  {d.guidance?.[o]}
                 </span>
               ))}
               <ul>
@@ -509,11 +530,11 @@ export function Pilot({
       <details>
         <summary>Open licence leads · {d.open.length} publishers</summary>
         <p>
-          Across up to 250 recent supported feed signals, check active sources
-          and direct links. Review exclusions and the exact article licence. A
-          signal cannot grant permission.
+          Across up to 250 feed signals and 100 recent article checks, verify
+          active sources and direct links. Review exclusions and the exact
+          article licence. A signal cannot grant permission.
         </p>
-        {!d.open.length && <p>No matching open licence signals yet.</p>}
+        {!d.open.length && <p>No matching feed or article signals yet.</p>}
         <h4>Publisher policies to review</h4>
         <p>
           These references are independent of live feed matches. Verify each
@@ -554,11 +575,11 @@ export function Pilot({
             conditions.
           </li>
         </ul>
-        <h4>Live feed matches</h4>
+        <h4>Live publisher matches</h4>
         {d.open.map((v) => (
           <div className="publisherReview" key={v.host}>
             <strong>{v.host}</strong> · {v.agency || "Publisher"} ·{" "}
-            {v.licenses.join(", ")}
+            {v.licenses.join(", ")} · {v.origins?.join(", ")}
             <p>
               {v.count} distinct links · {v.held} held or dispatched ·{" "}
               {v.issues} page conflicts or exclusions
@@ -603,7 +624,7 @@ export function Pilot({
         <ul>
           {Object.entries(d.reasons).map(([k, n]) => (
             <li key={k}>
-              {k} · {n}
+              {k} · {n} — {d.guidance?.[k]}
             </li>
           ))}
         </ul>
@@ -846,7 +867,8 @@ export function Pilot({
             · {v.checked} · v{v.revision} · {v.reason} ·{" "}
             <a href={v.evidence} rel="noreferrer" target="_blank">
               {v.license}
-            </a>
+            </a>{" "}
+            · {d.guidance?.[v.reason]}
           </p>
         ))}
       </details>

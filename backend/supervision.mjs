@@ -1,3 +1,4 @@
+import { filterPreview, skipped } from "./preview-filter.mjs";
 import { luna } from "./openai.mjs";
 import { policy, modules } from "./economy.mjs";
 import { randomUUID } from "node:crypto";
@@ -214,6 +215,7 @@ export async function previewTick(db, cfg, clock, order) {
   if (cfg.session !== run.token)
     Object.assign(cfg, {
       session: run.token,
+      previousDirect: [],
       page: [],
       cursor: undefined,
       scan: 0,
@@ -242,6 +244,7 @@ export async function previewTick(db, cfg, clock, order) {
         (await t.get("previewSamples", id))
       )
         return;
+      if (!(await filterPreview(t, active, cfg, s, host, clock()))) return;
       // Claim before any network access. An interrupted read still consumes a slot.
       await t.add("previewSamples", id, {
         run: run.token,
@@ -349,6 +352,7 @@ export async function supervision(db, agent, now) {
       }
       result.benchmark = stats;
     }
+    if (kind === "Preview") result.skipped = await skipped(db, token);
     if (kind === "Preview")
       result.samples = (
         await db.list("previewSamples", { run: token }, 100)

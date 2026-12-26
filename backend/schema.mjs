@@ -1,9 +1,13 @@
-// v32 is additive. Positive integers specify bounded strings.
+// v33 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  previewFilters: [
+    { run: id, host: 253, story: id, outcome: 40, checked: 24 },
+    ["run", "run,outcome"],
+  ],
   researchSignals: [{ job: id, completed: 24 }, []],
   researchSegments: [
     { job: id, fingerprint: hash, length: num, completed: 24 },

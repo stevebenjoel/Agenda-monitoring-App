@@ -675,7 +675,7 @@
     "id": "resolve-links",
     "title": "Resolve Google News articles",
     "question": "How does the worker find an original article?",
-    "answer": "It checks explicit destinations, public redirects, page metadata and matching titles from approved sources in the same country. Only the named approved publisher host qualifies. Opaque links can remain unresolved. Google News cannot be an article publisher. An RSS original link or Atom canonical link can also help resolve an approved publisher.",
+    "answer": "It checks explicit destinations, public redirects, page metadata and matching titles from approved sources in the same country or a dated GLOBAL feed. Only the named approved publisher host qualifies. Opaque links can remain unresolved. Google News cannot be an article publisher. An RSS original link or Atom canonical link can also help resolve an approved publisher.",
     "steps": [
       "In Research Director open Original research and inspect Pilot readiness for Unresolved link or Publisher unknown.",
       "Review the named publisher and permissions. For a selected Held or Unavailable job with no original charge, reviewers can use Queue checked URL after verifying the link and rights.",
@@ -766,7 +766,7 @@
     "id": "article-licences",
     "title": "Check article licences",
     "question": "Why was an article excluded on an approved host?",
-    "answer": "The worker checks licence metadata before caching. Missing or conflicting declarations, exceptions and restricted uses can exclude an article. Automated checks cannot establish legal ownership. CC BY 3.0 requires attribution metadata. Conflicting feed signals can also block use.",
+    "answer": "The worker checks licence metadata before caching. Missing or conflicting declarations, exceptions and restricted uses can exclude an article. Automated checks cannot establish legal ownership. CC BY 3.0 requires attribution metadata. Conflicting feed signals can also block use. A footer link alone is insufficient.",
     "steps": [
       "In Publisher permissions select the exact Required licence. Use Agreement only with documented host-wide coverage. A public domain mark still requires review.",
       "Under Original research open Recent article rights decisions. Compare the evidence link and revision with the current permission. The last 30 decisions may include older revisions. Check Pilot readiness for current exclusions.",
@@ -986,7 +986,7 @@
     "id": "licence-hints",
     "title": "Review feed licence signals",
     "question": "Does a licence signal approve an article?",
-    "answer": "No. New RSS and Atom entries can suggest licence terms. Missing signals remain unknown. Conflicting or restricted signals may block processing.",
+    "answer": "No. New RSS and Atom entries can suggest licence terms. Missing signals remain unknown. Conflicting or restricted signals may block processing. A supported feed-level declaration may supply a lead when an item has none.",
     "steps": [
       "In Original research → Publisher discovery set Discovery filter to Licence signals. Review the feed and page signals separately.",
       "Check the original terms and Recent article rights decisions. Only administrators can record a grant. The operator must also allow the exact domain."
@@ -1058,7 +1058,7 @@
     "id": "supervised-preview",
     "title": "Run a limited preview",
     "question": "How can I stop after five checks?",
-    "answer": "Administrators can start 5, 10, 25 or 100 checks with paid AI off. A rejection or interruption uses a slot. A run ends at its limit, when the scan is exhausted or after 24 hours.",
+    "answer": "Administrators can start 5, 10, 25 or 100 checks with paid AI off. Skips before allocation are free. A rejection or interruption after a claim uses a slot. A run ends at its limit, when the scan is exhausted or after 24 hours.",
     "steps": [
       "Ask the operator to configure approved exact hosts and preview mode. Open Research Director → Original research → Controlled preview. Check the matching worker and reviewed permissions.",
       "Choose Preview limit, confirm permitted access and select Start preview. Use Reload batch to check progress or Stop preview to prevent further checks. An in-flight read may finish."
@@ -1070,9 +1070,9 @@
     "id": "open-leads",
     "title": "Review open licence leads",
     "question": "Which publishers might allow reuse?",
-    "answer": "Research staff can review up to 250 recent supported feed signals across discovery pages. A licence hint or public domain mark alone never authorizes access.",
+    "answer": "Research staff can review up to 250 supported feed signals and 100 recent article checks. A lead cannot authorize access.",
     "steps": [
-      "Open Research Director → Original research → Open licence leads. Compare Publisher policies to review with Live feed matches. Check samples, conflicting evidence and holds. Reference links do not indicate live coverage.",
+      "Open Research Director → Original research → Open licence leads. Compare Publisher policies to review with Live publisher matches. Check samples, conflicting evidence and holds. Reference links do not indicate live coverage.",
       "Confirm the article owner, permitted uses and required credits. An administrator can use Review to prefill a hostname without approving it."
     ],
     "category": "Research & reports",
@@ -1097,7 +1097,7 @@
     "answer": "Research staff can inspect the latest run’s outcomes, extracted byte counts, publisher diversity, country scopes and CC BY 3.0 credit records. Length alone cannot establish accuracy.",
     "steps": [
       "Open Research Director → Original research and select Reload batch. Expand Preview quality. Pending can indicate a check interrupted before its result was saved.",
-      "Review incomplete attribution, missing licences and exclusions. Compare the results with Eligible geography and screening results. Duplicates or expired checks may no longer qualify."
+      "Check Skipped before allocation separately from claimed outcomes. Follow the guidance and verify credits, rights and freshness before relying on the results."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -1390,6 +1390,78 @@
     "steps": [
       "With staff access open Administration, Research Director and Original research.",
       "Review Five-article benchmark in pilot mode. Only with separate approval use Authorize five articles. Paid AI stays off until separately enabled. Use Revoke pilot authorization to stop the run. Compare claimed slots, tokens, drafts, holds and metered USD before any larger run."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "article-declarations",
+    "path": "/admin",
+    "title": "Check licence declarations",
+    "question": "Why can a CC BY link still be excluded?",
+    "answer": "Site licence only means the worker found a general link without a supported article declaration. It checks page metadata, structured article licences and scoped article microdata. Other rights checks still apply.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Inspect Recent article rights decisions. Check the licence version, author, title and exceptions. Ask for article-specific evidence when only a site link exists."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "publisher-aliases",
+    "path": "/admin",
+    "title": "Review indirect links",
+    "question": "Can a country feed match a GLOBAL original?",
+    "answer": "An unambiguous matching headline from the approved publisher within 48 hours can connect the two feeds. The match does not change the country or establish geographic coverage.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "In Preview quality compare Unresolved link and Conflicting link. Find a direct source under Publisher discovery and verify the publisher and date."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "preview-duplicates",
+    "path": "/admin",
+    "title": "Review skipped duplicates",
+    "question": "Can a repeat use another preview slot?",
+    "answer": "Known copies of a claimed publisher URL are skipped within a run, including after restart. Unknown redirects or identical text at different addresses may still consume slots.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Expand Preview quality and check Duplicate under Skipped before allocation. Compare the original and feed links before selecting another source."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "preview-holds",
+    "path": "/admin",
+    "title": "Check excluded reservations",
+    "question": "Does a prior reservation consume a new check?",
+    "answer": "A known unresolved excerpt reservation or existing original charge skips the candidate before a slot is claimed. A hold found after the claim can still consume that slot.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Preview quality check Skipped before allocation for Charge held. Administrators can review News reservations. Keep uncertain usage reserved."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "publisher-signals",
+    "path": "/admin",
+    "title": "Find publisher evidence",
+    "question": "Can I find leads without an item licence?",
+    "answer": "Open licence leads combines supported feed hints with licence evidence from recent page checks. An excluded publisher may have zero usable links. No lead grants access.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Live publisher matches compare Feed and Page signals with exclusions. Verify the original terms before an administrator uses Review."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "preview-guidance",
+    "path": "/admin",
+    "title": "Investigate exclusions",
+    "question": "How do I address a failed preview check?",
+    "answer": "Research staff see guidance beside outcomes. Skips are separate from claimed checks. Missing counts can mean the run predates skip tracking.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Select Reload batch and expand Preview quality. Compare the suggested action with Recent article rights decisions and Publisher permissions before a new preview."
     ]
   }
 ]

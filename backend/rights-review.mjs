@@ -28,7 +28,13 @@ export function rightsSummary(g, p, now) {
 
 // Look beyond the current discovery page without fetching unapproved URLs.
 export async function openLeads(db, primary, now) {
-  const signals = await db.list(
+  const recent = await db.list("articleChecks", {}, 100, "checked");
+  const pageRights = await rows(
+    db,
+    "articleRights",
+    recent.map((c) => c.$id),
+  );
+  const feed = await db.list(
     "feedLicences",
     {
       license: [
@@ -42,6 +48,35 @@ export async function openLeads(db, primary, now) {
     },
     250,
   );
+  const byStory = new Map(feed.map((h) => [h.$id, { ...h, origin: "Feed" }]));
+  for (const c of recent) {
+    const d = pageRights.get(c.$id);
+    if (
+      !d ||
+      d.license === "Unverified" ||
+      d.license === "Agreement" ||
+      c.host !== d.host ||
+      c.url !== d.url ||
+      c.revision !== d.revision ||
+      c.checked !== d.checked ||
+      fullId({ $id: c.story, digest: c.digest }) !== c.$id
+    )
+      continue;
+    const h = byStory.get(c.story);
+    if (h?.digest === c.digest && h.host === c.host) {
+      h.origin = "Feed and page";
+      if (h.direct === "-") h.direct = c.url;
+    } else
+      byStory.set(c.story, {
+        $id: c.story,
+        digest: c.digest,
+        host: c.host,
+        direct: c.url,
+        license: d.license,
+        origin: "Page",
+      });
+  }
+  const signals = [...byStory.values()];
   const stories = await rows(
     db,
     "newsStories",
@@ -87,10 +122,12 @@ export async function openLeads(db, primary, now) {
       host: h.host,
       agency: institution(h.host, primary, now),
       licenses: [],
+      origins: [],
       links: [],
       held: 0,
       issues: 0,
     };
+    if (!item.origins.includes(h.origin)) item.origins.push(h.origin);
     if (!item.licenses.includes(h.license)) item.licenses.push(h.license);
     const decision = decisions.get(fullId(s));
     if (
@@ -100,7 +137,10 @@ export async function openLeads(db, primary, now) {
       item.held++;
     else if (
       decision &&
-      (decision.reason !== "Eligible" || decision.license !== h.license)
+      (decision.reason !== "Eligible" ||
+        decision.license !== h.license ||
+        decision.host !== h.host ||
+        decision.url !== url)
     )
       item.issues++;
     else if (!item.links.includes(url)) item.links.push(url);

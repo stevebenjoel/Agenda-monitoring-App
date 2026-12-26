@@ -22,6 +22,8 @@ export const reasons = [
   "Third-party exception",
   "Purpose restricted",
   "Unsupported licence",
+  "Site licence only",
+  "Licence mismatch",
 ];
 export function policyFor(x, host, revision) {
   if (
@@ -43,6 +45,49 @@ export function permitsRead(p) {
     p && purposes.slice(0, 3).every((v) => p.purposes.split(",").includes(v))
   );
 }
+// Only normalize known CC deed suffixes. Unknown domains, query strings,
+// ports, credentials and additional paths must never become grants.
+function normalizeLicence(value) {
+  const raw = typeof value === "string" ? value.trim() : "-";
+  return raw
+    .replace(
+      /^(https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)|publicdomain\/(?:zero|mark))\/[134]\.0)\/deed(?:\.[a-zA-Z-]{2,12})?\/?$/,
+      "$1",
+    )
+    .replace(/\/$/, "");
+}
+function structuredLicence(value) {
+  if (typeof value === "string") return value;
+  const urls = [value?.["@id"], value?.url].filter(Boolean);
+  return urls.length &&
+    urls.every((x) => typeof x === "string" && x === urls[0])
+    ? urls[0]
+    : "-";
+}
+const articleTypes = ["Article", "NewsArticle", "Report", "ScholarlyArticle"];
+function articleType(value) {
+  return [value]
+    .flat()
+    .some(
+      (v) =>
+        typeof v === "string" &&
+        articleTypes.includes(v.replace(/^https?:\/\/schema\.org\//, "")),
+    );
+}
+function articleProperty(node) {
+  let bound = false;
+  for (let n = node.parentNode; n; n = n.parentNode) {
+    if (["aside", "nav", "figure", "footer", "blockquote"].includes(n.tagName))
+      return false;
+    if (n.attrs?.some((a) => a.name === "itemscope")) {
+      const type = n.attrs.find((a) => a.name === "itemtype")?.value;
+      if (bound || n.tagName !== "article" || !articleType(type)) return false;
+      bound = true;
+    }
+  }
+  return bound;
+}
+
 export function licenceHint(url) {
   if (
     /\/by-(nc|nd)|all rights reserved|noncommercial|non-commercial|noai/i.test(
@@ -50,7 +95,7 @@ export function licenceHint(url) {
     )
   )
     return "Restricted";
-  return licenses.get(String(url).trim().replace(/\/$/, "")) || "Unverified";
+  return licenses.get(normalizeLicence(url)) || "Unverified";
 }
 const licenses = new Map([
   ["https://creativecommons.org/licenses/by/3.0", "CC BY 3.0"],
@@ -77,8 +122,18 @@ export function decide(body, policy, grant) {
       set.add(v.trim().replace(/\s+/g, " "));
   };
   let incomplete = false;
+  let articleCount = 0;
+  let articleDeclaration = false;
   function walk(n) {
     const a = Object.fromEntries((n.attrs || []).map((v) => [v.name, v.value]));
+    if (n.tagName === "article") articleCount++;
+    if (
+      a.itemprop?.split(/\s+/).includes("license") &&
+      ["link", "a", "meta"].includes(n.tagName)
+    ) {
+      links.add((n.tagName === "meta" ? a.content : a.href) || "-");
+      if (articleProperty(n)) articleDeclaration = true;
+    }
     if (
       ["link", "a"].includes(n.tagName) &&
       a.rel?.toLowerCase().split(/\s+/).includes("license")
@@ -101,6 +156,8 @@ export function decide(body, policy, grant) {
           "license",
           "dc.license",
           "dcterms.license",
+          "dc.rights.license",
+          "dcterms.license.uri",
           "article:license",
         ].includes(field)
       ) {
@@ -121,11 +178,7 @@ export function decide(body, policy, grant) {
           : Array.isArray(obj?.["@graph"])
             ? obj["@graph"]
             : [obj]) {
-          if (
-            ["Article", "NewsArticle", "Report", "ScholarlyArticle"].includes(
-              item?.["@type"],
-            )
-          ) {
+          if (articleType(item?.["@type"])) {
             add(titles, item.headline || item.name);
             add(notices, item.copyrightNotice);
             for (const a of [item.author ?? []].flat()) {
@@ -134,15 +187,12 @@ export function decide(body, policy, grant) {
               add(names, name);
             }
           }
-          if (
-            item?.license &&
-            ["Article", "NewsArticle", "Report", "ScholarlyArticle"].includes(
-              item["@type"],
-            )
-          )
-            declared = true;
-          if (item?.license)
-            links.add(typeof item.license === "string" ? item.license : "-");
+          if (item?.license && articleType(item["@type"])) declared = true;
+          if (item?.license) {
+            const list = [item.license].flat();
+            if (!list.length) links.add("-");
+            for (const value of list) links.add(structuredLicence(value));
+          }
           if (String(item?.isAccessibleForFree).toLowerCase() === "false")
             restricted = true;
         }
@@ -168,24 +218,24 @@ export function decide(body, policy, grant) {
     for (const c of n.childNodes || []) walk(c);
   }
   walk(parse(body));
-  const ids = [...new Set([...links].map((v) => v.trim().replace(/\/$/, "")))];
+  const ids = [...new Set([...links].map(normalizeLicence))];
+  if (articleDeclaration && articleCount === 1) declared = true;
   const license =
     licenses.get(ids[0]) ||
     (!ids.length && policy.basis === "Agreement" ? "Agreement" : "Unverified");
   const evidence = licenses.has(ids[0]) ? ids[0] + "/" : grant.authority;
   let reason = "Eligible";
-  if (links.size && !declared) reason = "Unsupported licence";
-  else if (exception) reason = "Third-party exception";
+  if (exception) reason = "Third-party exception";
   else if (ids.length > 1) reason = "Conflicting licences";
   else if (restricted || /\/by-(?:nc|nd)/i.test(ids[0]))
     reason = "Restricted licence";
+  else if (links.size && !declared)
+    reason = licenses.has(ids[0]) ? "Site licence only" : "Unsupported licence";
   else if (!ids.length && policy.basis !== "Agreement")
     reason = "Missing licence";
-  else if (
-    license === "Unverified" ||
-    (policy.basis !== "Agreement" && policy.basis !== license)
-  )
-    reason = "Unsupported licence";
+  else if (license === "Unverified") reason = "Unsupported licence";
+  else if (policy.basis !== "Agreement" && policy.basis !== license)
+    reason = "Licence mismatch";
   // Shared reports may be translated, distributed and licensed. Do not send partial grants into this pipeline.
   else if (!purposes.every((v) => policy.purposes.split(",").includes(v)))
     reason = "Purpose restricted";

@@ -789,6 +789,7 @@ try {
   await page.getByText(/Active · 0 \/ 5 checks/).waitFor();
   await page.getByText(/Preview quality ·/).click();
   await page.getByText("No preview samples recorded.").waitFor();
+  await page.getByText("Skipped before allocation").waitFor();
   await page.getByText(/Open licence leads ·/).click();
   await page.getByText("Publisher policies to review").waitFor();
   await page.setViewportSize({ width: 360, height: 800 });
