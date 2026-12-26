@@ -19,7 +19,11 @@ export function rightsSummary(g, p, now) {
     access: !current
       ? "No current grant"
       : !permitsRead(p)
-        ? "Retrieval restricted"
+        ? ["discovery", "metadata"].every((use) =>
+            p.purposes.split(",").includes(use),
+          )
+          ? "Metadata only"
+          : "Retrieval restricted"
         : missing.length
           ? "Temporary read only"
           : "All uses recorded",

@@ -147,6 +147,9 @@ async function seed(schedule = true) {
   for (const host of hosts)
     await f.act({
       action: "newsPermission",
+      coverage: "Agreement",
+      attribution: "Credit author and publisher",
+      exceptions: "Exclude third party material",
       basis: "Agreement",
       purposes: [
         "discovery",

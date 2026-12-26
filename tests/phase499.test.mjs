@@ -1,3 +1,5 @@
+import { shortlist } from "../backend/research-review.mjs";
+import { readiness } from "../backend/preflight-news.mjs";
 import { entities, screen, signalKeys } from "../backend/local-research.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -206,6 +208,17 @@ async function prepared() {
     scope: scope(cfg),
     token: "-",
     consent: true,
+    fingerprint: shortlist(
+      (
+        await readiness(
+          f.db,
+          scope(cfg),
+          f.clock(),
+          await f.db.list("publisherRights"),
+          true,
+        )
+      ).ready,
+    ).fingerprint,
     confirmFive: true,
   };
   return { ...f, cfg, request };
@@ -237,6 +250,10 @@ test("simulation respects economy calls, permissions and fresh worker access wit
 });
 test("mock-only Luna benchmark pins five originals, stays off until separate fixture switch, and stops", async () => {
   const f = await prepared();
+  await assert.rejects(
+    f.act({ ...f.request, fingerprint: "stale" }),
+    /confirm the current five/,
+  );
   await f.act(f.request);
   await assert.rejects(f.act(f.request));
   assert.equal((await controls(f.db)).paid, false);

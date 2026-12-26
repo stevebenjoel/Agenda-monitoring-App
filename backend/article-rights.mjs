@@ -22,6 +22,7 @@ export const reasons = [
   "Third-party exception",
   "Purpose restricted",
   "Unsupported licence",
+  "Publisher policy review",
   "Site licence only",
   "Licence mismatch",
 ];
@@ -109,9 +110,10 @@ const licenses = new Map([
   ],
 ]);
 // Page metadata cannot grant network access. Only evaluate it after the operator and administrator gates.
-export function decide(body, policy, grant) {
+export function decide(body, policy, grant, review) {
   let exception = false,
     restricted = false;
+  const visible = [];
   const links = new Set();
   let declared = false;
   const names = new Set(),
@@ -215,9 +217,26 @@ export function decide(body, policy, grant) {
       )
     )
       restricted = true;
+    if (n.value) visible.push(n.value);
     for (const c of n.childNodes || []) walk(c);
   }
   walk(parse(body));
+  const noticesText = [...visible, ...notices, ...names]
+    .join(" ")
+    .normalize("NFKC")
+    .replace(/\s+/g, " ");
+  if (
+    /guest (?:post|column|author|contribution|contributor|writer|essay|opinion)|contributed by|provided by (?:reuters|associated press)|syndicat(?:ed|ion)|originally published (?:by|in|on|at)|republished (?:from|with)|reprinted (?:from|with)|third[- ]party (?:material|rights|content)|article invité|autor invitado|autor convidado/i.test(
+      noticesText,
+    )
+  )
+    exception = true;
+  if (
+    /all rights reserved|no (?:ai|text and data mining|reproduction|redistribution)|may not be (?:republished|reproduced)|permission required|tous droits réservés|todos (?:los derechos|os direitos) reservados/i.test(
+      noticesText,
+    )
+  )
+    restricted = true;
   const ids = [...new Set([...links].map(normalizeLicence))];
   if (articleDeclaration && articleCount === 1) declared = true;
   const license =
@@ -230,7 +249,14 @@ export function decide(body, policy, grant) {
   else if (restricted || /\/by-(?:nc|nd)/i.test(ids[0]))
     reason = "Restricted licence";
   else if (links.size && !declared)
-    reason = licenses.has(ids[0]) ? "Site licence only" : "Unsupported licence";
+    reason = !licenses.has(ids[0])
+      ? "Unsupported licence"
+      : review?.coverage === "Publisher" &&
+          review.host === grant.host &&
+          review.revision === grant.revision &&
+          policy.basis === license
+        ? "Publisher policy review"
+        : "Site licence only";
   else if (!ids.length && policy.basis !== "Agreement")
     reason = "Missing licence";
   else if (license === "Unverified") reason = "Unsupported licence";

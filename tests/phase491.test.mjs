@@ -21,6 +21,9 @@ const host = "press.example",
   url = "https://press.example/solar";
 const permit = {
   action: "newsPermission",
+  coverage: "Agreement",
+  attribution: "Credit author and publisher",
+  exceptions: "Exclude third party material",
   basis: "Agreement",
   purposes: [
     "discovery",

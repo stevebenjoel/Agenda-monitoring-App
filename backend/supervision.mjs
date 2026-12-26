@@ -1,3 +1,4 @@
+import { shortlist } from "./research-review.mjs";
 import { filterPreview, skipped } from "./preview-filter.mjs";
 import { luna } from "./openai.mjs";
 import { policy, modules } from "./economy.mjs";
@@ -95,6 +96,10 @@ export async function command(t, actor, x, now) {
       requireState(
         !jobs.length && x.confirmFive === true && (await isolated(t, p)),
         "Require an empty pilot, explicit five-article consent, direct Luna, economy mode and only the research module enabled.",
+      );
+      requireState(
+        !!x.fingerprint && shortlist(ready).fingerprint === x.fingerprint,
+        "Reload batch and confirm the current five articles.",
       );
       sample = ready.slice(0, 5).map(fullId);
       requireState(

@@ -23,6 +23,9 @@ const host = "press.example",
   cc = "https://creativecommons.org/licenses/by/3.0/";
 const grant = {
   action: "newsPermission",
+  coverage: "Article",
+  attribution: "Credit author and publisher",
+  exceptions: "Exclude third party material",
   host,
   state: "Approved",
   authority: "https://press.example/terms",

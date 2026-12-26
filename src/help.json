@@ -664,6 +664,7 @@
     "answer": "Feed approval alone cannot authorize original research. An administrator must document automated access for the exact host. The operator also allows that host on the worker. Legacy approvals need review before use.",
     "steps": [
       "Open Administration → Research Director → Original research → Publisher permissions. Verify the exact Publisher hostname and public Rights evidence URL without queries or secrets.",
+      "Select Evidence coverage and complete Attribution requirements and Exceptions and exclusions. Choose Agreement only for a documented agreement.",
       "Choose Approved only after checking the Required licence, permitted uses and exceptions. Permission expiry starts at midnight UTC on the first invalid day. Confirm and select Save permission.",
       "Re-entering the same hostname replaces its decision. Use Revoke to stop future processing. Review retention and any prior releases separately.",
       "Use Filter decisions to find requested, restricted, expiring or revoked entries. Update opens a fresh decision for that host. Check every permission again."
@@ -756,6 +757,7 @@
     "answer": "No. Administrators record follow-up locally. Requested, Restricted, revoked, expired and legacy records cannot authorize original research. Permission history retains earlier decisions.",
     "steps": [
       "In Original research → Publisher permissions enter the hostname, public evidence and review date. Select Requested or Restricted under Permission status and record only documented uses.",
+      "Select Evidence coverage and complete Attribution requirements and Exceptions and exclusions. Choose Agreement only for a documented agreement.",
       "Select Save permission. Contact the publisher separately. Check records expiring within 30 days and save a new decision on the same host after review.",
       "Use Filter decisions and open Permission history to compare revisions, evidence and expiry dates."
     ],
@@ -782,6 +784,7 @@
     "answer": "Yes. The worker can temporarily inspect an original with discovery, metadata and retrieval rights. The shared pipeline requires all eight uses before it caches or processes the article.",
     "steps": [
       "In Publisher permissions review Permitted uses for original research. Confirm cache, AI, translation, commercial and republication rights separately. Leave unsupported uses unchecked.",
+      "Select Evidence coverage and complete Attribution requirements and Exceptions and exclusions. Choose Agreement only for a documented agreement.",
       "Select Save permission and check Recent article rights decisions for Purpose restricted. Preview never generates paid news answers. Feed excerpts and other services have separate controls."
     ],
     "category": "Research & reports",
@@ -1389,7 +1392,7 @@
     "answer": "No. It needs separate administrator approval, direct Luna, economy mode, five eligible originals, an empty pilot and only the research module open. Approval expires within 24 hours.",
     "steps": [
       "With staff access open Administration, Research Director and Original research.",
-      "Review Five-article benchmark in pilot mode. Only with separate approval use Authorize five articles. Paid AI stays off until separately enabled. Use Revoke pilot authorization to stop the run. Compare claimed slots, tokens, drafts, holds and metered USD before any larger run."
+      "Check Candidate shortlist under Five-article benchmark in pilot mode. Only with separate approval use Authorize five articles. Paid AI stays off until separately enabled. Use Revoke pilot authorization to stop the run. Compare claimed slots, tokens, drafts, holds and metered USD before any larger run."
     ]
   },
   {
@@ -1398,7 +1401,7 @@
     "path": "/admin",
     "title": "Check licence declarations",
     "question": "Why can a CC BY link still be excluded?",
-    "answer": "Site licence only means the worker found a general link without a supported article declaration. It checks page metadata, structured article licences and scoped article microdata. Other rights checks still apply.",
+    "answer": "Site licence only means the worker found a general link without a supported article declaration. It checks page metadata, structured article licences and scoped article microdata. Other rights checks still apply. Publisher policy review means the badge matches a documented policy but article coverage remains unconfirmed.",
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
       "Inspect Recent article rights decisions. Check the licence version, author, title and exceptions. Ask for article-specific evidence when only a site link exists."
@@ -1462,6 +1465,78 @@
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
       "Select Reload batch and expand Preview quality. Compare the suggested action with Recent article rights decisions and Publisher permissions before a new preview."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "publisher-coverage",
+    "path": "/admin",
+    "title": "Assess publisher policies",
+    "question": "When does a publisher policy cover an article?",
+    "answer": "A matching site badge and documented policy produce Publisher policy review. The article stays excluded until coverage is established. A badge alone cannot grant rights.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Administrators can choose Publisher policy under Evidence coverage in Publisher permissions. Enter an exact-host policy page. Compare Recent article rights decisions after an authorized preview."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "article-exceptions",
+    "path": "/admin",
+    "title": "Investigate content exceptions",
+    "question": "Why was an article with an open licence excluded?",
+    "answer": "Guest contributions, syndicated text, third-party material and restrictive notices can block reuse. Automated checks can miss exceptions. Human review remains necessary.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Recent article rights decisions inspect Third-party exception or Restricted licence. Verify the author and original notice before any new review."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "priority-sources",
+    "path": "/admin",
+    "title": "Find alternative sources",
+    "question": "Where can I find alternative development sources?",
+    "answer": "Priority sources ranks reviewed primary records, institutional matches and licence leads. An empty list means no matching records in the reviewed data.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Priority sources. Compare the publisher and the evidence link where available. Administrators can select Review to inspect permissions. No source is automatically approved."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "metadata-signals",
+    "path": "/admin",
+    "title": "Review feed metadata",
+    "question": "Can I find development leads without retrieving articles?",
+    "answer": "Metadata signals uses permitted direct feed headlines and summaries locally. It shows up to ten leads from the latest 100 news records. Leads cannot verify claims or change scores.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Metadata signals and check the country, topics and possible goals. If empty, check the active feed, discovery and metadata permissions, holds and licence conflicts."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "evidence-notes",
+    "path": "/admin",
+    "title": "Record rights evidence",
+    "question": "What evidence must I record with a permission?",
+    "answer": "Administrators record scope, public evidence, expiry, attribution and exceptions with each new decision. Earlier revisions can lack notes.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "In Publisher permissions select Evidence coverage and the Required licence. Complete Attribution requirements and Exceptions and exclusions without secrets. Verify permitted uses and Permission expiry, select Save permission and inspect Permission history."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "candidate-shortlist",
+    "path": "/admin",
+    "title": "Inspect benchmark candidates",
+    "question": "Can the benchmark substitute another article after review?",
+    "answer": "Approval is tied to five distinct eligible originals. A changed selection requires fresh review. The shortlist spends nothing and creates no authorization.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Review Candidate shortlist under Five-article benchmark. If fewer than five appear, check screening results and Reload batch after authorized checks. Only administrators can authorize the reviewed five. Paid AI requires separate activation."
     ]
   }
 ]

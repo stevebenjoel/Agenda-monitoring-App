@@ -8,6 +8,9 @@ const host = "press.example",
   url = "https://" + host + "/feed";
 export const grant = {
   action: "newsPermission",
+  coverage: "Article",
+  attribution: "Credit author and publisher",
+  exceptions: "Exclude third party material",
   host,
   authority: "https://press.example/policy",
   expires: "2030-01-01",

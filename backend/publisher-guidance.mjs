@@ -11,6 +11,8 @@ const guidance = {
     "Review the host, current permission revision and retrieval scope.",
   "Feed licence conflict":
     "Reconcile the original feed and page declarations before another check.",
+  "Publisher policy review":
+    "A documented publisher policy matches the site badge. Verify article coverage and exceptions separately before reuse.",
   "Site licence only":
     "A general licence link cannot establish article rights. Request an article-specific declaration.",
   "Licence mismatch":

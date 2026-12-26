@@ -8,6 +8,14 @@ export default {
           includeDependenciesRecursively: false,
           groups: [
             {
+              name: "participation",
+              test: /[\\/](HostedImpact|HostedAwards)\.tsx$/,
+            },
+            {
+              name: "indicator-tools",
+              test: /[\\/](RegistrySelection|IndicatorField|IndicatorAtlas|Registry|registryClient)\.(tsx|ts)$/,
+            },
+            {
               name: "publications",
               test: /[\\/](Press|Publications|Dispatches|Hall)\.tsx$/,
             },

@@ -28,6 +28,23 @@ type Grant = {
 };
 const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
+  shortlist?: {
+    items: { country: string; url: string }[];
+    fingerprint: string | null;
+  };
+  alternatives?: {
+    host: string;
+    agency: string | null;
+    link?: string;
+    signals: string[];
+  }[];
+  metadata?: {
+    host: string;
+    country: string;
+    url: string;
+    topics: string[];
+    goals: number[];
+  }[];
   guidance?: Record<string, string>;
   runs: {
     skipped?: Record<string, number>;
@@ -88,6 +105,7 @@ export type PilotInfo = {
     };
   };
   history: {
+    review?: { coverage: string; attribution: string; exceptions: string };
     host: string;
     revision: number;
     state: string;
@@ -440,6 +458,23 @@ export function Pilot({
           <p>Administrator or auditor access and worker pricing required.</p>
         )}
         <h3>Five-article benchmark</h3>
+        <h4>Candidate shortlist · {d.shortlist?.items.length || 0}/5</h4>
+        <ol>
+          {d.shortlist?.items.map((s) => (
+            <li key={s.url}>
+              {s.country} ·{" "}
+              <a href={s.url} target="_blank" rel="noreferrer">
+                {s.url}
+              </a>
+            </li>
+          ))}
+        </ol>
+        {!d.shortlist?.fingerprint && (
+          <p>
+            Five distinct eligible originals are required. Reload batch after
+            new checks.
+          </p>
+        )}
         <p>
           Uses the first five eligible pilot slots. Requires direct Luna,
           economy mode, an empty pilot, and only original research enabled among
@@ -462,9 +497,11 @@ export function Pilot({
           !d.selected &&
           pilot?.state !== "Active" && (
             <form
+              key={d.shortlist?.fingerprint || "waiting"}
               onSubmit={(e) => {
                 e.preventDefault();
                 void save("newsBenchmark", {
+                  fingerprint: d.shortlist?.fingerprint,
                   scope: d.runs.scope,
                   token: pilot?.token || "-",
                   confirmFive: true,
@@ -478,6 +515,7 @@ export function Pilot({
               <button
                 disabled={
                   !available ||
+                  !d.shortlist?.fingerprint ||
                   d.eligible < 5 ||
                   !d.assessment.simulations?.find((s) => s.count === 5)?.fits
                 }
@@ -527,6 +565,50 @@ export function Pilot({
           </form>
         )}
       </section>
+      <details>
+        <summary>Metadata signals · {d.metadata?.length || 0}</summary>
+        <p>
+          Local screening of permitted feed headlines and summaries. These leads
+          cannot change scores or verify claims.
+        </p>
+        {!d.metadata?.length && (
+          <p>No matching signal in the latest 100 feed and news records.</p>
+        )}
+        {d.metadata?.map((s) => (
+          <p key={s.url}>
+            <a href={s.url} target="_blank" rel="noreferrer">
+              {s.host}
+            </a>{" "}
+            · {s.country} · {s.topics.join(", ")}{" "}
+            {s.goals.length > 0 && " · Goals " + s.goals.join(", ")}
+          </p>
+        ))}
+      </details>
+      <details>
+        <summary>Priority sources · {d.alternatives?.length || 0}</summary>
+        <p>
+          Check ownership and terms before approval. A match does not grant
+          access.
+        </p>
+        {!d.alternatives?.length && (
+          <p>No matching primary sources, institutions or licence leads.</p>
+        )}
+        {d.alternatives?.map((s) => (
+          <div className="publisherReview" key={s.host}>
+            <strong>{s.agency || s.host}</strong> · {s.signals.join(", ")}{" "}
+            {s.link && (
+              <a href={s.link} target="_blank" rel="noreferrer">
+                {s.host}
+              </a>
+            )}{" "}
+            {admin && (
+              <button className="plain" onClick={() => review(s.host)}>
+                Review {s.host}
+              </button>
+            )}
+          </div>
+        ))}
+      </details>
       <details>
         <summary>Open licence leads · {d.open.length} publishers</summary>
         <p>
@@ -819,6 +901,32 @@ export function Pilot({
               />
             </label>
             <label>
+              Evidence coverage
+              <select name="coverage">
+                <option value="Article">Individual articles</option>
+                <option value="Publisher">Publisher policy</option>
+                <option value="Agreement">Agreement</option>
+              </select>
+            </label>
+            <p>
+              For a publisher policy use a terms page on the exact host. A
+              general badge still requires article review. Use Agreement only
+              with documented host-wide rights.
+            </p>
+            <label>
+              Attribution requirements
+              <input
+                required
+                name="attribution"
+                minLength={8}
+                maxLength={400}
+              />
+            </label>
+            <label>
+              Exceptions and exclusions
+              <input required name="exceptions" minLength={8} maxLength={400} />
+            </label>
+            <label>
               Rights evidence URL
               <input required name="authority" type="url" maxLength={512} />
             </label>
@@ -843,6 +951,15 @@ export function Pilot({
         </p>
         {d.history.map((h) => (
           <p key={h.host + h.revision}>
+            {h.review ? (
+              <>
+                {h.review.coverage} · Attribution: {h.review.attribution} ·
+                Exceptions: {h.review.exceptions}
+                <br />
+              </>
+            ) : (
+              "No coverage notes · "
+            )}
             {h.host} · v{h.revision} ·{" "}
             {h.state === "Scoped" ? "Approved" : h.state} · {h.basis} ·{" "}
             {h.purposes} · {h.at?.slice(0, 10)} · ends {h.expires.slice(0, 10)}{" "}

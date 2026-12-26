@@ -183,10 +183,16 @@ export function verify(text, source) {
   );
   assert.equal(
     local.length,
-    169,
+    175,
     "Local feature count changed. Review feature IDs.",
   );
   for (const id of [
+    "TERMS-4911",
+    "EXCEPT-4911",
+    "SOURCES-4911",
+    "META-4911",
+    "NOTES-4911",
+    "FIVE-4911",
     "DECL-4910",
     "LINK-4910",
     "DEDUP-4910",

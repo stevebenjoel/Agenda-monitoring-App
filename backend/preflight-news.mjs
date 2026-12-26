@@ -1,3 +1,4 @@
+import { evidenceRecord } from "./research-review.mjs";
 import { screen } from "./local-research.mjs";
 import { parse } from "parse5";
 import { cleanUrl } from "./feeds.mjs";
@@ -7,6 +8,7 @@ import { analysisId, fullId, storyDigest, rows } from "./news-projects.mjs";
 import { readingLanguage, permits } from "./news-analysis.mjs";
 import { sourceText, originalMessages, sha } from "./original.mjs";
 import {
+  purposes,
   policyFor,
   policyId,
   permitsRead,
@@ -21,7 +23,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.10",
+      "49.11",
       cfg.policy.input,
       cfg.policy.output,
       cfg.policy.perRun,
@@ -83,6 +85,12 @@ export async function permission(t, actor, x, now) {
     reviewer: actor.account,
     revision: x.revision + 1,
   };
+  if (!revoke)
+    await t.add(
+      "rightsEvidence",
+      policyId(host, data.revision),
+      evidenceRecord(x, data),
+    );
   await t.add("rightsPolicies", policyId(host, data.revision), {
     ...data,
     ...(revoke
@@ -348,7 +356,11 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
     if (!validGrant(active, time()) || active.revision !== grant.revision)
       return record("Permission missing or expired");
     const { body } = await cfg.read(url, { Accept: "text/html" });
-    decision = decide(body, policy, grant);
+    const review = await db.get(
+      "rightsEvidence",
+      policyId(host, grant.revision),
+    );
+    decision = decide(body, policy, grant, review);
     if (decision.reason !== "Eligible") return record(decision.reason);
     if (conflicts(hint, s.digest, decision.license))
       return record("Feed licence conflict");
@@ -486,6 +498,7 @@ export async function readiness(
 ) {
   const counts = {},
     ready = [],
+    urls = new Set(),
     hashes = new Set(),
     covered = new Set();
   if (!fingerprint) return { counts, ready, covered: 0 };
@@ -531,7 +544,12 @@ export async function readiness(
       "articleRights",
       page.map((r) => r.$id),
     );
-    const [hints, credits, jobs, stories, cache] = await Promise.all([
+    const [policies, hints, credits, jobs, stories, cache] = await Promise.all([
+      rows(
+        db,
+        "rightsPolicies",
+        page.map((r) => policyId(r.host, r.revision)),
+      ),
       rows(
         db,
         "feedLicences",
@@ -581,18 +599,35 @@ export async function readiness(
         used.add(j.sourceHash);
     for (const r of page) {
       if (jobs.has(r.$id)) continue;
+      const normalized = articleURL(r.url, r.host);
+      const identity = normalized ? new URL(normalized) : null;
+      identity?.searchParams.sort();
       let reason = r.reason;
       if (reason === "Eligible") {
         const g = byHost.get(r.host),
+          p = policies.get(policyId(r.host, r.revision)),
           s = stories.get(r.story);
         if (
+          !identity ||
           !validGrant(g, now) ||
+          !p ||
+          p.state !== g.state ||
+          p.authority !== g.authority ||
+          p.host !== g.host ||
+          p.revision !== g.revision ||
+          p.expires !== g.expires ||
+          !purposes.every((use) => p.purposes.split(",").includes(use)) ||
+          (p.basis !== "Agreement" &&
+            p.basis !== decisions.get(r.$id)?.license) ||
           g.revision !== r.revision ||
           !bound(r, decisions.get(r.$id), credits.get(r.$id))
         )
           reason = "Permission missing or expired";
         else if (
-          now - Date.parse(r.checked) >= day ||
+          !(
+            now - Date.parse(r.checked) >= 0 &&
+            now - Date.parse(r.checked) < day
+          ) ||
           !s ||
           fullId(s) !== r.$id ||
           storyDigest(s) !== s.digest ||
@@ -613,10 +648,19 @@ export async function readiness(
           charges.get(analysisId(s))?.state === "Reserved"
         )
           reason = "Charge held";
-        else if (hashes.has(r.sourceHash) || used.has(r.sourceHash))
+        else if (
+          urls.has(identity.href) ||
+          hashes.has(r.sourceHash) ||
+          used.has(r.sourceHash)
+        )
           reason = "Duplicate";
         else {
-          ready.push({ ...s, url: r.url });
+          urls.add(identity.href);
+          ready.push({
+            ...s,
+            url: r.url,
+            reviewBinding: key(r.url, r.sourceHash, r.revision, r.scope),
+          });
           hashes.add(r.sourceHash);
           covered.add(s.country);
         }

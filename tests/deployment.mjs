@@ -755,6 +755,16 @@ try {
   await page.getByText(/Publisher permissions ·/).click();
   await page.getByLabel("Filter decisions").selectOption("Requested");
   await page.getByLabel("Required licence").selectOption("CC BY 3.0");
+  await page.getByText(/Metadata signals ·/).click();
+  await page.getByText(/Priority sources ·/).click();
+  await page.getByText(/Candidate shortlist · 0/).waitFor();
+  await page.getByLabel("Evidence coverage").selectOption("Publisher");
+  await page
+    .getByLabel("Attribution requirements")
+    .fill("Include the credited author");
+  await page
+    .getByLabel("Exceptions and exclusions")
+    .fill("Exclude syndicated stories");
   await page.getByLabel("Publisher hostname").fill("publisher.example");
   await page
     .getByLabel("Rights evidence URL")
@@ -781,6 +791,15 @@ try {
   await page.getByLabel(/I checked the evidence and exceptions/).check();
   await click("Save permission");
   await page.getByText(/Publisher permissions · 1/).waitFor();
+  const historyPanel = page
+    .locator("details")
+    .filter({ has: page.getByText("Permission history", { exact: true }) })
+    .last();
+  if (!(await historyPanel.evaluate((el) => el.open)))
+    await page.getByText("Permission history", { exact: true }).click();
+  await page
+    .getByText(/Include the credited author.*Exclude syndicated stories/)
+    .waitFor();
   await page.getByText(/Publisher permissions · 1/).click();
   await page.getByText(/All uses recorded/).waitFor();
   await page.getByLabel("Preview limit").selectOption("5");
