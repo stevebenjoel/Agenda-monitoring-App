@@ -1,3 +1,4 @@
+import { MetadataReview, type Archive } from "./MetadataReview";
 import { Sources, type Source } from "./Primary";
 import { useState, useRef, type FormEvent } from "react";
 type ResearchRun = {
@@ -28,6 +29,7 @@ type Grant = {
 };
 const usd = (n: number) => "$" + (n / 1000000).toFixed(6);
 export type PilotInfo = {
+  archive?: Archive;
   shortlist?: {
     items: { country: string; url: string }[];
     fingerprint: string | null;
@@ -105,7 +107,12 @@ export type PilotInfo = {
     };
   };
   history: {
-    review?: { coverage: string; attribution: string; exceptions: string };
+    review?: {
+      publications?: string;
+      coverage: string;
+      attribution: string;
+      exceptions: string;
+    };
     host: string;
     revision: number;
     state: string;
@@ -154,6 +161,8 @@ export type PilotInfo = {
 };
 export function Pilot({
   data: d,
+  metadataAfter,
+  pageArchive,
   browse,
   sourceAfter,
   admin,
@@ -162,6 +171,8 @@ export function Pilot({
   after,
 }: {
   data: PilotInfo;
+  metadataAfter: string;
+  pageArchive: (v: string) => void;
   browse: (s: string) => void;
   sourceAfter: string;
   admin: boolean;
@@ -169,6 +180,8 @@ export function Pilot({
   move: (v: string) => void;
   after: string;
 }) {
+  const approved = (g: Grant) =>
+    g.state === "Scoped" || g.state === "Publication";
   const stats = d.runs.benchmark;
   const [maximum, limit] = useState(5);
   const [host, setHost] = useState("");
@@ -188,7 +201,7 @@ export function Pilot({
         ? "Legacy"
         : Date.parse(g.expires) <= Date.now()
           ? "Expired"
-          : g.state === "Scoped"
+          : approved(g)
             ? Date.parse(g.expires) - Date.now() <= 30 * 86400000
               ? "Expiring"
               : "Approved"
@@ -294,6 +307,13 @@ export function Pilot({
             ))}
           </ul>
         </>
+      )}
+      {d.archive && (
+        <MetadataReview
+          data={d.archive}
+          move={pageArchive}
+          after={metadataAfter}
+        />
       )}
       <section className="supervised">
         <h3>Controlled preview</h3>
@@ -801,7 +821,7 @@ export function Pilot({
               {g.host} ·{" "}
               {g.state === "Approved"
                 ? "Legacy · renew"
-                : g.state !== "Scoped"
+                : !approved(g)
                   ? g.state
                   : Date.parse(g.expires) <= Date.now()
                     ? "Expired"
@@ -903,10 +923,24 @@ export function Pilot({
             <label>
               Evidence coverage
               <select name="coverage">
-                <option value="Article">Individual articles</option>
+                <option value="Article">Article declarations</option>
+                <option value="Publication">Exact publications</option>
                 <option value="Publisher">Publisher policy</option>
                 <option value="Agreement">Agreement</option>
               </select>
+            </label>
+            <p>
+              Exact publications limits this host to the URLs below. Saving
+              replaces the previous host decision. Article checks still apply.
+            </p>
+            <label>
+              Publication URLs (one per line)
+              <textarea
+                name="publications"
+                rows={3}
+                maxLength={2600}
+                placeholder="Up to five exact HTTPS URLs without queries or fragments"
+              />
             </label>
             <p>
               For a publisher policy use a terms page on the exact host. A
@@ -954,7 +988,7 @@ export function Pilot({
             {h.review ? (
               <>
                 {h.review.coverage} · Attribution: {h.review.attribution} ·
-                Exceptions: {h.review.exceptions}
+                Exceptions: {h.review.exceptions} {h.review.publications}
                 <br />
               </>
             ) : (

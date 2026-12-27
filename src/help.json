@@ -667,7 +667,8 @@
       "Select Evidence coverage and complete Attribution requirements and Exceptions and exclusions. Choose Agreement only for a documented agreement.",
       "Choose Approved only after checking the Required licence, permitted uses and exceptions. Permission expiry starts at midnight UTC on the first invalid day. Confirm and select Save permission.",
       "Re-entering the same hostname replaces its decision. Use Revoke to stop future processing. Review retention and any prior releases separately.",
-      "Use Filter decisions to find requested, restricted, expiring or revoked entries. Update opens a fresh decision for that host. Check every permission again."
+      "Use Filter decisions to find requested, restricted, expiring or revoked entries. Update opens a fresh decision for that host. Check every permission again.",
+      "Use Exact publications and list every approved Publication URL when only specific works are covered."
     ],
     "category": "Research & reports",
     "path": "/admin"
@@ -1512,7 +1513,8 @@
     "answer": "Metadata signals uses permitted direct feed headlines and summaries locally. It shows up to ten leads from the latest 100 news records. Leads cannot verify claims or change scores.",
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
-      "Open Metadata signals and check the country, topics and possible goals. If empty, check the active feed, discovery and metadata permissions, holds and licence conflicts."
+      "Open Metadata signals and check the country, topics and possible goals. If empty, check the active feed, discovery and metadata permissions, holds and licence conflicts.",
+      "For older records open Archive leads under Research productivity."
     ]
   },
   {
@@ -1524,7 +1526,8 @@
     "answer": "Administrators record scope, public evidence, expiry, attribution and exceptions with each new decision. Earlier revisions can lack notes.",
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
-      "In Publisher permissions select Evidence coverage and the Required licence. Complete Attribution requirements and Exceptions and exclusions without secrets. Verify permitted uses and Permission expiry, select Save permission and inspect Permission history."
+      "In Publisher permissions select Evidence coverage and the Required licence. Complete Attribution requirements and Exceptions and exclusions without secrets. Verify permitted uses and Permission expiry, select Save permission and inspect Permission history.",
+      "Use Exact publications and list every approved Publication URL when only specific works are covered."
     ]
   },
   {
@@ -1537,6 +1540,102 @@
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
       "Review Candidate shortlist under Five-article benchmark. If fewer than five appear, check screening results and Reload batch after authorized checks. Only administrators can authorize the reviewed five. Paid AI requires separate activation."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "historical-screening",
+    "path": "/admin",
+    "title": "Review archived metadata",
+    "question": "Can I find leads outside the latest 100 records?",
+    "answer": "Archive leads rechecks permitted candidates from earlier worker scans. Withdrawn rights, revised items and reservations can leave an empty page.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Use Reload batch, then open Archive leads. Use Older leads or First leads to page through candidates. Metadata signals still covers only the latest 100 records."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "continuous-screening",
+    "path": "/admin",
+    "title": "Monitor continuous screening",
+    "question": "How are new feed records processed?",
+    "answer": "The worker checks recent items and resumes an archive scan. Missed bursts and changed permissions are revisited on later passes. A pause stops scanning.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Check Last worker check and complete passes under Research productivity. If missing, verify the worker deployment and collection status. Reload batch to refresh."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "institutional-directory",
+    "path": "/admin",
+    "title": "Inspect institutional sources",
+    "question": "Does a directory match approve a publisher?",
+    "answer": "No. Institutional domain matches count references. Several references can describe one publication. No match establishes ownership or rights.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Expand Institutional directory and compare direct and indirect counts. Check official terms and use Publisher permissions for a separate decision."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "exact-publications",
+    "path": "/admin",
+    "title": "Limit rights to publications",
+    "question": "Can I restrict permission to individual works?",
+    "answer": "Yes. Exact publications replaces the current host decision with a restricted list. All article checks, permitted uses and worker host restrictions still apply.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Administrators choose Exact publications under Evidence coverage in Publisher permissions. Enter one to five different HTTPS Publication URLs on that host, one per line without queries or fragments. Complete the licence and evidence fields. Select Save permission and verify Permission history."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "official-connectors",
+    "path": "/admin",
+    "title": "Check official series",
+    "question": "Does screening trigger new statistical downloads?",
+    "answer": "No. The worker can prioritize matching World Bank or UN indicators already due for refresh. Missing observations and unavailable or mismatched series cannot support a comparison.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Archive leads and inspect linked WDI or UN observations. Check the source, indicator, year and unit before using a comparison."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "local-claims",
+    "path": "/admin",
+    "title": "Inspect local claims",
+    "question": "What does a project milestone mean?",
+    "answer": "Dates, quantities and milestones are tentative signals from permitted metadata. Negative or mixed wording needs context. Missing details are left unresolved.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Archive leads and inspect the source link and extracted details. Confirm the reporting period and distinguish plans from completed work."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "metadata-comparison",
+    "path": "/admin",
+    "title": "Check claim comparisons",
+    "question": "Is a consistent figure verified evidence?",
+    "answer": "No. Comparisons require an explicit indicator, AU country, period, value and compatible unit. A different source domain alone cannot establish independence.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Archive leads compare Consistent or Conflict with current official records. Check source ownership, method and scope. No independent comparison available means the lead needs further research."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "research-productivity",
+    "path": "/admin",
+    "title": "Track research productivity",
+    "question": "How much does local screening save?",
+    "answer": "Local screening makes no paid calls. The one-call-per-screen scenario is illustrative. Actual savings depend on which articles would otherwise have used AI.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Research productivity compare Archive coverage, Screened locally, Potential leads, held and excluded records. Last-scan totals can differ from currently permitted leads. Check AI costs separately for actual charges."
     ]
   }
 ]

@@ -7,6 +7,7 @@ export default {
         codeSplitting: {
           includeDependenciesRecursively: false,
           groups: [
+            { name: "icons", test: /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]/ },
             {
               name: "participation",
               test: /[\\/](HostedImpact|HostedAwards)\.tsx$/,

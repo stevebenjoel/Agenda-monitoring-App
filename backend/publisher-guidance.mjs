@@ -1,5 +1,7 @@
 // Fixed operator guidance. No publisher-supplied markup or automatic approvals.
 const guidance = {
+  "Publication excluded":
+    "Compare the resolved URL with the current list under Permission history. Unlisted works remain blocked.",
   "Charge held":
     "Review the original charge in News reservations. Keep unresolved holds and avoid replay.",
   Duplicate:

@@ -1,3 +1,4 @@
+import { archiveTick } from "./metadata-archive.mjs";
 import { enabled, configure } from "./economy.mjs";
 import { registryTick } from "./registry.mjs";
 import { dispatchTick } from "./dispatches.mjs";
@@ -418,6 +419,7 @@ export function director(
   let registered = false;
   let failures = 0,
     nextReceipt = 0,
+    nextArchive = 0,
     nextNews = 0,
     nextTavily = 0,
     lastBeat = 0;
@@ -682,6 +684,14 @@ export function director(
         await requestTick(db, indicatorConfig, news, clock());
       if (indicatorConfig) await registryTick(db, indicatorConfig, send, clock);
       if (news) await corroborationTick(db, sweep, clock());
+      if (news && clock() >= nextArchive) {
+        nextArchive = clock() + 30000;
+        const priority = await archiveTick(db, news, clock());
+        if (indicatorConfig && priority?.size) {
+          indicatorConfig.priority ??= new Set();
+          for (const code of priority) indicatorConfig.priority.add(code);
+        }
+      }
     } catch (e) {
       if (e.code === 409) return;
       failures++;

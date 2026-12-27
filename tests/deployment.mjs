@@ -755,10 +755,16 @@ try {
   await page.getByText(/Publisher permissions ·/).click();
   await page.getByLabel("Filter decisions").selectOption("Requested");
   await page.getByLabel("Required licence").selectOption("CC BY 3.0");
+  await page.getByRole("heading", { name: "Research productivity" }).waitFor();
+  await page.getByText(/Archive leads ·/).click();
+  await page.getByText("Institutional directory", { exact: true }).click();
   await page.getByText(/Metadata signals ·/).click();
   await page.getByText(/Priority sources ·/).click();
   await page.getByText(/Candidate shortlist · 0/).waitFor();
-  await page.getByLabel("Evidence coverage").selectOption("Publisher");
+  await page.getByLabel("Evidence coverage").selectOption("Publication");
+  await page
+    .getByLabel(/Publication URLs/)
+    .fill("https://publisher.example/first");
   await page
     .getByLabel("Attribution requirements")
     .fill("Include the credited author");

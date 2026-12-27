@@ -10,6 +10,11 @@ export const agencies = {
   WHO: "who.int",
   ILO: "ilo.org",
   IRENA: "irena.org",
+  OECD: "oecd.org",
+  UNECA: "uneca.org",
+  UNHCR: "unhcr.org",
+  WFP: "wfp.org",
+  IMF: "imf.org",
   National: "",
 };
 

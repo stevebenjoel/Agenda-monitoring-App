@@ -1,3 +1,4 @@
+import { scoped } from "./publication-scope.mjs";
 import { purposes, permitsRead } from "./article-rights.mjs";
 import { storyDigest, rows, fullId, analysisId } from "./news-projects.mjs";
 import { institution } from "./institutions-index.mjs";
@@ -6,7 +7,7 @@ import { cleanUrl } from "./feeds.mjs";
 export function rightsSummary(g, p, now) {
   const missing = purposes.filter((v) => !p?.purposes.split(",").includes(v));
   const current =
-    g.state === "Scoped" &&
+    scoped(g) &&
     Date.parse(g.expires) > now &&
     p?.revision === g.revision &&
     p.host === g.host &&

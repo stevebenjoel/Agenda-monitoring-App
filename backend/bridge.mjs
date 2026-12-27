@@ -1,3 +1,4 @@
+import { archiveView } from "./metadata-archive.mjs";
 import { shortlist, alternatives, metadataReview } from "./research-review.mjs";
 import { publisherGuidance } from "./publisher-guidance.mjs";
 import { supervision } from "./supervision.mjs";
@@ -366,7 +367,9 @@ export async function researchView(db, query, actor, now) {
   }
   if (runs.Pilot?.state !== "Active")
     assessment.blockers.push("Administrator pilot authorization required");
-  const [open, metadata, evidence] = await Promise.all([
+  const markerArchive = query.get("metadataAfter");
+  requireReview(!markerArchive || /^[a-f0-9]{36}$/.test(markerArchive));
+  const [open, metadata, evidence, archive, exact] = await Promise.all([
     openLeads(db, primary, now),
     metadataReview(db, grants, policies, now),
     rows(
@@ -374,15 +377,27 @@ export async function researchView(db, query, actor, now) {
       "rightsEvidence",
       history.map((h) => h.$id),
     ),
+    archiveView(db, grants, policies, primary, now, markerArchive),
+    rows(
+      db,
+      "publicationScopes",
+      history.map((h) => h.$id),
+    ),
   ]);
   const reviewNotes = (host, revision) => {
     const entry = evidence.get(policyId(host, revision));
     if (entry?.host !== host || entry.revision !== revision) return;
     const { coverage, attribution, exceptions } = entry;
-    return { coverage, attribution, exceptions };
+    return {
+      coverage,
+      attribution,
+      exceptions,
+      publications: exact.get(policyId(host, revision))?.urls,
+    };
   };
   const pilot = {
     runs,
+    archive,
     shortlist: shortlist(ready),
     metadata,
     alternatives: alternatives(primary, discovery, open, now),

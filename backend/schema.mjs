@@ -1,9 +1,25 @@
-// v34 is additive. Positive integers specify bounded strings.
+// v35 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  publicationScopes: [{ host: 253, revision: num, urls: 2600 }, ["host"]],
+  metadataIndex: [
+    {
+      digest: hash,
+      outcome: 32,
+      agency: 64,
+      host: 253,
+      direct: flag,
+      checked: 24,
+    },
+    ["outcome", "agency", "checked", "outcome,checked"],
+  ],
+  metadataProgress: [
+    { cursor: id, cycles: num, checked: 24, next: 24, counts: 6000 },
+    [],
+  ],
   rightsEvidence: [
     {
       host: 253,

@@ -1,3 +1,5 @@
+import { scoped, covers } from "./publication-scope.mjs";
+import { extractClaim } from "./local-claims.mjs";
 import { Failure } from "./administration.mjs";
 import { key } from "./spending.mjs";
 import { cleanUrl } from "./feeds.mjs";
@@ -14,7 +16,7 @@ export function evidenceRecord(x, data) {
     v.length <= 400 &&
     !/[\x00-\x1f]/.test(v);
   if (
-    !["Article", "Publisher", "Agreement"].includes(coverage) ||
+    !["Article", "Publisher", "Agreement", "Publication"].includes(coverage) ||
     (coverage === "Agreement") !== (x.basis === "Agreement") ||
     !note(attribution) ||
     !note(exceptions) ||
@@ -36,12 +38,19 @@ export function evidenceRecord(x, data) {
 }
 
 // Only stored excerpts of active, reviewed direct feeds. Never fetch, retain prose or promote to evidence.
-export async function metadataReview(db, grants, policies, now) {
+export async function metadataReview(
+  db,
+  grants,
+  policies,
+  now,
+  batch,
+  outcomes = new Map(),
+) {
   const allowed = new Map();
   for (const g of grants) {
     const p = policies.get(policyId(g.host, g.revision));
     if (
-      g.state === "Scoped" &&
+      scoped(g) &&
       Date.parse(g.expires) > now &&
       p?.host === g.host &&
       p.revision === g.revision &&
@@ -53,7 +62,14 @@ export async function metadataReview(db, grants, policies, now) {
       allowed.set(g.host, p);
   }
   if (!allowed.size) return [];
-  const stories = await db.list("newsStories", {}, 100, "seen");
+  const stories = batch ?? (await db.list("newsStories", {}, 100, "seen"));
+  const exact = await rows(
+    db,
+    "publicationScopes",
+    grants
+      .filter((g) => g.state === "Publication")
+      .map((g) => policyId(g.host, g.revision)),
+  );
   const [sources, hints, holds, decisions] = await Promise.all([
     rows(
       db,
@@ -85,16 +101,22 @@ export async function metadataReview(db, grants, policies, now) {
       !cleanUrl(src.url) ||
       cleanUrl(s.url) !== s.url ||
       !s.url ||
-      storyDigest(s) !== s.digest ||
-      holds.get(analysisId(s))?.state === "Reserved" ||
-      holds.has(fullId(s))
+      storyDigest(s) !== s.digest
     )
       continue;
+    if (
+      holds.get(analysisId(s))?.state === "Reserved" ||
+      holds.has(fullId(s))
+    ) {
+      outcomes.set(s.$id, "Held");
+      continue;
+    }
     const host = new URL(s.url).hostname,
       p = allowed.get(host),
       d = decisions.get(fullId(s));
     if (
       !p ||
+      !covers(p, s.url, exact.get(policyId(host, p.revision))) ||
       new URL(src.url).hostname !== host ||
       found.has(s.url) ||
       (hint &&
@@ -113,19 +135,29 @@ export async function metadataReview(db, grants, policies, now) {
     )
       continue;
     const { topics, goals, priority } = screen(s);
-    if (priority)
+    const claim = extractClaim(s, now);
+    const candidate =
+      priority ||
+      claim.metric ||
+      (claim.stage !== "-" &&
+        claim.stage !== "Check context" &&
+        claim.amounts.length &&
+        topics.length);
+    outcomes.set(s.$id, candidate ? "Candidate" : "No signal");
+    if (candidate)
       found.set(s.url, {
         host,
         country: s.country,
         url: s.url,
         topics,
         goals,
-        priority,
+        priority: priority || 1,
+        claim,
       });
   }
   return [...found.values()]
     .sort((a, b) => b.priority - a.priority)
-    .slice(0, 10);
+    .slice(0, batch ? batch.length : 10);
 }
 
 export function alternatives(primary, discovery, open, now) {

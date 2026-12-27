@@ -1,3 +1,9 @@
+import {
+  scoped,
+  publicationList,
+  permittedURL,
+  covers,
+} from "./publication-scope.mjs";
 import { evidenceRecord } from "./research-review.mjs";
 import { screen } from "./local-research.mjs";
 import { parse } from "parse5";
@@ -23,7 +29,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.11",
+      "49.12",
       cfg.policy.input,
       cfg.policy.output,
       cfg.policy.perRun,
@@ -81,10 +87,20 @@ export async function permission(t, actor, x, now) {
     host,
     authority: revoke ? old.authority : x.authority,
     expires: revoke ? old.expires : iso(Date.parse(x.expires)),
-    state: x.state === "Approved" ? "Scoped" : x.state,
+    state:
+      x.state === "Approved"
+        ? x.coverage === "Publication"
+          ? "Publication"
+          : "Scoped"
+        : x.state,
     reviewer: actor.account,
     revision: x.revision + 1,
   };
+  if (!revoke) {
+    const list = publicationList(x, data);
+    if (list)
+      await t.add("publicationScopes", policyId(host, data.revision), list);
+  }
   if (!revoke)
     await t.add(
       "rightsEvidence",
@@ -110,7 +126,7 @@ export async function permission(t, actor, x, now) {
   });
 }
 export function validGrant(grant, now) {
-  return grant?.state === "Scoped" && Date.parse(grant.expires) > now;
+  return scoped(grant) && Date.parse(grant.expires) > now;
 }
 // Resolve only public, already discovered links. Never decode opaque IDs or run scripts.
 export function articleURL(url, host) {
@@ -232,6 +248,7 @@ export async function allowed(t, job, now) {
   return (
     validGrant(g, now) &&
     g.revision === check.revision &&
+    (await permittedURL(t, g, job.url)) &&
     (!job.sourceHash || job.sourceHash === check.sourceHash) &&
     bound(check, decision, await t.get("articleCredits", job.$id))
   );
@@ -259,7 +276,11 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
       const job = await t.get("fullResearch", id);
       if (cache) {
         const active = await t.get("publisherRights", grantId(host));
-        if (!validGrant(active, time()) || active.revision !== info.revision) {
+        if (
+          !validGrant(active, time()) ||
+          active.revision !== info.revision ||
+          !(await permittedURL(t, active, info.url))
+        ) {
           cache = null;
           reason = "Permission missing or expired";
         }
@@ -351,6 +372,8 @@ export async function inspectStory(db, cfg, s, now, prior, manual) {
     )
       return record("Unresolved link");
     if (!url) return record("Unresolved link");
+    if (!(await permittedURL(db, grant, url)))
+      return record("Publication excluded");
     info.url = url;
     const active = await db.get("publisherRights", grantId(host));
     if (!validGrant(active, time()) || active.revision !== grant.revision)
@@ -506,6 +529,7 @@ export async function readiness(
   if (!selection) {
     const exclusions = [
       ...reasons,
+      "Publication excluded",
       "Host disabled",
       "Publisher unknown",
       "Permission missing or expired",
@@ -543,6 +567,13 @@ export async function readiness(
       db,
       "articleRights",
       page.map((r) => r.$id),
+    );
+    const exact = await rows(
+      db,
+      "publicationScopes",
+      page
+        .filter((r) => byHost.get(r.host)?.state === "Publication")
+        .map((r) => policyId(r.host, r.revision)),
     );
     const [policies, hints, credits, jobs, stories, cache] = await Promise.all([
       rows(
@@ -610,6 +641,7 @@ export async function readiness(
         if (
           !identity ||
           !validGrant(g, now) ||
+          !covers(g, r.url, exact.get(policyId(r.host, r.revision))) ||
           !p ||
           p.state !== g.state ||
           p.authority !== g.authority ||

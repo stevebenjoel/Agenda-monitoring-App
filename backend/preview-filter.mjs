@@ -1,3 +1,4 @@
+import { permittedURL } from "./publication-scope.mjs";
 import { key, iso } from "./spending.mjs";
 import { fullId, analysisId, storyDigest } from "./news-projects.mjs";
 import { permits } from "./news-analysis.mjs";
@@ -5,6 +6,7 @@ import { localLink, validGrant, grantId } from "./preflight-news.mjs";
 import { policyId, permitsRead } from "./article-rights.mjs";
 
 export const exclusions = [
+  "Publication excluded",
   "Charge held",
   "Duplicate",
   "Conflicting link",
@@ -69,6 +71,8 @@ export async function filterPreview(t, run, cfg, s, host, now) {
     host,
   );
   if (link.blocked) return skip("Conflicting link");
+  if (!(await permittedURL(t, grant, link.url)))
+    return skip("Publication excluded");
   const url = identity(link.url || s.url);
   const id = key("preview-url", run.token, url);
   if (await t.get("previewFilters", id)) return skip("Duplicate");

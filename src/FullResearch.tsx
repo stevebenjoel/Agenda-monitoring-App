@@ -46,6 +46,7 @@ type Page = {
   items: Item[];
 };
 export default function FullResearch({ run, me }: { run: Run; me: Me }) {
+  const [metadataAfter, pageArchive] = useState("");
   const [sourceAfter, browse] = useState("");
   const [chargeAfter, move] = useState("");
   const [batch, choose] = useState("Pilot"),
@@ -65,6 +66,7 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
           filter,
           after,
           chargeAfter,
+          metadataAfter,
           sourceAfter,
         }),
     )
@@ -77,7 +79,7 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
     return () => {
       alive = false;
     };
-  }, [batch, filter, after, serial, chargeAfter, sourceAfter]);
+  }, [batch, filter, after, serial, chargeAfter, sourceAfter, metadataAfter]);
   async function save(action: string, fields: object) {
     if (await run({ op: "director", action, ...fields, consent: true })) {
       if (action === "reconcile") move("");
@@ -94,6 +96,8 @@ export default function FullResearch({ run, me }: { run: Run; me: Me }) {
       </p>
       {page?.pilot && (
         <Pilot
+          metadataAfter={metadataAfter}
+          pageArchive={pageArchive}
           data={page.pilot}
           browse={browse}
           sourceAfter={sourceAfter}

@@ -241,6 +241,12 @@ export async function registryTick(db, config, send, clock) {
       return;
     }
   }
+  // Prioritize only already-due series. Preserve retry order, leases and request frequency.
+  if (config.priority?.size) {
+    const rank = (m) => Number(!config.priority.has(m.code));
+    config.due.sort((a, b) => rank(a) - rank(b));
+    config.priority.clear();
+  }
   // Let UN work continue while the single bulk transfer runs.
   const waiting = bulk && (bulk.pending || (bulk.failed && now < bulk.next));
   const i = waiting ? config.due.findIndex((m) => m.provider !== "WDI") : 0;
