@@ -60,7 +60,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |OFFICIAL-4912|Check official series|backend/registry.mjs, src/MetadataReview.tsx|tests/phase4912.test.mjs, tests/public-qa.mjs — official-connectors|
 |CLAIMS-4912|Inspect local claims|backend/local-claims.mjs, src/MetadataReview.tsx|tests/phase4912.test.mjs, tests/public-qa.mjs — local-claims|
 |COMPARE-4912|Check claim comparisons|backend/local-claims.mjs, src/MetadataReview.tsx|tests/phase4912.test.mjs, tests/public-qa.mjs — metadata-comparison|
-|PRODUCTIVITY-4912|Track research productivity|backend/metadata-archive.mjs, src/MetadataReview.tsx|tests/phase4912.test.mjs, tests/public-qa.mjs — research-productivity|
+|PRODUCTIVITY-4912|Track research productivity|backend/sdk.mjs, backend/metadata-archive.mjs, src/MetadataReview.tsx|tests/phase4912.test.mjs, tests/public-qa.mjs — research-productivity|
 |TERMS-4911|Assess publisher policies|backend/article-rights.mjs, src/Pilot.tsx|tests/phase4911.test.mjs, tests/public-qa.mjs — publisher-coverage|
 |EXCEPT-4911|Investigate content exceptions|backend/article-rights.mjs, src/Pilot.tsx|tests/phase4911.test.mjs, tests/public-qa.mjs — article-exceptions|
 |SOURCES-4911|Find alternative sources|backend/research-review.mjs, src/Pilot.tsx|tests/phase4911.test.mjs, tests/public-qa.mjs — priority-sources|

@@ -70,11 +70,38 @@ export function repository(db, databaseId, transactionId) {
       return rows;
     },
     async count(t, where = {}) {
-      const queries = [
-        ...Object.entries(where).map(([k, v]) => Query.equal(k, [v])),
-        Query.limit(1),
-      ];
-      return (await db.listRows({ ...table(t), queries, total: true })).total;
+      const filters = Object.entries(where).map(([k, v]) =>
+        Query.equal(k, Array.isArray(v) ? v : [v]),
+      );
+      const { total } = await db.listRows({
+        ...table(t),
+        queries: [...filters, Query.limit(1)],
+        total: true,
+      });
+      // Self-hosted Appwrite caps totals. Skip the known prefix once, then
+      // count only overflow IDs in creation order so new arrivals append.
+      if (total !== 5000) return total;
+      let count = total;
+      let cursor;
+      const seen = new Set();
+      for (;;) {
+        const { rows } = await db.listRows({
+          ...table(t),
+          queries: [
+            ...filters,
+            Query.select(["$id"]),
+            Query.orderAsc("$createdAt"),
+            Query.limit(500),
+            cursor ? Query.cursorAfter(cursor) : Query.offset(total),
+          ],
+          total: false,
+        });
+        if (!rows.length) return count;
+        cursor = rows.at(-1).$id;
+        if (!cursor || seen.has(cursor)) throw new Error("Count cursor stalled");
+        seen.add(cursor);
+        count += rows.length;
+      }
     },
     async transaction(fn) {
       const { $id: id } = await db.createTransaction({ ttl: 60 });

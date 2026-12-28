@@ -1,4 +1,6 @@
 import test from "node:test";
+import { Query } from "node-appwrite";
+import { repository } from "../backend/sdk.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { sample, grant } from "./publisher-fixture.mjs";
@@ -351,4 +353,57 @@ test("permission expiry and actor checks cannot be bypassed through the archive"
   await assert.rejects(view(f, "&metadataAfter=invalid"));
   f.advance(5 * 365 * 86400000);
   assert.deepEqual((await view(f)).archive.leads, []);
+});
+
+test("archive counts include overflow beyond Appwrite's 5000 total", async () => {
+  for (const size of [4999, 5000, 5071, 5500, 6251]) {
+    let next = 5000;
+    let calls = 0;
+    const db = repository(
+      {
+        async listRows({ tableId, transactionId, queries, total }) {
+          assert.equal(tableId, "metadataIndex");
+          assert.equal(transactionId, "tx");
+          assert.ok(queries.includes(Query.equal("outcome", ["Excluded"])));
+          if (++calls === 1) {
+            assert.equal(total, true);
+            return { total: Math.min(5000, size) };
+          }
+          assert.equal(total, false);
+          assert.ok(queries.includes(Query.select(["$id"])));
+          assert.ok(queries.includes(Query.orderAsc("$createdAt")));
+          assert.ok(
+            queries.includes(
+              next === 5000
+                ? Query.offset(5000)
+                : Query.cursorAfter(String(next - 1)),
+            ),
+          );
+          const rows = [];
+          while (next < size && rows.length < 500)
+            rows.push({ $id: String(next++) });
+          return { rows };
+        },
+      },
+      "db",
+      "tx",
+    );
+    assert.equal(
+      await db.count("metadataIndex", { outcome: "Excluded" }),
+      size,
+    );
+    if (size < 5000) assert.equal(calls, 1);
+  }
+});
+
+test("archive counts reject stalled pages instead of reporting partial totals", async () => {
+  const db = repository(
+    {
+      async listRows({ total }) {
+        return total ? { total: 5000 } : { rows: [{ $id: "same" }] };
+      },
+    },
+    "db",
+  );
+  await assert.rejects(db.count("newsStories"), /Count cursor stalled/);
 });

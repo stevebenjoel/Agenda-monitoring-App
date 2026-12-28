@@ -1632,10 +1632,10 @@
     "path": "/admin",
     "title": "Track research productivity",
     "question": "How much does local screening save?",
-    "answer": "Local screening makes no paid calls. The one-call-per-screen scenario is illustrative. Actual savings depend on which articles would otherwise have used AI.",
+    "answer": "Archive coverage counts indexed stories, including held and excluded records, against all stored stories, even beyond 5,000. Screened locally counts potential leads and no-signal results. Local screening makes no paid calls. The one-call-per-screen scenario is illustrative. Actual savings depend on which articles would otherwise have used AI.",
     "steps": [
       "With research staff access open Administration, Research Director and Original research.",
-      "Under Research productivity compare Archive coverage, Screened locally, Potential leads, held and excluded records. Last-scan totals can differ from currently permitted leads. Check AI costs separately for actual charges."
+      "Select Reload batch to refresh Research productivity. New arrivals may await indexing. Compare Archive coverage, Screened locally, Potential leads, held and excluded records. Last-scan totals can differ from currently permitted leads. Check AI costs separately for actual charges."
     ]
   }
 ]
