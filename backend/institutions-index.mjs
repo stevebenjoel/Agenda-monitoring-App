@@ -14,6 +14,9 @@ export const agencies = {
   UNECA: "uneca.org",
   UNHCR: "unhcr.org",
   WFP: "wfp.org",
+  UNFPA: "unfpa.org",
+  IFAD: "ifad.org",
+  UNEP: "unep.org",
   IMF: "imf.org",
   National: "",
 };

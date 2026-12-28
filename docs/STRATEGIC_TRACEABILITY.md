@@ -1,4 +1,6 @@
-# Phase 49.3 • Strategic crosswalk
+# Strategic crosswalk
+
+[Phase 49.13](PHASE49_13.md) extends source governance (EXPAND-4913, EXCLUDE-4913, HOLD-4913), multilingual research and corroboration (LANG-4913, FAMILIES-4913, BRIEF-4913) and operational transparency (YIELD-4913, GUARDS-4913). See tests/phase4913.test.mjs. New publisher permissions, measured live yield and human verification remain separate acceptance steps.
 
 [AI reliability and deployment oversight](PHASE49_3.md) extends expenditure governance (CREDIT-493, STOP-493, METER-493), safe automation (FAULT-493, TIMEOUT-493, RETRY-493, RECOVER-493) and operator oversight (DEPLOY-493). See tests/phase493.test.mjs and tests/full-research.test.mjs. Real provider access, historic receipts and matching production builds need live evidence.
 

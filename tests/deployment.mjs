@@ -746,6 +746,13 @@ try {
   await click("Original research");
   await page.getByText(/selected .* validated drafts/).waitFor();
   await page.getByRole("heading", { name: "Pilot readiness" }).waitFor();
+  await page.getByText("Screening review", {exact:true}).click();
+  await click("Review Held");
+  await page.getByText(/Held . current checks/).waitFor();
+  await click("Review Excluded");
+  await page.getByText(/Excluded . current checks/).waitFor();
+  await click("Return to leads");
+  await page.getByText("Screening review", {exact:true}).click();
   await page.getByText(/Publisher discovery ·/).click();
   await page.getByLabel("Discovery filter").selectOption("Institutional");
   await page

@@ -22,7 +22,22 @@ const stages = [
     /\b(completed|commissioned|opened|delivered|inaugurated|inaugurado|inaugurée?)\b/i,
   ],
 ];
-const negative = /\b(not|never|denied|failed|no|pas|não|sin)\b/i;
+const negative =
+  /\b(not|never|denied|failed|no|pas|não|sin|jamais|nunca|bado|haijafunguliwa|hakuna)\b|(?<!\p{L})(لم|ليس|لا)(?!\p{L})/iu;
+// Unicode boundaries also handle accented endings and Arabic script.
+const milestones = {
+  Cancelled: "annulé|annulée|cancelada|imefutwa|ألغيت",
+  Delayed: "reporté|reportée|adiada|imeahirishwa|تأجيل",
+  Proposed: "prévu|prévue|proposé|previsto|planejado|inatarajiwa|سيتم",
+  Approved: "approuvé|approuvée|aprovada|imeidhinishwa|اعتماد",
+  "Under way": "lancé|lancée|iniciada|imeanza|بدأت",
+  Completed:
+    "achevé|achevée|concluído|concluída|inaugurada|imefunguliwa|imekamilika|zimejengwa|افتتاح|افتتح|افتتحت",
+};
+const localized = stages.map(
+  ([name]) =>
+    new RegExp("(?<!\\p{L})(" + milestones[name] + ")(?!\\p{L})", "iu"),
+);
 const aliases = new Map();
 for (const m of series) {
   const k = m.name.toLowerCase();
@@ -41,13 +56,15 @@ export function extractClaim(s, now) {
   const amounts = [
     ...new Set(
       text.match(
-        /(?<![\p{L}\p{N}.,])(?:USD |EUR )?[+−-]?\d+(?:[.,]\d+)*\s*(?:%|MW|GW|km|hectares?|households?|schools?|jobs|people|students|patients|million|billion)(?!\p{L})/giu,
+        /(?<![\p{L}\p{N}.,٫])(?:USD |EUR )?[+−-]?\p{Nd}+(?:[.,٫]\p{Nd}+)*\s*(?:[%٪]|MW|GW|km|hectares?|households?|schools?|jobs|people|students|patients|million|billion|écoles?|escolas?|ménages|famílias|madarasa|wanafunzi|مدارس|مدرسة|مستشفيات)(?!\p{L})/giu,
       ) || [],
     ),
   ]
     .filter((v) => v.length <= 48)
     .slice(0, 5);
-  const hits = stages.filter(([, rx]) => rx.test(text));
+  const hits = stages.filter(
+    ([, rx], i) => rx.test(text) || localized[i].test(text),
+  );
   const uncertain = negative.test(text) || hits.length > 1;
   const result = {
     dates,
@@ -82,7 +99,9 @@ export function extractClaim(s, now) {
     const prefix = place.name + " " + dates[0] + " ";
     let line = field
       .replace(/^([^:,]{2,40})[:,]\s+(?=\d{4}\b)/, "$1 ")
-      .replace(/^(.*?\b\d{4})[:,]\s+/, "$1 ");
+      .replace(/^(.*?\b\d{4})[:,]\s+/, "$1 ")
+      .replace(/ (?:a atteint|atingiu|ilifikia|بلغ) (?=\d)/u, " = ")
+      .replace(/(\d),(\d{1,2})\s*%$/, "$1.$2%");
     const ending =
       /^(.+?) (?:was|reached|stood at) (\d+(?:\.\d+)?%) in (.+?) in (\d{4})\.?$/.exec(
         field,
@@ -111,10 +130,30 @@ export function extractClaim(s, now) {
   return result;
 }
 const family = (host, root) => host === root || host.endsWith("." + root);
+const group = (agency) =>
+  [
+    "UN",
+    "UNICEF",
+    "WHO",
+    "ILO",
+    "UNESCO",
+    "UNFPA",
+    "UNEP",
+    "UNDP",
+    "UNHCR",
+    "UNECA",
+    "WFP",
+    "FAO",
+    "IFAD",
+  ].includes(agency)
+    ? "UN"
+    : agency;
 const related = (host, agency, url) => {
   const root = agencies[agency] || new URL(url).hostname.replace(/^www\./, "");
   return (
-    family(host, root) || family(root, host) || institution(host) === agency
+    family(host, root) ||
+    family(root, host) ||
+    group(institution(host)) === group(agency)
   );
 };
 export async function compareClaim(
@@ -174,13 +213,50 @@ export async function compareClaim(
       s.state !== "Reviewed" ||
       !(Date.parse(s.expires) > now) ||
       !cleanUrl(s.url) ||
-      s.amount === "-" ||
-      !s.amount ||
+      !Object.hasOwn(agencies, s.agency) ||
+      (agencies[s.agency] &&
+        !family(new URL(s.url).hostname, agencies[s.agency])) ||
+      !/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s.amount) ||
       related(host, s.agency, s.url)
     )
       continue;
-    if (!findings.some((f) => f.url === s.url))
+    if (
+      !findings.some((f) => f.url === s.url && f.observed === Number(s.amount))
+    )
       add(s.agency, Number(s.amount), s.url);
   }
   return findings;
+}
+
+// This private, recomputed brief never becomes a score or publication.
+export function evidenceBrief({ claim, comparisons, country }) {
+  const metric = catalog.get(claim.metric);
+  const families = new Set(
+    comparisons.map((c) =>
+      group(institution(new URL(c.url).hostname) || c.agency),
+    ),
+  );
+  const status = comparisons.some((c) => c.result === "Conflict")
+    ? "Investigate conflict"
+    : families.size >= 2
+      ? "Review agreement"
+      : families.size
+        ? "One source family"
+        : "Needs evidence";
+  return {
+    status,
+    families: families.size,
+    summary:
+      metric && comparisons.length
+        ? [
+            country,
+            claim.year,
+            metric.name,
+            claim.value + " " + claim.unit,
+            metric.goal ? "Goal " + metric.goal : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : null,
+  };
 }

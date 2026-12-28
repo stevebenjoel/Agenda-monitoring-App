@@ -1637,5 +1637,101 @@
       "With research staff access open Administration, Research Director and Original research.",
       "Select Reload batch to refresh Research productivity. New arrivals may await indexing. Compare Archive coverage, Screened locally, Potential leads, held and excluded records. Last-scan totals can differ from currently permitted leads. Check AI costs separately for actual charges."
     ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "source-opportunities",
+    "path": "/admin",
+    "title": "Review source opportunities",
+    "question": "Which publishers could expand coverage?",
+    "answer": "Direct institutional references and open licence hints flag candidates for review. Only active feeds with current permission can supply leads.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Screening review and check Source opportunities after a full pass. Verify terms in Publisher permissions. Administrators can also record reviewed UNFPA, IFAD and UNEP data in Official observations."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "archive-exclusions",
+    "path": "/admin",
+    "title": "Diagnose exclusions",
+    "question": "Why was a story excluded?",
+    "answer": "The last complete diagnostic pass groups indirect links, feed problems, permission gaps and restrictions. A fresh deployment may need another full pass.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Screening review and select Review Excluded. Compare current checks with the pass summary. Use Older records for more and Return to leads to finish."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "archive-holds",
+    "path": "/admin",
+    "title": "Inspect held stories",
+    "question": "Can I release a story from screening?",
+    "answer": "No. An analysis reservation or an original research charge blocks screening. Story and charge totals can differ.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "In Screening review select Review Held. Check the story reference and reason. Administrators and auditors can inspect AI costs. No funds are released or jobs restarted."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "local-languages",
+    "path": "/admin",
+    "title": "Review multilingual signals",
+    "question": "How are multilingual milestones detected?",
+    "answer": "Local rules recognize selected English, French, Portuguese, Swahili and Arabic phrases without paid translation. Ambiguous wording requires context.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Archive leads. Check the milestone and original units against the permitted source. Missing dates or figures are left unresolved."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "source-families",
+    "path": "/admin",
+    "title": "Check source families",
+    "question": "Can two reports count as one source?",
+    "answer": "Yes. Repeated agencies and related UN bodies count as one family. Agreement still needs independent review.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "In Archive leads check Evidence brief and open the linked observations. Investigate conflict takes priority over agreement. Incomplete comparison means checks were limited."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "evidence-brief",
+    "path": "/admin",
+    "title": "Read a private evidence brief",
+    "question": "When does a lead get an evidence summary?",
+    "answer": "A comparable observation adds a private indicator summary. Evidence briefs never publish, score or verify a claim automatically.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Open Archive leads and check Evidence brief for the country, year, unit and source links. Select Reload batch to recheck rights and observations."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "research-conversion",
+    "path": "/admin",
+    "title": "Measure research conversion",
+    "question": "What do the conversion rates measure?",
+    "answer": "The first rate divides screened records by indexed records. The second divides potential leads by screened records. Empty denominators show Unavailable.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Under Research productivity compare both rates. Open Screening review for Lead outcomes from the last full diagnostic pass. New arrivals may change current totals."
+    ]
+  },
+  {
+    "category": "Research & reports",
+    "id": "screening-controls",
+    "path": "/admin",
+    "title": "Check screening safeguards",
+    "question": "Does diagnostic review require paid AI?",
+    "answer": "No. Diagnostics use stored data. Pausing collection stops worker progress. The website and worker must match before supervised processing.",
+    "steps": [
+      "With research staff access open Administration, Research Director and Original research.",
+      "Check Operations for Matching. In Original research use Reload batch to check progress. A new release requires fresh authorization for a preview."
+    ]
   }
 ]

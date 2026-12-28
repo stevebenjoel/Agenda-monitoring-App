@@ -4,7 +4,7 @@ import { rows, storyDigest } from "./news-projects.mjs";
 import { cleanUrl } from "./feeds.mjs";
 import { institution, agencies } from "./institutions-index.mjs";
 import { controls, iso } from "./spending.mjs";
-import { compareClaim } from "./local-claims.mjs";
+import { compareClaim, evidenceBrief } from "./local-claims.mjs";
 
 const scope = "feeds";
 const hostOf = (u) => (cleanUrl(u) ? new URL(u).hostname : "-");
@@ -60,6 +60,7 @@ export async function archiveTick(db, news, now, size = 20) {
     ),
   ]);
   const outcomes = new Map(),
+    reasons = new Map(),
     updates = [];
   const permitted = batch.filter((s) => {
     const src = sources.get(s.source);
@@ -77,9 +78,74 @@ export async function archiveTick(db, news, now, size = 20) {
     now,
     permitted,
     outcomes,
+    reasons,
   );
   const active = new Set(permitted.map((s) => s.$id));
   const counts = p ? JSON.parse(p.counts) : newCounts();
+  // Count only the historical lane. A restart discards a partial pass.
+  if (scan) {
+    const pass = cursor ? (counts.pass ?? {}) : {};
+    const sources = cursor ? (counts.sources ?? []) : [];
+    const evidence = cursor ? (counts.evidence ?? {}) : {};
+    const complete = cursor ? counts.fromHead === true : true;
+    const cache = new Map(),
+      observations = new Map();
+    for (const lead of candidates) {
+      if (
+        !page.some(
+          (s) => s.url === lead.url && outcomes.get(s.$id) === "Candidate",
+        )
+      )
+        continue;
+      const metric = lead.claim.metric;
+      if (metric && !observations.has(metric))
+        observations.set(
+          metric,
+          await db.list("primarySources", { metric }, 501),
+        );
+      const brief = await assess(
+        db,
+        lead,
+        observations.get(metric) || [],
+        now,
+        cache,
+      );
+      evidence[brief.status] = (evidence[brief.status] || 0) + 1;
+    }
+    for (const story of page) {
+      const reason =
+        reasons.get(story.$id) ||
+        outcomes.get(story.$id) ||
+        "Inactive, unlisted or changed feed";
+      pass[reason] = (pass[reason] || 0) + 1;
+      if (
+        reason === "Open licence hint needs permission" ||
+        reason === "No current metadata permission"
+      ) {
+        const host = hostOf(story.url);
+        if (
+          host.length > 100 ||
+          (!institution(host) && !reason.startsWith("Open"))
+        )
+          continue;
+        let entry = sources.find((x) => x.host === host);
+        if (!entry && sources.length < 6) {
+          entry = { host, count: 0, open: 0 };
+          sources.push(entry);
+        }
+        if (entry) {
+          entry.count++;
+          if (reason.startsWith("Open")) entry.open++;
+        }
+      }
+    }
+    counts.pass = pass;
+    counts.sources = sources;
+    counts.evidence = evidence;
+    counts.fromHead = complete;
+    if (page.length < size && complete)
+      counts.audit = { checked: iso(now), reasons: pass, sources, evidence };
+  }
   for (const s of batch) {
     const direct = hostOf(s.url) !== "news.google.com";
     const host = active.has(s.$id)
@@ -130,20 +196,49 @@ export async function archiveTick(db, news, now, size = 20) {
   return new Set(candidates.map((s) => s.claim.metric).filter(Boolean));
 }
 
+async function assess(db, lead, primary, now, cache) {
+  try {
+    lead.comparisons = await compareClaim(db, lead, primary, now, cache);
+  } catch (error) {
+    // A registry refresh can change chunks mid-read. Never use a partial
+    // series or let a damaged observation block the entire archive cursor.
+    if (error.message !== "Series changed during read") throw error;
+    lead.comparisons = [];
+    return { status: "Incomplete comparison", families: 0, summary: null };
+  }
+  const brief = evidenceBrief(lead);
+  if (
+    lead.claim.metric &&
+    (primary.length > 500 || !cache.has(lead.claim.metric)) &&
+    brief.status !== "Investigate conflict"
+  )
+    brief.status = "Incomplete comparison";
+  return brief;
+}
 export async function archiveView(db, grants, policies, primary, now, after) {
+  const [kind, marker] = (after || "").split(":");
+  const review = kind === "Held" || kind === "Excluded";
   const [progress, total, index] = await Promise.all([
     db.get("metadataProgress", scope),
     db.count("newsStories", {}),
     db.list(
       "metadataIndex",
-      { outcome: "Candidate" },
+      { outcome: review ? kind : "Candidate" },
       21,
       "checked",
-      after || undefined,
+      review ? marker : after || undefined,
     ),
   ]);
   const counts = progress ? JSON.parse(progress.counts) : newCounts();
-  const { agencies: matches, ...outcomes } = counts;
+  const {
+    agencies: matches,
+    audit,
+    pass,
+    fromHead,
+    sources,
+    evidence,
+    ...outcomes
+  } = counts;
   const directory = Object.entries(agencies)
     .filter(([, root]) => root)
     .map(([agency, root]) => ({
@@ -175,19 +270,56 @@ export async function archiveView(db, grants, policies, primary, now, after) {
       return s?.digest === r.digest ? s : null;
     })
     .filter(Boolean);
-  const leads = await metadataReview(db, grants, policies, now, stories);
+  const reasons = new Map();
+  const leads = await metadataReview(
+    db,
+    grants,
+    policies,
+    now,
+    stories,
+    new Map(),
+    reasons,
+    review,
+  );
+  const checks = review
+    ? page.map((r) => {
+        const s = originals.get(r.$id);
+        const unchanged =
+          s && s.digest === r.digest && storyDigest(s) === r.digest;
+        const reason = unchanged ? reasons.get(r.$id) : "Missing or changed";
+        return {
+          id: r.$id,
+          reason: reason || "Await worker recheck",
+          host:
+            reason === "Open licence hint needs permission" ||
+            reason === "No current metadata permission"
+              ? hostOf(s.url)
+              : undefined,
+        };
+      })
+    : [];
+
   const cache = new Map();
-  for (const s of leads)
-    s.comparisons = await compareClaim(db, s, primary, now, cache);
+  for (const s of leads) {
+    const records =
+      primary.length >= 500 && s.claim.metric
+        ? await db.list("primarySources", { metric: s.claim.metric }, 501)
+        : primary;
+    s.brief = await assess(db, s, records, now, cache);
+  }
   const screened = outcomes.Candidate + outcomes["No signal"];
   return {
     directory,
+    audit,
+    checks,
+    review: review ? kind : null,
     outcomes,
     total,
     screened,
     checked: progress?.checked,
     cycles: progress?.cycles || 0,
     leads,
-    next: index.length > 20 ? page.at(-1).$id : null,
+    next:
+      index.length > 20 ? (review ? kind + ":" : "") + page.at(-1).$id : null,
   };
 }

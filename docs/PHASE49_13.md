@@ -1,0 +1,23 @@
+# Phase 49.13 · Screening quality and research conversion
+
+## Rollout
+
+1. Retain schema v35, the existing 102 tables, the collection allowlist and all spending controls. Keep paid AI off. No migration, new variables, rights grants or replay are required.
+2. Deploy the website first and manually deploy the AU55 worker from the same commit. Check **Administration → Research Director → Operations** for **Matching**. The release changes the preview authorization scope. Do not reuse prior approvals.
+3. In **Original research**, select **Reload batch**. Archive coverage and rates can appear immediately. **Screening review** waits for a complete head-to-tail pass under this release. A pass inherited in progress finishes normally but does not populate the first breakdown. The historical lane processes 20 rows per tick at intervals of at least 30 seconds, with an hour between passes.
+4. Verify that **Lead outcomes** sums to the candidate count in that pass. Compare the current index separately. New arrivals, edits, restrictions and changed permissions can cause differences. Recheck the paid switch, charges and outstanding reservations. A deployment does not authorize publisher outreach, a paid benchmark or public release.
+
+## Staff workflows and limits
+
+- **EXPAND-4913** adds [UNFPA](https://www.unfpa.org/), [IFAD](https://www.ifad.org/) and [UNEP](https://www.unep.org/) to institutional recognition and the existing administrator-reviewed **Official observations** workflow. Supply the exact table, rights evidence, country, indicator, unit, year, value and expiry. **Source opportunities** lists the first six eligible direct institutional or open-licence host hints per pass, up to 100 characters per host. The counts describe references. A hint can also mean expired or revoked permission. Verify publisher terms and exceptions through the existing review workflow. No external subscriptions or rights are granted.
+- **EXCLUDE-4913** records the first applicable reason for each historical row. **Review Excluded** rechecks source validity, permissions, publication scope, attribution hints and article restrictions. An indirect link cannot authorize retrieval. A worker-only decision such as a host restriction or a batch duplicate may require another worker check.
+- **HOLD-4913** separates analysis reservations and original charges. An analysis reservation takes precedence when both exist. **Review Held** shows up to 20 story references at a time. **Older records** continues the list. These checks never clear charges, display blocked excerpts or queue retries. Use **AI costs** with administrator or audit access for accounting.
+- **LANG-4913** extends local topic, milestone and quantity detection in English, French, Portuguese, Swahili and Arabic. It preserves source quantities and flags mixed or negative wording. Only strict indicator statements with explicit country, year, unit and value can enter numeric comparison. Unsupported expressions remain tentative.
+- **FAMILIES-4913** compares matching observations in the stored worker registry and reviewed primary records. Related UN bodies count as one family. Conflicts take precedence even within a family. A family count is a conservative review aid. Staff must still check source ownership, underlying datasets and syndication. More than 500 matching primary records or a skipped registry lookup can leave the comparison incomplete.
+- **BRIEF-4913** generates private **Evidence brief** summaries with indicator context and links on reload. Recheck permissions and source currency before use. No evidence record, ranking, public finding or score is committed by this path.
+- **YIELD-4913** reports screened / indexed and candidates / screened as percentages. No denominator means unavailable. The separate pass summary excludes the recent lane to avoid double counting. The existing progress record stores bounded counts and host hints alongside the transactionally advanced cursor. No article body or prompt is retained there.
+- **GUARDS-4913** preserves the pause, digest, scope, hold, budget and manual approval checks. Diagnostics use local rules and database reads. Review requests do not contact publishers or AI providers. Only the normal worker updates scan progress.
+
+## Validation
+
+Run `pnpm test:help` then `pnpm qa`. See `tests/phase4913.test.mjs` for checkpoint compatibility, licence signals, multilingual signals, held and excluded pages, evidence disagreements and revocation. The simulated deployment exercises the staff controls. Public QA opens each FAQ and guide. Live conversion rates and actual eligible publishers require post-deployment checks.

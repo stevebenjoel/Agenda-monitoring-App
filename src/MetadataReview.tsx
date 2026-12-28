@@ -1,4 +1,12 @@
 type Archive = {
+  audit?: {
+    checked: string;
+    reasons: Record<string, number>;
+    evidence: Record<string, number>;
+    sources: { host: string; count: number; open: number }[];
+  };
+  checks: { id: string; reason: string; host?: string }[];
+  review: string | null;
   checked?: string;
   total: number;
   cycles: number;
@@ -13,6 +21,7 @@ type Archive = {
     indirect: number;
   }[];
   leads: {
+    brief: { status: string; families: number; summary: string | null };
     url: string;
     host: string;
     country: string;
@@ -36,6 +45,9 @@ type Archive = {
   }[];
 };
 export type { Archive };
+function rate(part: number, total: number) {
+  return total ? ((100 * part) / total).toFixed(2) + "%" : "Unavailable";
+}
 export function MetadataReview({
   data: a,
   move,
@@ -80,73 +92,157 @@ export function MetadataReview({
         {a.outcomes["No signal"]} without a signal. One model call per local
         screen would mean {a.screened} calls. Actual savings are unknown.
       </p>
-      <details open={after ? true : undefined}>
-        <summary>Archive leads · {a.leads.length} on this page</summary>
-        <p>
-          {a.leads.filter((s) => s.comparisons.length).length} leads with
-          comparisons ·{" "}
-          {
-            a.leads.filter((s) =>
-              s.comparisons.some((v) => v.result === "Conflict"),
-            ).length
-          }{" "}
-          with conflicts. Rechecked on reload. Dates, figures and stages are
-          tentative. Comparisons use current World Bank or UN series and
-          reviewed official observations. Check independence and meaning before
-          use. No automatic scoring.
-        </p>
-        {!a.leads.length && (
-          <p>No currently permitted candidates on this page.</p>
-        )}
-        {a.leads.map(
-          ({ url, country, topics, goals, claim: c, comparisons }) => (
-            <div key={url} className="publisherReview">
-              <a href={url} target="_blank" rel="noreferrer">
-                {url}
-              </a>
-              <p>
-                {[
-                  country,
-                  ...topics,
-                  ...goals.map((g) => "Goal " + g),
-                  ...c.dates,
-                  ...c.amounts,
-                  c.stage !== "-" ? c.stage : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {c.metric && (
-                <p>
-                  {c.metric} · {c.year} · {c.value} {c.unit}
+      <p>
+        Indexed to screened · {rate(a.screened, indexed)} · Screened to leads ·{" "}
+        {rate(a.outcomes.Candidate, a.screened)}
+      </p>
+      <details open={a.review ? true : undefined}>
+        <summary>Screening review</summary>
+        {a.audit ? (
+          <>
+            <p>
+              Last full diagnostic pass · {a.audit.checked}. Current records may
+              differ.
+            </p>
+            <ul>
+              {Object.entries(a.audit.reasons).map(([label, n]) => (
+                <li key={label}>
+                  {label} · {n}
+                </li>
+              ))}
+            </ul>
+            <h4>Lead outcomes</h4>
+            <ul>
+              {Object.entries(a.audit.evidence).map(([label, n]) => (
+                <li key={label}>
+                  {label} · {n}
+                </li>
+              ))}
+            </ul>
+            <h4>Source opportunities</h4>
+            {a.audit.sources.length ? (
+              a.audit.sources.map((x) => (
+                <p key={x.host}>
+                  {x.host} · {x.count} references · {x.open} open licence hints
                 </p>
-              )}
-              {!comparisons.length ? (
-                <p>No independent comparison available</p>
-              ) : (
-                comparisons.map((v) => (
-                  <p key={v.url}>
-                    <a href={v.url} target="_blank" rel="noreferrer">
-                      {v.agency}
-                    </a>{" "}
-                    · {v.observed} {c.unit} · {v.result}
-                  </p>
-                ))
-              )}
-            </div>
-          ),
+              ))
+            ) : (
+              <p>No new sources identified.</p>
+            )}
+            <p>
+              Up to six direct hosts. Check terms and exceptions in Publisher
+              permissions. Hints grant no rights.
+            </p>
+          </>
+        ) : (
+          <p>Awaiting a full diagnostic pass.</p>
         )}
-        {after && (
-          <button className="plain" onClick={() => move("")}>
-            First leads
+        {["Excluded", "Held"].map((k) => (
+          <button key={k} className="plain" onClick={() => move(k)}>
+            Review {k}
           </button>
-        )}
-        {a.next && (
-          <button className="plain" onClick={() => move(a.next!)}>
-            Older leads
-          </button>
+        ))}
+        {a.review && (
+          <>
+            <h4>{a.review} · current checks</h4>
+            <p>
+              Read only. Review reservations in AI costs. No release or retry.
+            </p>
+            {!a.checks.length && <p>No entries on this page.</p>}
+            <ul>
+              {a.checks.map((x) => (
+                <li key={x.id}>
+                  {x.id} · {x.host} {x.reason}
+                </li>
+              ))}
+            </ul>
+            {a.next && (
+              <button className="plain" onClick={() => move(a.next!)}>
+                Older records
+              </button>
+            )}
+            <button className="plain" onClick={() => move("")}>
+              Return to leads
+            </button>
+          </>
         )}
       </details>
+      {!a.review && (
+        <details open={after ? true : undefined}>
+          <summary>Archive leads · {a.leads.length} on this page</summary>
+          <p>
+            {a.leads.filter((s) => s.comparisons.length).length} leads with
+            comparisons ·{" "}
+            {
+              a.leads.filter((s) =>
+                s.comparisons.some((v) => v.result === "Conflict"),
+              ).length
+            }{" "}
+            with conflicts. Rechecked on reload. Dates, figures and stages are
+            tentative. Comparisons use current World Bank or UN series and
+            reviewed official observations. Check independence and meaning
+            before use. No automatic scoring.
+          </p>
+          {!a.leads.length && (
+            <p>No currently permitted candidates on this page.</p>
+          )}
+          {a.leads.map(
+            ({ url, country, topics, goals, claim: c, comparisons, brief }) => (
+              <div key={url} className="publisherReview">
+                <h4>Evidence brief · {brief.status}</h4>
+                {brief.summary && (
+                  <p>
+                    {brief.summary} · {brief.families} source families · Private
+                    review only
+                  </p>
+                )}
+                <a href={url} target="_blank" rel="noreferrer">
+                  {url}
+                </a>
+                <p>
+                  {[
+                    country,
+                    ...topics,
+                    ...goals.map((g) => "Goal " + g),
+                    ...c.dates,
+                    ...c.amounts,
+                    c.stage !== "-" ? c.stage : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {c.metric && (
+                  <p>
+                    {c.metric} · {c.year} · {c.value} {c.unit}
+                  </p>
+                )}
+                {!comparisons.length ? (
+                  <p>No independent comparison available</p>
+                ) : (
+                  comparisons.map((v) => (
+                    <p key={v.url + "/" + v.observed}>
+                      <a href={v.url} target="_blank" rel="noreferrer">
+                        {v.agency}
+                      </a>{" "}
+                      · {v.observed} {c.unit} · {v.result}
+                    </p>
+                  ))
+                )}
+              </div>
+            ),
+          )}
+          {after && (
+            <button className="plain" onClick={() => move("")}>
+              First leads
+            </button>
+          )}
+          {a.next && (
+            <button className="plain" onClick={() => move(a.next!)}>
+              Older leads
+            </button>
+          )}
+        </details>
+      )}
       <details>
         <summary>Institutional directory</summary>
         <p>

@@ -368,7 +368,12 @@ export async function researchView(db, query, actor, now) {
   if (runs.Pilot?.state !== "Active")
     assessment.blockers.push("Administrator pilot authorization required");
   const markerArchive = query.get("metadataAfter");
-  requireReview(!markerArchive || /^[a-f0-9]{36}$/.test(markerArchive));
+  requireReview(
+    !markerArchive ||
+      /^(?:[a-f0-9]{36}|(?:Held|Excluded)(?::[a-f0-9]{36})?)$/.test(
+        markerArchive,
+      ),
+  );
   const [open, metadata, evidence, archive, exact] = await Promise.all([
     openLeads(db, primary, now),
     metadataReview(db, grants, policies, now),
