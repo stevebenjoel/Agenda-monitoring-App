@@ -31,7 +31,19 @@ FROM runtime AS backups
 HEALTHCHECK NONE
 CMD ["node","backend/recovery.mjs","schedule"]
 
-FROM runtime AS web
+FROM runtime AS http
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node","backend/server.mjs"]
+
+FROM http AS admin
+ENV AGENDA_SURFACE=admin
+
+FROM http AS public
+ENV AGENDA_SURFACE=public
+USER root
+RUN rm /app/dist/assets/Dashboard-*.js
+USER node
+
+# Transitional website keeps existing staff access until admin DNS is ready.
+FROM http AS web

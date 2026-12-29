@@ -17,6 +17,7 @@ import { awardView } from "./award-view.mjs";
 import { deploymentTick } from "./reliability.mjs";
 import { awardAction, nominationTick } from "./awards.mjs";
 import { enqueue, command, monitor, options } from "./director.mjs";
+import { desk, publishedDesk, applyInstitution } from "./desk.mjs";
 import { requestData, listRequests } from "./retrieval.mjs";
 import { newsView } from "./news.mjs";
 import { validateBucket } from "./migrate.mjs";
@@ -124,6 +125,7 @@ export function service(
   db = repository(sdk.db, c.databaseId),
   stripe,
 ) {
+  db.deskEnabled = Boolean(c.surface);
   const { bucketId } = c;
   const dev = developer(db, c, sdk.users);
   const payments = billing(db, c, stripe);
@@ -151,7 +153,7 @@ export function service(
         });
       }
     }
-    const permissions = verified && staff && mfa ? roles[profile.role] : [];
+    const permissions = verified && staff && mfa && c.surface !== "public" ? roles[profile.role] : [];
     return {
       auth,
       user,
@@ -175,6 +177,8 @@ export function service(
     const data = {
       records,
       backend: "appwrite",
+      registerEnabled:c.surface==="public",
+      staffSite:c.surface==="admin",
       setup: false,
       languages,
       me: null,
@@ -204,6 +208,7 @@ export function service(
     const history = await reviewContext(db, mine);
     data.me = {
       ...view(p),
+      applications: verified&&c.surface==="public"?(await db.list("deskCases",{author:account,kind:"Institution"},50)).map(r=>({id:r.$id,title:r.title,state:r.state})):[],
       unread: verified
         ? await db.count("notifications", { account, unread: true })
         : 0,
@@ -291,7 +296,7 @@ export function service(
     const { permissions } = actor;
     check(
       permissions.some((p) =>
-        ["manage", "review", "research", "audit"].includes(p),
+        ["manage", "review", "research", "audit","field"].includes(p),
       ),
     );
     const can = (p) => permissions.includes(p);
@@ -350,7 +355,8 @@ export function service(
       distribution: can("manage")
         ? await distributionStatus(db, c.press)
         : undefined,
-      director: await monitor(db, actor),
+      deskEnabled:c.surface==="admin",
+      director: can("field")&&!can("research") ? undefined : await monitor(db, actor),
       roles: Object.keys(roles),
       access: can("audit") ? roles : undefined,
       operations: can("audit")
@@ -618,6 +624,10 @@ export function service(
       return {};
     }
     check(actor.verified, 403, "Verify your email first.");
+    if(op==="applyInstitution"){
+      check(c.surface==="public");
+      return applyInstitution(db,actor,x);
+    }
     if (["readNotice", "subscribe", "unsubscribe"].includes(op)) {
       try {
         return await db.transaction(async (t) => {
@@ -907,6 +917,7 @@ export function service(
         "memberships",
         "publications",
         "workers",
+        ...(c.surface?["deskCases","deskHistory","deskRuns"]:[]),
       ].map((table) => db.list(table, {}, 1)),
       sdk.storage.getBucket({ bucketId }).then((v) => validateBucket(v)),
       validateStorage(sdk.storage),
@@ -1016,6 +1027,13 @@ export function service(
         if (e.notice) throw new Failure(422, e.message);
         throw e;
       }
+    },
+    publishedDesk: (kind,after)=>{check(c.surface==="public",404,"Register unavailable.");return publishedDesk(db,kind,after);},
+    async desk(secret, input) {
+      return guarded(secret, "Administration", async () => {
+        check(c.surface === "admin");
+        return desk(db, await identity(secret), input);
+      });
     },
     async dashboard(secret) {
       return guarded(secret, "Dashboard", () => dashboard(secret));

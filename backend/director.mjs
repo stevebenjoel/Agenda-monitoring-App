@@ -1,4 +1,5 @@
 import { archiveTick } from "./metadata-archive.mjs";
+import { deskTick } from "./desk-worker.mjs";
 import { enabled, configure } from "./economy.mjs";
 import { registryTick } from "./registry.mjs";
 import { dispatchTick } from "./dispatches.mjs";
@@ -404,6 +405,7 @@ export function director(
     full = null,
     send = fetch,
     agent = randomUUID(),
+    deskEnabled = false,
   } = {},
 ) {
   const reports = settings?.reportPolicy
@@ -642,6 +644,7 @@ export function director(
         if (!registered) return;
       }
       await schedule(db, at);
+      if(deskEnabled) await deskTick(db,indicatorConfig,clock);
       const [legacy] = await db.list(
         "missions",
         { state: "Awaiting worker" },

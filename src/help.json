@@ -1733,5 +1733,269 @@
       "With research staff access open Administration, Research Director and Original research.",
       "Check Operations for Matching. In Original research use Reload batch to check progress. A new release requires fresh authorization for a preview."
     ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-staff",
+    "path": "/admin",
+    "title": "Open the staff site",
+    "question": "How do I open the staff site?",
+    "answer": "Available after the separate staff site launches. Staff sign in separately. Access depends on your assigned role and account security checks.",
+    "steps": [
+      "Follow the administration link or open your staff address.",
+      "Sign in and open Research operations. Ask your administrator if access is missing."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-apply",
+    "path": "/account",
+    "title": "Apply to register an institution",
+    "question": "How do I apply to register an institution?",
+    "answer": "Available after the separate staff site launches. Verified accounts can request review. Registration and representative access are separate decisions.",
+    "steps": [
+      "Open Apply to register an institution and enter the public details and source.",
+      "Confirm permission, select Submit application and return here to check the status."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-inbox",
+    "path": "/admin/operations",
+    "title": "Investigate a lead",
+    "question": "How do I investigate a lead?",
+    "answer": "Available after the separate staff site launches. Research staff and reviewers can use screened candidates. A lead alone proves nothing.",
+    "steps": [
+      "Open Research inbox and check the original source.",
+      "Select Investigate and complete the case details. Empty pages may have no eligible candidates."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-create",
+    "path": "/admin/operations",
+    "title": "Create a research case",
+    "question": "How do I create a research case?",
+    "answer": "Available after the separate staff site launches. Staff can record investigations, sources and corrections. Field officers can create investigations and field visits.",
+    "steps": [
+      "Select Cases and New case. Choose the type and country.",
+      "Enter a unique reference, public summary, date and HTTPS evidence link. Select Save case."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-institution",
+    "path": "/admin/operations",
+    "title": "Register an institution",
+    "question": "How do I register an institution?",
+    "answer": "Available after the separate staff site launches. Research staff can prepare an Institution case. A separate reviewer approves registration.",
+    "steps": [
+      "Use New case and choose Institution. Check its name and registration reference.",
+      "Add the official source and submit for review. Approval does not publish the record."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-project",
+    "path": "/admin/operations",
+    "title": "Register a project",
+    "question": "How do I register a project?",
+    "answer": "Available after the separate staff site launches. A Project needs an approved institution in the same country.",
+    "steps": [
+      "Copy the institution case ID. Choose New case and Project.",
+      "Enter the parent ID, stage and supporting details. Save and submit for independent review."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-milestone",
+    "path": "/admin/operations",
+    "title": "Record implementation history",
+    "question": "How do I record implementation history?",
+    "answer": "Available after the separate staff site launches. Staff can link a Milestone or Field visit to an approved project. Field visits stay private.",
+    "steps": [
+      "Copy the project case ID and select New case.",
+      "Choose the appropriate type, date and evidence. Save and submit for review."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-claim",
+    "path": "/admin/operations",
+    "title": "Classify an evidence claim",
+    "question": "How do I classify an evidence claim?",
+    "answer": "Available after the separate staff site launches. Research staff must distinguish official data, an organization's own account and independently checked evidence.",
+    "steps": [
+      "Create a Claim and select the evidence level supported by the source.",
+      "Attribute the claim and period in the summary. Submit it for human review."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-assign",
+    "path": "/admin/operations",
+    "title": "Assign a case",
+    "question": "How do I assign a case?",
+    "answer": "Available after the separate staff site launches. Reviewers can assign open investigations. Field officers see their assigned cases.",
+    "steps": [
+      "Open a case and choose staff, priority and deadline.",
+      "Enter instructions and select Assign. The recipient can use Assigned to me."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-revise",
+    "path": "/admin/operations",
+    "title": "Revise a case",
+    "question": "How do I revise a case?",
+    "answer": "Available after the separate staff site launches. Owners and managers can revise open or returned work. A manager revising takes ownership.",
+    "steps": [
+      "Open Revise case and correct the headline, summary or source.",
+      "Enter a reason and select Save revision. Check Activity before submitting."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-review",
+    "path": "/admin/operations",
+    "title": "Review submitted evidence",
+    "question": "How do I review submitted evidence?",
+    "answer": "Available after the separate staff site launches. Authors and current owners cannot approve their own cases.",
+    "steps": [
+      "Owners select Submit under Decision. A different reviewer checks the evidence.",
+      "Choose Approve, Return or Reject. Add a private note, confirm evidence for approval and select Record decision."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-publish",
+    "path": "/admin/operations",
+    "title": "Publish or withdraw a case",
+    "question": "How do I publish or withdraw a case?",
+    "answer": "Available after the separate staff site launches. Publication needs another reviewer independent of the author, owner and approver. Investigations and notes remain private.",
+    "steps": [
+      "Publish parent records first. Confirm sharing rights and record Publish.",
+      "To remove an entry choose Withdraw. Dependent entries also become hidden."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-search",
+    "path": "/admin/operations",
+    "title": "Search the archive",
+    "question": "How do I search the archive?",
+    "answer": "Available after the separate staff site launches. Administrators queue local searches. The worker returns up to 40 matches without paid generation.",
+    "steps": [
+      "In Worker tasks choose Search archive and enter keywords.",
+      "Select Queue task then Refresh results. Check sources before using Investigate."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-audit",
+    "path": "/admin/operations",
+    "title": "Audit indicators",
+    "question": "How do I audit indicators?",
+    "answer": "Available after the separate staff site launches. Administrators can request an indicator audit without paying for AI.",
+    "steps": [
+      "Open Worker tasks and choose Audit indicators.",
+      "Select Queue task then Refresh results to check progress."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-refresh",
+    "path": "/admin/operations",
+    "title": "Request an indicator refresh",
+    "question": "How do I request an indicator refresh?",
+    "answer": "Available after the separate staff site launches. Administrators can request another collection attempt. Availability depends on the provider.",
+    "steps": [
+      "Choose Refresh indicator in Worker tasks and enter its identifier.",
+      "Select Queue task and check progress. A queued request does not guarantee newer data."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-rescan",
+    "path": "/admin/operations",
+    "title": "Rescan the archive",
+    "question": "How do I rescan the archive?",
+    "answer": "Available after the separate staff site launches. Administrators can request a new screening pass once the current pass finishes.",
+    "steps": [
+      "Choose Rescan archive in Worker tasks.",
+      "Select Queue task and check progress with Refresh results."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-drafts",
+    "path": "/admin/operations",
+    "title": "Reindex research drafts",
+    "question": "How do I reindex research drafts?",
+    "answer": "Available after the separate staff site launches. Administrators can queue draft indexing. This does not approve any records.",
+    "steps": [
+      "Choose Reindex drafts in Worker tasks.",
+      "Select Queue task and check progress with Refresh results."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-mail",
+    "path": "/admin/operations",
+    "title": "Inspect email activity",
+    "question": "How do I inspect email activity?",
+    "answer": "Available after the separate staff site launches. Administrators and auditors can inspect delivery status. Unconfirmed messages may have been accepted.",
+    "steps": [
+      "Open Email activity and check recent results.",
+      "Use Refresh results before investigating missing messages. Delivery does not confirm reading."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-project-public",
+    "path": "/projects",
+    "title": "Read the Project register",
+    "question": "How do I read the Project register?",
+    "answer": "Available after the separate staff site launches. Only published entries appear. Missing entries may still be under review.",
+    "steps": [
+      "Find the Project register and check the date and classification.",
+      "Select View source to inspect the original evidence."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-institution-public",
+    "path": "/institutions",
+    "title": "Read the Institution register",
+    "question": "How do I read the Institution register?",
+    "answer": "Available after the separate staff site launches. Only published entries appear. Missing entries may still be under review.",
+    "steps": [
+      "Find the Institution register and check the date and classification.",
+      "Select View source to inspect the original evidence."
+    ]
+  },
+  {
+    "category": "Research",
+    "id": "desk-claim-public",
+    "path": "/intelligence",
+    "title": "Read the Claim register",
+    "question": "How do I read the Claim register?",
+    "answer": "Available after the separate staff site launches. Only published entries appear. Missing entries may still be under review.",
+    "steps": [
+      "Find the Claim register and check the date and classification.",
+      "Select View source to inspect the original evidence."
+    ]
+  },
+  {
+    "category": "Institutions & awards",
+    "id": "desk-history",
+    "path": "/projects",
+    "title": "Follow project implementation",
+    "question": "How do I read a registered project timeline?",
+    "answer": "Available after the separate staff site launches. Published milestones appear by date under Implementation history. Private visits and unpublished evidence stay hidden.",
+    "steps": [
+      "Use Search directory to find a registered project and open its card.",
+      "Expand a dated entry and choose View source. Follow the institution link to see its other projects."
+    ]
   }
 ]

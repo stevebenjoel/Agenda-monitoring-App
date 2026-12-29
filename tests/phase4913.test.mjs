@@ -81,7 +81,7 @@ test("analysis and original holds survive read-only inspection across passes", a
   assert.deepEqual(await f.db.list("charges"), before);
   assert.equal((await controls(f.db)).paid, false);
   assert.equal(await f.db.count("fullResearch"), 0);
-  assert.match(build, /^49\.13-/);
+  assert.match(build, /^50\.0-/);
   await assert.rejects(view(f, "Held:bad"));
   await assert.rejects(
     newsView(

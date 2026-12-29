@@ -17,7 +17,10 @@ import { Context } from "./Participation";
 import { Health, Records, Roles, type Operations } from "./Administration";
 import Publications from "./Publications";
 import Billing from "./Billing";
+import CaseDesk from "./CaseDesk";
 const routes: Record<string, string> = {
+  desk:"operations",
+  director:"director",
   developer: "developer",
   billing: "billing",
   publications: "publications",
@@ -27,6 +30,7 @@ const routes: Record<string, string> = {
   monitor: "monitoring",
 };
 type Data = {
+  deskEnabled?:boolean;
   distribution?: {
     channels: string[];
     languages: string[];
@@ -130,6 +134,7 @@ export default function Dashboard({
   const { summary: s, users, queue, events, missions } = data;
   const tabs: Record<string, string> = {
     Overview: "Overview",
+    desk:"Research operations",
     manage: "Accounts",
     review: "Profile reviews",
     audit: data.hosted ? "Security audit" : "Access log",
@@ -165,6 +170,7 @@ export default function Dashboard({
         )}
         {[
           "Overview",
+          ...(data.deskEnabled?["desk"]:[]),
           ...(data.operations
             ? ["monitor", "roles", "billing", "developer"]
             : []),
@@ -174,7 +180,7 @@ export default function Dashboard({
             ? ["impact", "publications"]
             : []),
           ...me.permissions.filter(
-            (k) => k !== "workspace" && !(data.director && k === "research"),
+            (k) => k !== "field" && k !== "workspace" && !(data.director && k === "research"),
           ),
         ].map((t) => (
           <button
@@ -194,7 +200,7 @@ export default function Dashboard({
           </button>
         ))}
       </div>
-      {page === "publications" && data.hosted ? (
+      {page==="desk"&&data.deskEnabled?<CaseDesk me={me}/>:page === "publications" && data.hosted ? (
         me.permissions.some((p) => ["research", "review"].includes(p)) ? (
           <>
             {data.distribution && (

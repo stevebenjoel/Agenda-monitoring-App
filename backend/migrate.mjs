@@ -129,7 +129,7 @@ if (import.meta.main) {
   if (mode === "plan") {
     console.log(
       JSON.stringify(
-        { version: 33, tables, bucket, publicationBucket },
+        { version: 36, tables, bucket, publicationBucket },
         null,
         2,
       ),

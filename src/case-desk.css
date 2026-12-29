@@ -1,0 +1,50 @@
+.caseDesk {
+  max-width: 1120px;
+  margin: 1.6rem auto;
+  overflow-wrap: anywhere;
+}
+.caseDesk article,
+.caseDesk form {
+  border: 1px solid #ccdcd5;
+  padding: 1rem;
+  border-radius: 12px;
+  margin: 1rem 0;
+  background: white;
+  color: #183d34;
+}
+.caseDesk article small {
+  font-weight: 700;
+  color: #315d50;
+}
+.caseDesk label {
+  display: block;
+  margin: 0.55rem 0;
+  font-weight: 600;
+}
+.caseDesk :is(select, textarea, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #829c92;
+  border-radius: 6px;
+  padding: 0.65rem;
+}
+.caseDesk textarea {
+  min-height: 6rem;
+}
+.caseFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 0.75rem;
+  align-items: center;
+}
+.caseDesk button {
+  min-height: 42px;
+}
+.caseDesk a {
+  text-decoration: underline;
+  color: #145844;
+}

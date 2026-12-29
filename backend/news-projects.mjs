@@ -112,8 +112,8 @@ function current(s, src, a) {
   );
 }
 // Index earlier Phase 25 drafts without replaying the model.
-export async function backfill(db, clock = Date.now) {
-  let after,
+export async function backfill(db, clock = Date.now, checkpoint) {
+  let after=checkpoint?.after,
     count = 0;
   do {
     const page = await db.list("newsStories", {}, 50, "$createdAt", after);
@@ -138,6 +138,7 @@ export async function backfill(db, clock = Date.now) {
       if (added) count++;
     }
     after = page.length === 50 ? page.at(-1).$id : null;
+    if(checkpoint)return {after,count};
   } while (after);
   return count;
 }

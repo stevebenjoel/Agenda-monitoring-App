@@ -143,6 +143,17 @@ export function server(
       }
       if (c && req.headers.host !== new URL(c.origin).host)
         return respond(403, { error: "Unexpected host." });
+      if (c?.surface === "admin" && path === "/")
+        return respond(302, {}, { Location: "/admin" });
+      if (c?.surface === "public") {
+        if (/^\/assets\/Dashboard-/.test(path)) return respond(404, {error:"Not found."});
+        if (/^\/(admin|review)(\/|$)/.test(path))
+          return read && c.adminOrigin && c.adminOrigin !== c.origin && /^\/[\w/-]+$/.test(path)
+            ? respond(302, {}, {Location: c.adminOrigin + path})
+            : respond(404, {error:"Use the staff website."});
+        if (/^\/api\/(admin|dashboard)(\/|$)/.test(path))
+          return respond(404, {error:"Use the staff website."});
+      }
       const peer = req.socket?.remoteAddress;
       if (peer) {
         const trusted = c?.proxy === peer;
@@ -389,6 +400,10 @@ export function server(
         return respond(200, data);
       }
       if (!app) return respond(503, { error: "Account services are offline." });
+      if(read && path==="/api/register"){
+        const query=new URL(req.url,c.origin).searchParams;
+        return respond(200,await app.publishedDesk(query.get("kind"),query.get("after")));
+      }
       const dataset = path.match(/^\/api\/v1\/developer\/data\/([a-z]+)$/);
       if (dataset) {
         if (req.method !== "GET") return respond(405, { error: "Read only." });
@@ -465,6 +480,10 @@ export function server(
       if (secret && /[\x00-\x20\x7f]/.test(secret))
         throw new Failure(400, "Invalid session.");
       if (secret) limit("session" + secret, 120);
+      if (path === "/api/admin/desk" && req.method === "POST" && c?.surface === "admin") {
+        limit("desk:" + secret, 60);
+        return respond(200, await app.desk(secret, await json(req)));
+      }
       if (
         req.method === "GET" &&
         ["/api/developer", "/api/admin/developer"].includes(path)
@@ -658,9 +677,11 @@ export function server(
       void scan();
     });
   }
-  scheduled(app?.deploymentTick, 60000, "Worker deployment check");
-  scheduled(app?.nominationTick, 60000, "Automatic award scan");
-  scheduled(app?.distributionTick, 15000, "Press delivery");
+  if(c?.surface !== "admin"){
+    scheduled(app?.deploymentTick, 60000, "Worker deployment check");
+    scheduled(app?.nominationTick, 60000, "Automatic award scan");
+    scheduled(app?.distributionTick, 15000, "Press delivery");
+  }
   http.maxRequestsPerSocket = 200;
   http.requestTimeout = 15000;
   http.headersTimeout = 10000;

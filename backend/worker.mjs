@@ -39,6 +39,7 @@ export function hosted(
     full = fullSettings(env, analysis);
   pacePublishers(db, news, full, env.ARD_PUBLISHER_DELAYS);
   return director(db, {
+    deskEnabled: au55,
     storage: sdk.storage,
     email: emailChannel(env, sdk),
     registry,

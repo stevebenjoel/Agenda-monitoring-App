@@ -67,6 +67,8 @@ export async function preflight() {
   assert(index.includes('id="root"') && index.includes('src="/assets/'));
   for (const [, name] of index.matchAll(/(?:src|href)="\/assets\/([^"]+)"/g))
     assert(assets.includes(name));
+  let staffBytes = 0,
+    staffGzip = 0;
   let total = 0,
     compressed = 0;
   for (const name of assets) {
@@ -81,9 +83,19 @@ export async function preflight() {
       );
     const length = gzipSync(bytes).length;
     assert(length <= 200000, "Individual compressed bundle exceeds 200 kB");
+    // The public server and image exclude the lazy-loaded staff dashboard.
+    if (/^Dashboard-[\w-]+\.js$/.test(name)) {
+      staffBytes += bytes.length;
+      staffGzip += length;
+      continue;
+    }
     total += bytes.length;
     compressed += length;
   }
+  assert(
+    staffBytes > 0 && staffBytes <= 190000 && staffGzip <= 50000,
+    "Staff asset budget exceeded or missing",
+  );
   assert(compressed <= 350000 && total <= 1200000, "Asset budget exceeded");
   const docker = await read("Dockerfile");
   const context = (await read(".dockerignore")).split(/\r?\n/);
@@ -121,6 +133,8 @@ export async function preflight() {
     lockHash: createHash("sha256").update(lock).digest("hex"),
     assetBytes: total,
     gzipBytes: compressed,
+    staffBytes,
+    staffGzip,
   };
 }
 if (import.meta.main) console.log(JSON.stringify(await preflight()));

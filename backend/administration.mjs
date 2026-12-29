@@ -5,6 +5,11 @@ import { notify } from "./notifications.mjs";
 export const roles = {
   Member: [],
   Researcher: ["research"],
+  FieldOfficer: ["field"],
+  ProjectOfficer: ["research"],
+  InstitutionalRelations: ["research"],
+  DataAnalyst: ["research"],
+  VerificationOfficer: ["review"],
   Editor: ["review"],
   Auditor: ["audit"],
   Judge: ["judge"],

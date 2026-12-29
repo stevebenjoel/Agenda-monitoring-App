@@ -1,9 +1,12 @@
-// v35 is additive. Positive integers specify bounded strings.
+// v36 is additive. Positive integers specify bounded strings.
 const id = 36,
   hash = 64,
   flag = "boolean",
   num = "integer";
 const spec = {
+  deskCases: [{kind:32,title:180,country:3,source:1024,summary:2400,parent:id,owner:id,author:id,reviewer:id,state:24,priority:12,due:24,updated:24,revision:num,reference:64,stage:32,occurred:24},["kind","state","owner","parent","author","author,state","author,kind","updated","kind,updated","state,updated","owner,updated","kind,state,updated","kind,country,reference,state","owner,kind,state,updated"]],
+  deskHistory: [{item:id,actor:id,at:24,action:32,note:1400,revision:num},["item","item,at","at"]],
+  deskRuns: [{task:32,argument:128,actor:id,state:24,wake:24,result:2600,updated:24,attempts:num},["wake","updated","state"]],
   publicationScopes: [{ host: 253, revision: num, urls: 2600 }, ["host"]],
   metadataIndex: [
     {

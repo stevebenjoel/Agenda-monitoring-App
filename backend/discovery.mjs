@@ -244,6 +244,21 @@ export async function decide(t, actor, x, now = Date.now()) {
         state: "Indexed",
       });
     const prior = await t.get("projects", project);
+    // Registration alone supplies no indicator. Bind the first reviewed
+    // metric only when the matching registration is still approved.
+    if (t.deskEnabled && prior?.sector === "Unclassified" && prior.org === org &&
+        prior.title === a.project && prior.country === a.country) {
+      const [institution] = await t.list("deskCases", {
+        kind:"Institution", country:a.country, reference:a.registry, state:["Approved","Published"]
+      }, 1);
+      const registration = institution && await t.get("deskCases",
+        key("desk", "Project", a.country, institution.$id, a.projectId));
+      if (registration && ["Approved", "Published"].includes(registration.state) &&
+          registration.title === prior.title && registration.parent === institution.$id) {
+        await t.patch("projects", project, {sector:a.metric});
+        prior.sector = a.metric;
+      }
+    }
     requireValid(
       !prior ||
         (prior.title === a.project &&

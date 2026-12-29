@@ -29,7 +29,7 @@ export const grantId = (host) => key("publisher-rights", host);
 export const scope = (cfg) =>
   sha(
     JSON.stringify([
-      "49.13",
+      "50.0",
       cfg.policy.input,
       cfg.policy.output,
       cfg.policy.perRun,

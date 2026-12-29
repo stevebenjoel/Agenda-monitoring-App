@@ -5,6 +5,77 @@ import { rows } from "./news-projects.mjs";
 import { cleanUrl } from "./feeds.mjs";
 import { Failure } from "./administration.mjs";
 
+// Use published case IDs for navigation. Never copy private notes or ownership.
+export async function appendRegistrations(db, records) {
+  const published = [];
+  let after;
+  do {
+    const page = await db.list(
+      "deskCases",
+      { state: "Published", kind: ["Institution", "Project", "Milestone"] },
+      100,
+      "$createdAt",
+      after,
+    );
+    published.push(...page);
+    after = page.length === 100 ? page.at(-1).$id : undefined;
+  } while (after);
+  const children = new Map();
+  for (const row of published) {
+    if (!children.has(row.parent)) children.set(row.parent, []);
+    children.get(row.parent).push(row);
+  }
+  const entry = (r) => ({
+    id: r.$id,
+    title: r.title,
+    source: r.source,
+    summary: r.summary,
+    stage: r.stage,
+    date: r.occurred,
+  });
+  for (const org of published.filter((r) => r.kind === "Institution")) {
+    const id = org.$id;
+    const base = {
+      id,
+      alias: key("public-org", id),
+      name: org.title,
+      country: org.country,
+      type: org.stage,
+      registry: org.reference,
+      bulletins: [],
+      registration: entry(org),
+    };
+    const projects = (children.get(id) || []).filter(
+      (r) => r.kind === "Project" && r.country === org.country,
+    );
+    if (!projects.length)
+      records.push({
+        ...base,
+        bulletinOnly: true,
+        topic: "Institution",
+        project: "Institution registered",
+        stage: org.occurred,
+      });
+    for (const project of projects) {
+      const timeline = [
+        project,
+        ...(children.get(project.$id) || []).filter(
+          (r) => r.kind === "Milestone" && r.country === org.country,
+        ),
+      ]
+        .map(entry)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      records.push({
+        ...base,
+        projectId: project.$id,
+        project: project.title,
+        stage: timeline[0].stage,
+        topic: "Registered project",
+        timeline,
+      });
+    }
+  }
+}
 export async function directory(db) {
   const records = await publicRecords(db);
   const groups = new Map();
@@ -13,6 +84,12 @@ export async function directory(db) {
     if (!groups.has(r.alias)) groups.set(r.alias, []);
     r.bulletins = groups.get(r.alias);
   }
+  if (db.deskEnabled) await appendRegistrations(db, records);
+  for (const r of records)
+    if (r.registration) {
+      if (!groups.has(r.alias)) groups.set(r.alias, []);
+      r.bulletins = groups.get(r.alias);
+    }
   for (const b of (await publicDesk(db)).items) {
     if (!b.institution) continue;
     const { id, name } = b.institution;

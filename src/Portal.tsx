@@ -86,10 +86,13 @@ const legacy =
   ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
 const consoleRoute = legacy || path === "/admin/research";
 import { Participation, Context } from "./Participation";
+type Registration={id:string;title:string;stage:string;date:string;summary:string;source:string};
 export type PublicItem = (typeof directory.entries)[number] & {
   alias?: string;
   represented?: boolean;
   bulletinOnly?: boolean;
+  registration?:Registration;
+  timeline?:Registration[];
   bulletins?: {
     id: string;
     title: string;
@@ -169,6 +172,7 @@ export type Member = {
   removal: boolean;
 };
 export type Me = Member & {
+  applications?:{id:string;title:string;state:string}[];
   unread?: number;
   verified?: boolean;
   mfa?: boolean;
@@ -180,6 +184,8 @@ export type Me = Member & {
   saved: string[];
 };
 type Site = {
+  staffSite?:boolean;
+  registerEnabled?:boolean;
   records?: PublicItem[];
   assistance?: boolean;
   backend?: string;
@@ -192,6 +198,7 @@ export type Run = (
   body: Record<string, unknown>,
   url?: string,
 ) => Promise<boolean>;
+import {PublicRegister} from "./PublicRegister";
 export async function api(url: string, body?: object, signal?: AbortSignal) {
   const res = await fetch(
     "/api/" + url,
@@ -199,7 +206,7 @@ export async function api(url: string, body?: object, signal?: AbortSignal) {
       ? {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify(url==="admin/desk"?{...body,op:"desk"}:body),
         }
       : { cache: "no-store", signal },
   );
@@ -606,7 +613,7 @@ function Profile({
     <div className="columns">
       <section className="portalCard">
         <div className="eyebrow">
-          {!sandbox || x.evidence || x.bulletinOnly
+          {!sandbox || x.registration || x.evidence || x.bulletinOnly
             ? "Published institutional record"
             : "Fictional directory record"}
         </div>
@@ -636,7 +643,15 @@ function Profile({
               · Bulletin {b.id.slice(0, 6)}
             </article>
           ))}
-        {x.bulletinOnly ? null : x.evidence ? (
+        {x.registration ? <>
+          <p>{x.registration.summary}</p>
+          <a href={x.registration.source} target="_blank" rel="noreferrer">Institution source</a>
+          {site.records?.filter(i=>i.id===x.id&&i.timeline&&(!project||i.projectId===x.projectId)).map(i=><article key={i.projectId}>
+            <h3><a href={project?"/institutions/"+i.id:"/projects/"+i.projectId}>{i.project}</a></h3>
+            <h4>Implementation history</h4>
+            {i.timeline?.map(e=><details key={e.id}><summary>{e.date} / {e.stage} / {e.title}</summary><p>{e.summary}</p><a href={e.source} target="_blank" rel="noreferrer">View source</a></details>)}
+          </article>)}
+        </> : x.bulletinOnly ? null : x.evidence ? (
           <>
             {site.records
               ?.filter(
@@ -761,7 +776,7 @@ function Profile({
               <Bookmark size={16} />
               {saved ? "Remove from saved" : "Save institution"}
             </button>
-            {site.backend === "appwrite" && (x.evidence || x.bulletinOnly) ? (
+            {site.backend === "appwrite" && (x.registration || x.evidence || x.bulletinOnly) ? (
               u.verified ? (
                 <Participation
                   item={x}
@@ -1071,6 +1086,19 @@ function Account({ me: u, site, run }: { me: Me; site: Site; run: Run }) {
             </a>
           </p>
         )}
+        {site.registerEnabled&&u.verified&&<details>
+          <summary>Apply to register an institution</summary>
+          {u.applications?.map(a=><p key={a.id}>{a.title} · {a.state}</p>)}
+          <Form op="applyInstitution" run={run} label="Submit application">
+          <label>Registered name<input name="title" required maxLength={160}/></label>
+          <label>Registration reference<input name="reference" required maxLength={48}/></label>
+          <label>Country<select name="country" required><option value="">Select country</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+          <label>Institution category<input name="stage" maxLength={32} required/></label>
+          <label>Official evidence URL<input name="source" type="url" required/></label>
+          <label>Public summary<textarea name="summary" minLength={10} maxLength={2400} required/></label>
+          <label><input type="checkbox" name="consent" required/> I may submit these details for review and possible publication. This does not grant representative access.</label>
+          </Form>
+        </details>}
         {site.backend && !u.mfa && (
           <details>
             <summary>Enable two-step sign-in</summary>
@@ -1662,6 +1690,7 @@ function Portal() {
         {section === "intelligence" && (
           <>
             <Dispatches />
+            {site.registerEnabled&&<PublicRegister kind="Claim"/>}
             <IndicatorAtlas
               initial={countryParam}
               series={atlasParams.get("series") ?? undefined}
@@ -1670,7 +1699,7 @@ function Portal() {
         )}
         <PublicIntel
           ask={section === "ask"}
-          records={site.records?.filter((r) => !r.bulletinOnly) ?? []}
+          records={site.records?.filter((r) => !r.bulletinOnly && !r.registration) ?? []}
           assistance={!!site.assistance}
           locale={me?.locale}
         />
@@ -1686,7 +1715,9 @@ function Portal() {
     content = <p>The public directory is temporarily unavailable.</p>;
   else if (["institutions", "projects"].includes(section))
     content = !slug ? (
-      <Directory projects={section === "projects"} records={site.records} />
+      <><Directory projects={section === "projects"} records={site.records} />
+      {site.registerEnabled&&<PublicRegister kind={section==="projects"?"Project":"Institution"}/>}
+      {site.registerEnabled&&section==="projects"&&<PublicRegister kind="Milestone"/>}</>
     ) : item ? (
       <Profile
         item={item}
@@ -1817,7 +1848,7 @@ function Portal() {
             aria-label="Main"
             className={"pubnav" + (open ? " expanded" : "")}
           >
-            {nav.map(([href, label]) => (
+            {(site.staffSite?[["/admin","Overview"],["/admin/operations","Research operations"],["/admin/director","Research Director"],["/admin/monitoring","Monitoring"],["/documentation","Guides"]]:nav).map(([href, label]) => (
               <a
                 key={href}
                 href={href}

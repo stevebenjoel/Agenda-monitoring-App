@@ -106,7 +106,9 @@ export function repository(db, databaseId, transactionId) {
     async transaction(fn) {
       const { $id: id } = await db.createTransaction({ ttl: 60 });
       try {
-        const result = await fn(repository(db, databaseId, id));
+        const tx = repository(db, databaseId, id);
+        tx.deskEnabled = this?.deskEnabled === true;
+        const result = await fn(tx);
         await db.updateTransaction({ transactionId: id, commit: true });
         return result;
       } catch (e) {

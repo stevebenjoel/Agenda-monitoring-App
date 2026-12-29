@@ -46,6 +46,9 @@ function https(value, key, path) {
 export function config(env, provision = false, worker = false) {
   const get = (k) => env[k]?.trim() || "";
   const mode = get("BACKEND_MODE") || "offline";
+  const surface = worker || provision ? "" : get("AGENDA_SURFACE");
+  ensure(["", "public", "admin"].includes(surface), "AGENDA_SURFACE");
+  if (surface === "admin") ensure(mode === "appwrite", "admin backend");
   if (!provision && mode === "offline") return null;
   if (!provision) ensure(mode === "appwrite", "BACKEND_MODE");
   const proxy = get("TRUSTED_PROXY_IP");
@@ -100,6 +103,9 @@ export function config(env, provision = false, worker = false) {
     signing,
   ]);
   return {
+    ...(surface ? { surface } : {}),
+    ...(surface === "public" && get("ADMIN_ORIGIN")
+      ? { adminOrigin: https(get("ADMIN_ORIGIN"), "ADMIN_ORIGIN", "/") } : {}),
     ...(press ? { press } : {}),
     ...(proxy ? { proxy } : {}),
     partners: partnerSecrets(env, !worker && !provision, [
