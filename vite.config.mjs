@@ -1,6 +1,8 @@
 // Share compression across related lazy routes without adding them to the initial bundle.
-export default {
+export default ({ mode }) => ({
+  plugins: [{ name: "admin-entry", transformIndexHtml: { order: "pre", handler(html) { return mode === "admin" ? html.replace("/apps/web/src/main.tsx", "/apps/admin/src/main.tsx").replace(/<title>.*?<\/title>/, "<title>Agenda 2063 Monitor - Administration</title>") : html; } } }],
   build: {
+    outDir: mode === "admin" ? "dist-admin" : "dist",
     cssCodeSplit: false,
     rolldownOptions: {
       output: {
@@ -26,4 +28,4 @@ export default {
       },
     },
   },
-};
+});

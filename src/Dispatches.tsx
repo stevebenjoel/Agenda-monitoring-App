@@ -1,7 +1,7 @@
 import IndicatorField, { IndicatorLabel } from "./IndicatorField";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Newspaper, RefreshCw, Rss } from "lucide-react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import { countries, nameOf } from "./atlasData";
 import { AfricaMap } from "./AfricaMap";
 import { analyze, type Entry } from "./continentalData";

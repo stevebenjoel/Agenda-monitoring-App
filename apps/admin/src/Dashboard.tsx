@@ -1,5 +1,5 @@
-import { Adjudication, Assessment, FeedbackSummary } from "./Adjudication";
-import Developer from "./Developer";
+import { Adjudication, Assessment, FeedbackSummary } from "../../../src/Adjudication";
+import Developer from "../../../src/Developer";
 import { useState, useEffect } from "react";
 import {
   api,
@@ -8,15 +8,15 @@ import {
   type Me,
   type Member,
   type RequestItem,
-} from "./Portal";
+} from "../../../packages/shared/src/Portal";
 
-import { regions } from "./atlasData";
+import { regions } from "../../../src/atlasData";
 import Director, { type Monitor } from "./Director";
-import HostedImpact from "./HostedImpact";
-import { Context } from "./Participation";
+import HostedImpact from "../../../src/HostedImpact";
+import { Context } from "../../../src/Participation";
 import { Health, Records, Roles, type Operations } from "./Administration";
-import Publications from "./Publications";
-import Billing from "./Billing";
+import Publications from "../../../src/Publications";
+import Billing from "../../../src/Billing";
 import CaseDesk from "./CaseDesk";
 const routes: Record<string, string> = {
   desk:"operations",

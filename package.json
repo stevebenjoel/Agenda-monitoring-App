@@ -10,7 +10,7 @@
     "test:gateway": "node tests/gateway-qa.mjs",
     "qa": "pnpm test:trace && pnpm test && pnpm build && pnpm preflight && pnpm test:public && pnpm test:gateway && pnpm test:deployment && pnpm test:browser",
     "dev": "vite --config vite.local.mjs",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode admin",
     "preview": "vite preview --config vite.local.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:deployment": "node tests/deployment.mjs",

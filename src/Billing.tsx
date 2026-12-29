@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { BarChart3, ShieldCheck, Download } from "lucide-react";
-import { api, type Me } from "./Portal";
+import { api, type Me } from "../packages/shared/src/Portal";
 import { regions } from "./atlasData";
 import { useResource, type Catalog } from "./registryClient";
 import "./billing.css";

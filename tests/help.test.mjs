@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import entries from "../src/help.json" with { type: "json" };
 import { validateHelp, checkChanges } from "./help-check.mjs";
 
-const portal = readFileSync("src/Portal.tsx", "utf8");
+const portal = readFileSync("packages/shared/src/Portal.tsx", "utf8");
 test("every help topic has a question, an answer, guide steps and a stable local link", () => {
   validateHelp(entries, portal);
   const first = entries[0];
@@ -29,7 +29,7 @@ test("every help topic has a question, an answer, guide steps and a stable local
   );
 });
 test("feature changes require paired updates to the same topic", () => {
-  const files = ["src/Portal.tsx"],
+  const files = ["packages/shared/src/Portal.tsx"],
     feature = ["Add feature"];
   const revised = structuredClone(entries);
   assert.throws(() => checkChanges(entries, revised, files, feature));

@@ -1,15 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { countries, regions, years } from "./atlasData";
-import { Form, type Me, type Run } from "./Portal";
-import "./director.css";
-import Expenditure from "./Expenditure";
-import FullResearch from "./FullResearch";
-import { News } from "./News";
-import { Briefings } from "./Briefings";
-import { Continental } from "./Continental";
-import { Development } from "./Development";
-import { NewsProjects } from "./NewsProjects";
-import { Library, type RecordItem } from "./ResearchLibrary";
+import { countries, regions, years } from "../../../src/atlasData";
+import { Form, type Me, type Run } from "../../../packages/shared/src/Portal";
+import "../../../src/director.css";
+import Expenditure from "../../../src/Expenditure";
+import FullResearch from "../../../src/FullResearch";
+import { News } from "../../../src/News";
+import { Briefings } from "../../../src/Briefings";
+import { Continental } from "../../../src/Continental";
+import { Development } from "../../../src/Development";
+import { NewsProjects } from "../../../src/NewsProjects";
+import { Library, type RecordItem } from "../../../src/ResearchLibrary";
 type Policy = {
   direct?: boolean;
   report?: string;

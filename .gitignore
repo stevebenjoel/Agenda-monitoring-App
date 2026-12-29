@@ -8,3 +8,5 @@ dist/
 *.agbk
 *.agbk.partial
 *.agbk.*.drill
+
+dist-admin/

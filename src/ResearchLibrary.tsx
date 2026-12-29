@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Form, type Me, type Run } from "./Portal";
-import type { Monitor, Job } from "./Director";
+import { Form, type Me, type Run } from "../packages/shared/src/Portal";
+import type { Monitor, Job } from "../apps/admin/src/Director";
 export type RecordItem = {
   reviewer?: string;
   publishedPublicly?: boolean;

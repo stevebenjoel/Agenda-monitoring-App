@@ -1997,5 +1997,17 @@
       "Use Search directory to find a registered project and open its card.",
       "Expand a dated entry and choose View source. Follow the institution link to see its other projects."
     ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "admin-sign-in",
+    "path": "/admin",
+    "title": "Sign in to administration",
+    "question": "How do I sign in to the separate administration site?",
+    "answer": "Staff use the administration site and a verified account with two-step authentication. Access depends on the assigned role.",
+    "steps": [
+      "Open the administration site and choose Sign in.",
+      "Complete two-step authentication, then open Research operations or another permitted section."
+    ]
   }
 ]

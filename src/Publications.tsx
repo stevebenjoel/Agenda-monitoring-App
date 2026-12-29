@@ -3,7 +3,7 @@ import { StudyResult } from "./StudyPanel";
 import type { Study } from "./study";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Download, LibraryBig, FileText } from "lucide-react";
-import { api, Form, type Me, type Run } from "./Portal";
+import { api, Form, type Me, type Run } from "../packages/shared/src/Portal";
 import { countries, regions, metrics, years, fmt, delta } from "./atlasData";
 import "./publications.css";
 

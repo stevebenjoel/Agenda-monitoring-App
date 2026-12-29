@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Copy, Download, Rss, Share2 } from "lucide-react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import "./press.css";
 const languages = {
   en: "English",

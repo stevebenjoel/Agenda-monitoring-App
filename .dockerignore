@@ -5,6 +5,10 @@
 !tsconfig.json
 !vite.config.mjs
 !index.html
+!packages/
+!packages/**
+!apps/
+!apps/**
 !src/
 !src/**
 !backend/

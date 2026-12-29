@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { Indicators, type Indicator } from "./Development";
-import { api, type Run } from "./Portal";
+import { api, type Run } from "../packages/shared/src/Portal";
 type RecordInfo = { version: number; note: string; recorded: string };
 type Rating = RecordInfo & {
   kind: string;

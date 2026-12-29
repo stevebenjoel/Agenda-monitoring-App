@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Run } from "./Portal";
+import { api, type Run } from "../packages/shared/src/Portal";
 import { Corroboration } from "./Corroboration";
 import { countries } from "./atlasData";
 

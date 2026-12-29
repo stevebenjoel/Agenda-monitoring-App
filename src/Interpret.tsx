@@ -18,7 +18,7 @@ import {
   resultURL,
 } from "./interpretation";
 import { Reader } from "./ReadAloud";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import { language, langs, professional, views, words } from "./citizen";
 const q = new URLSearchParams(location.search);
 const current = new Date().getUTCFullYear();

@@ -39,10 +39,10 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |AWD-02|Local voting and adjudication|research/awards.mjs|tests/awards.test.mjs — SQL uniqueness, expiry, replay, holds and appeals|
 |AWD-03|Judging and certification|research/awards.mjs|tests/awards.test.mjs — citations, quorum, ties, altered ballots, two approvals and revocation|
 |AWD-04|Local awards interface|src/Awards.tsx|tests/browser.mjs — assessment to shortlist and voting with isolated time|
-|WEB-01|Public atlas, indicators, directory and framework|src/Portal.tsx, Atlas.tsx|tests/portal.test.mjs and browser.mjs — fixture consistency, profile filtering and 360px layout|
+|WEB-01|Public atlas, indicators, directory and framework|packages/shared/src/Portal.tsx, src/Atlas.tsx|tests/portal.test.mjs and browser.mjs — fixture consistency, profile filtering and 360px layout|
 |WEB-02|Local sessions, permissions and account administration|research/portal.mjs, local.mjs|tests/portal.test.mjs — expiry, secret handling, rotation, revocation and denial across private endpoints|
-|WEB-03|Institution representation and publication|src/Portal.tsx, Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
-|WEB-04|Operational and governance dashboards|src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
+|WEB-03|Institution representation and publication|packages/shared/src/Portal.tsx, apps/admin/src/Dashboard.tsx|tests/portal.test.mjs and browser.mjs — organization scope, independent review, publication and withdrawal|
+|WEB-04|Operational and governance dashboards|apps/admin/src/Dashboard.tsx|tests/browser.mjs and portal.test.mjs — live counters, permission-specific responses and role management|
 |APP-01|Schema v11 and bucket policy|backend/schema.mjs, migrate.mjs|tests/appwrite.test.mjs — SDK with simulated transport, repeated apply and drift detection|
 |APP-02|Appwrite identity, staff MFA, review and private attachments|backend/service.mjs, sdk.mjs|tests/appwrite.test.mjs — session and role gates, file integrity, ownership and projection|
 |APP-03|Runtime configuration, request protections and offline behavior|backend/config.mjs, server.mjs, runtime-check.mjs|tests/appwrite.test.mjs, runtime.test.mjs and deployment.mjs — host, origin, limits, cookies, CSP and offline service|
@@ -94,7 +94,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |COPIES-498|Review repeated excerpts|backend/local-research.mjs, backend/news-analysis.mjs, backend/research-quality.mjs, src/ResearchQuality.tsx|tests/phase498.test.mjs, tests/public-qa.mjs — repeat-excerpts|
 |SELECT-498|Understand selection order|backend/local-research.mjs, backend/news-analysis.mjs, backend/research-quality.mjs, src/ResearchQuality.tsx|tests/phase498.test.mjs, tests/public-qa.mjs — local-priority|
 |ORIGINAL-498|Check original article exclusions|backend/local-research.mjs, backend/preflight-news.mjs, backend/full-research.mjs|tests/phase498.test.mjs, tests/public-qa.mjs — original-screening|
-|DEPLOY-498|Manual worker deployment reminders|backend/reliability.mjs, src/Director.tsx|tests/phase493.test.mjs — reminder, completion and real failures|
+|DEPLOY-498|Manual worker deployment reminders|backend/reliability.mjs, apps/admin/src/Director.tsx|tests/phase493.test.mjs — reminder, completion and real failures|
 |COST-497|Read AI costs|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — ai-costs|
 |TAGS-497|Compare charge groups|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — charge-groups|
 |HISTORY-497|Check historical costs|backend/economy.mjs, backend/expenditure.mjs, src/Expenditure.tsx|tests/phase497.test.mjs, tests/deployment.mjs — historical-costs|
@@ -113,7 +113,7 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |GATE-496|Separate pilot approval and expenditure gates|backend/full-research.mjs, backend/supervision.mjs|tests/full-research.test.mjs, tests/phase496.test.mjs — eligibility, budget and revocation|
 |PLAN-495|Geographic coverage, readiness and costs|backend/pilot-review.mjs, src/Pilot.tsx|tests/phase495.test.mjs and public-qa.mjs — allowances, holds, role visibility and paired guidance|
 |AIA-494|Direct Luna and model-specific briefing budgets|backend/openai.mjs, backend/spending.mjs, backend/director.mjs|tests/phase494.test.mjs · strict schema, token limits, pricing and opt-in routing|
-|AIB-494|Model access freshness, suspension and incident visibility|backend/reliability.mjs, src/Director.tsx|tests/phase494.test.mjs and phase493.test.mjs · authorization, quota, cooldown and overrun|
+|AIB-494|Model access freshness, suspension and incident visibility|backend/reliability.mjs, apps/admin/src/Director.tsx|tests/phase494.test.mjs and phase493.test.mjs · authorization, quota, cooldown and overrun|
 |AIC-494|Operator fallback and historical holds|backend/receipts.mjs, src/Pilot.tsx|tests/phase494.test.mjs and phase493.test.mjs · isolated keys, receipt evidence and no duplicate dispatch|
 |AID-494|Operator guidance and deployment matching|src/help.json, backend/worker-build.mjs|tests/public-qa.mjs and phase493.test.mjs · paired help links and heartbeat checks. Live billing and builds require operator verification|
 |PUB-41|Registry publications, PDF reports, data exports and licensed access|backend/editions.mjs, backend/render-publication.mjs, backend/developer.mjs, src/Publications.tsx|tests/publications.test.mjs and developer.test.mjs - recurring bundles, exports and API coverage|
@@ -139,18 +139,18 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |ARD-23|Bounded catalogue discovery and independent source decisions|backend/discovery.mjs, director.mjs|tests/discovery.test.mjs — schedule, deduplication, integrity, scope and ownership|
 |ARD-24|Institutional records and project relationships|backend/discovery.mjs, src/ResearchLibrary.tsx|tests/discovery.test.mjs — syndication, conflict, identity collision and withdrawal|
 |ARD-25|Metered AI report drafting, fallback and stale editions|backend/briefs.mjs, spending.mjs, docs/HOSTED_DISCOVERY.md|tests/discovery.test.mjs and deployment.mjs — simulation only. Live catalogue and provider testing pending.|
-|ARD-22|Worker monitoring, schedules and controls|src/Director.tsx, docs/HOSTED_RESEARCH.md|tests/deployment.mjs — simulated hosted workflow and mobile width. Live staging pending.|
+|ARD-22|Worker monitoring, schedules and controls|apps/admin/src/Director.tsx, docs/HOSTED_RESEARCH.md|tests/deployment.mjs — simulated hosted workflow and mobile width. Live staging pending.|
 |IMP-07|Hosted project assessments and versioned methodology|backend/impact.mjs, research/assessment.mjs|tests/hosted-impact.test.mjs — weighted results, exclusions, missing evidence, conflicting measurements and supersession|
 |IMP-05|Private consent, document submissions and citizen observations|src/HostedImpact.tsx, backend/impact.mjs|tests/hosted-impact.test.mjs and deployment.mjs — moderation, privacy, duplicate submissions and withdrawal|
 |IMP-06|Hosted questionnaire generation and distribution|backend/survey-worker.mjs, research/questionnaire.mjs|tests/hosted-impact.test.mjs and deployment.mjs — paid ceiling, fallback, approval, expiry and responses. Live provider pending.|
 |AWD-05|Hosted annual rounds and screened institutional nominations|backend/awards.mjs, impact.mjs|tests/hosted-awards.test.mjs — live assessment checks, permissions, schedule freeze and rollback detection|
 |AWD-06|Pseudonymous ballots, holds and appeals|backend/award-view.mjs, awards.mjs|tests/hosted-awards.test.mjs and deployment.mjs — expiry, duplicate attempts, confidential receipts, velocity and independent adjudication|
 |AWD-07|Assigned jury, independent audit and certified publication|src/HostedAwards.tsx, research/tally.mjs, docs/HOSTED_AWARDS.md|tests/hosted-awards.test.mjs — recusals, quorum, tampering, two approvals and revocation. Live staging and load tests pending.|
-|WEB-14|Hosted evidence releases and profile withdrawal|backend/public.mjs, src/Portal.tsx, src/ResearchLibrary.tsx|tests/public-intelligence.test.mjs, tests/deployment.mjs|
+|WEB-14|Hosted evidence releases and profile withdrawal|backend/public.mjs, packages/shared/src/Portal.tsx, src/ResearchLibrary.tsx|tests/public-intelligence.test.mjs, tests/deployment.mjs|
 |DAT-14|Continental, regional and country dashboards with citations|src/PublicIntel.tsx, src/atlasData.ts|tests/deployment.mjs|
 |ASK-14|Five-language statistical and framework assistance, metered highlight selection|src/AgendaAnswers.tsx, backend/questions.mjs, research/briefing.mjs|tests/public-intelligence.test.mjs, tests/deployment.mjs. Live services pending|
-|ADM-15|Hosted accounts, role enforcement, administrator safeguards and session recovery|backend/administration.mjs, service.mjs, src/Administration.tsx|tests/appwrite.test.mjs, tests/deployment.mjs|
-|OPS-15|Worker status, storage policy, queues, denial alerts and AI spending|src/Dashboard.tsx, backend/administration.mjs|tests/appwrite.test.mjs, tests/deployment.mjs|
+|ADM-15|Hosted accounts, role enforcement, administrator safeguards and session recovery|backend/administration.mjs, backend/service.mjs, apps/admin/src/Administration.tsx|tests/appwrite.test.mjs, tests/deployment.mjs|
+|OPS-15|Worker status, storage policy, queues, denial alerts and AI spending|apps/admin/src/Dashboard.tsx, backend/administration.mjs|tests/appwrite.test.mjs, tests/deployment.mjs|
 |AUD-15|Security events and linked access decisions|backend/administration.mjs, docs/HOSTED_ADMIN.md|tests/appwrite.test.mjs, tests/deployment.mjs. External retention pending|
 |NTF-16|Private alerts, scoped inbox, consent and subscription cancellation|backend/notifications.mjs, src/Inbox.tsx, backend/service.mjs|tests/notifications.test.mjs, tests/appwrite.test.mjs, tests/deployment.mjs|
 |EML-16|Opt-in email, recipient checks, replay controls and delivery audit|backend/notifications.mjs, backend/worker.mjs, docs/HOSTED_NOTIFICATIONS.md|tests/notifications.test.mjs. Provider and live delivery validation pending|
@@ -164,11 +164,11 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |INT-19|Seven optional partner mappings, approval, signature checks, replay protection and private intake|backend/partners.mjs, docs/HOSTED_DEVELOPER.md|tests/developer.test.mjs — partner agreements and live integration pending|
 |SEC-20|Gateway hardening, dependency audit, static cache, asset budgets and SBOM|backend/server.mjs, assets.mjs, preflight.mjs, .github/workflows/quality.yml|tests/appwrite.test.mjs and tests/deployment.mjs — loopback only, staging load pending|
 |DR-20|Scheduled encrypted archives, isolated restore and deployment gate|backend/archive.mjs, recovery.mjs, docs/PRODUCTION_RECOVERY.md|tests/recovery.test.mjs — simulated Appwrite drill, full platform recovery pending|
-|QA-21|Public and hosted accessibility, keyboard interaction and reflow|src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
+|QA-21|Public and hosted accessibility, keyboard interaction and reflow|packages/shared/src/Portal.tsx, src/portal.css, src/Atlas.tsx, src/Billing.tsx, src/Developer.tsx|tests/public-qa.mjs, tests/accessibility.mjs, tests/deployment.mjs, tests/gateway-qa.mjs — automated checks, manual review pending|
 |TRC-21|Source coverage, stable IDs, evidence links and status validation|tests/traceability.mjs|tests/traceability.test.mjs — document drift and missing evidence|
 |CREDIT-493|OpenRouter account balance, key allowance and fresh credit checks|backend/reliability.mjs, backend/spending.mjs|tests/phase493.test.mjs|
 |STOP-493|Suspend paid work while preserving collection|backend/director.mjs, backend/reliability.mjs|tests/phase493.test.mjs|
-|FAULT-493|Sanitized incidents and operator diagnostics|backend/spending.mjs, src/Director.tsx|tests/phase493.test.mjs, tests/deployment.mjs|
+|FAULT-493|Sanitized incidents and operator diagnostics|backend/spending.mjs, apps/admin/src/Director.tsx|tests/phase493.test.mjs, tests/deployment.mjs|
 |TIMEOUT-493|Bounded provider timeouts|backend/spending.mjs|tests/phase493.test.mjs|
 |RETRY-493|Rate limits and bounded connection retries|backend/news-recovery.mjs, backend/news-analysis.mjs|tests/phase493.test.mjs|
 |METER-493|Receipt matching and single settlement|backend/receipts.mjs, src/Pilot.tsx|tests/phase491.test.mjs, tests/phase493.test.mjs|
@@ -184,13 +184,13 @@ Baseline v1.0, 16 December 2026. IDs reference section and original line in Agen
 |COST-491|Provider metadata lookup and explicit settlement|backend/receipts.mjs, backend/director.mjs|tests/phase491.test.mjs|
 |JSON-491|Structured responses and local formatting recovery|backend/news-json.mjs, backend/spending.mjs|tests/phase491.test.mjs|
 |SELECT-491|Screened original selection and backlog gating|backend/full-research.mjs|tests/full-research.test.mjs|
-|BUILD-491|Worker code comparison and instance age|backend/worker-build.mjs, src/Director.tsx|tests/phase491.test.mjs|
+|BUILD-491|Worker code comparison and instance age|backend/worker-build.mjs, apps/admin/src/Director.tsx|tests/phase491.test.mjs|
 |READY-491|Non-generating preview and eligibility reporting|backend/preflight-news.mjs, src/Pilot.tsx|tests/phase491.test.mjs, tests/deployment.mjs|
 |FULL-49|Original article acquisition, citations and reporting periods|backend/original.mjs|tests/full-research.test.mjs|
 |BATCH-49|Pilot, approval, leases and charge protection|backend/full-research.mjs, backend/research-audit.mjs|tests/full-research.test.mjs|
 |LEAD-49|Independent project evidence and current release checks|backend/bridge.mjs, backend/discovery.mjs|tests/full-research.test.mjs|
 |REQUEST-49|Tracked retrieval and Inbox outcomes|backend/retrieval.mjs, src/Retrieval.tsx, backend/audit-indicators.mjs|tests/full-research.test.mjs, tests/research-quality.test.mjs|
-|DESK-49|Staff review and sign-in layout|src/FullResearch.tsx, src/Portal.tsx|tests/deployment.mjs|
+|DESK-49|Staff review and sign-in layout|src/FullResearch.tsx, packages/shared/src/Portal.tsx|tests/deployment.mjs|
 |VIS-48|Directory and worker reconciliation|backend/visibility.mjs|tests/phase48.test.mjs — distinct news and public records|
 |MAP-48|Framework mapping dispositions and historical plan pilot|src/AlignmentMatrix.tsx, src/mandates.json|tests/phase48.test.mjs — editorial links, no official designation|
 |INT-48|Revision-bound interpreter, local pasted text and optional highlights|src/Interpret.tsx, src/interpretation.ts, backend/questions.mjs|tests/phase48.test.mjs, tests/public-qa.mjs — provider quality remains open|

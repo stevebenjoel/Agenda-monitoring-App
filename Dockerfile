@@ -14,8 +14,10 @@ FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-admin ./dist-admin
 COPY --from=runtime-deps /app/node_modules ./node_modules
 COPY --from=build /app/backend ./backend
+COPY --from=build /app/apps/worker ./apps/worker
 COPY --from=build /app/research ./research
 COPY --from=build /app/data ./data
 COPY --from=build /app/src/atlas.json /app/src/atlasData.ts /app/src/study.ts /app/src/indicatorPolicy.json ./src/

@@ -5,7 +5,7 @@ import IndicatorField, {
 } from "./IndicatorField";
 import { useEffect, useState } from "react";
 import { Release, type Publication } from "./Release";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import { countries } from "./atlasData";
 type Goal = { id: number; title: string; aspiration: number };
 type Reading = { actual: number; unit: string };

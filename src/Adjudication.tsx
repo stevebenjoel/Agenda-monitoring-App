@@ -1,4 +1,4 @@
-import { Form, type RequestItem, type Run } from "./Portal";
+import { Form, type RequestItem, type Run } from "../packages/shared/src/Portal";
 
 export function FeedbackSummary({ queue }: { queue: RequestItem[] }) {
   const citizen = queue.filter(

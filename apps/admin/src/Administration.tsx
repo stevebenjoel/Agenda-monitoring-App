@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Activity, ShieldCheck, Users, AlertTriangle } from "lucide-react";
-import { api, type Me, type Member, type Run } from "./Portal";
+import { api, type Me, type Member, type Run } from "../../../packages/shared/src/Portal";
 import type { Monitor } from "./Director";
-import "./administration.css";
+import "../../../src/administration.css";
 
 export type Operations = {
   at: string;

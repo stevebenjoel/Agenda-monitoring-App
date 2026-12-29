@@ -48,7 +48,7 @@ export function validateHelp(items, portal) {
 export function checkChanges(previous, current, files, commits) {
   const code = files.filter(
     (path) =>
-      /^(?:src|backend|research|data)\//.test(path) && path !== "src/help.json",
+      /^(?:src|apps|packages|backend|research|data)\//.test(path) && path !== "src/help.json",
   );
   if (!code.length) return;
   const before = new Map(previous.map((e) => [e.id, e]));
@@ -70,7 +70,7 @@ export function checkChanges(previous, current, files, commits) {
   );
 }
 if (import.meta.main) {
-  validateHelp(entries, read("src/Portal.tsx"));
+  validateHelp(entries, read("packages/shared/src/Portal.tsx"));
   const base = process.argv[2];
   if (base) {
     assert.match(base, /^[0-9a-f]{40}$/);

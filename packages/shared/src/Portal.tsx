@@ -1,12 +1,12 @@
-import Brand from "./Brand";
-import { CitizenBar, language, words } from "./citizen";
-import { resultURL } from "./interpretation";
-import "./citizen.css";
-const Retrieval = lazy(() => import("./Retrieval"));
-const Interpret = lazy(() => import("./Interpret"));
-const AlignmentMatrix = lazy(() => import("./AlignmentMatrix"));
-import { IndicatorDirectory } from "./IndicatorDirectory";
-import { createRoot } from "react-dom/client";
+import Brand from "../../../src/Brand";
+import { CitizenBar, language, words } from "../../../src/citizen";
+import { resultURL } from "../../../src/interpretation";
+import "../../../src/citizen.css";
+const Retrieval = lazy(() => import("../../../src/Retrieval"));
+const Interpret = lazy(() => import("../../../src/Interpret"));
+const AlignmentMatrix = lazy(() => import("../../../src/AlignmentMatrix"));
+import { IndicatorDirectory } from "../../../src/IndicatorDirectory";
+
 import {
   useRef,
   useState,
@@ -26,8 +26,8 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { countries, regions, metrics, nameOf } from "./atlasData";
-import { useResource, type Catalog } from "./registryClient";
+import { countries, regions, metrics, nameOf } from "../../../src/atlasData";
+import { useResource, type Catalog } from "../../../src/registryClient";
 import {
   analyze,
   describe,
@@ -35,34 +35,34 @@ import {
   preferredYear,
   scaleFor,
   type Series,
-} from "./indicatorAnalysis";
-import fixtures from "./portfolio.json";
-import framework from "./publicFramework.json";
-import { FrameworkView } from "./Framework";
-import "./style.css";
-import "./portal.css";
-const Registry = lazy(() => import("./Registry"));
-const Help = lazy(() => import("./Help"));
-const IndicatorAtlas = lazy(() => import("./IndicatorAtlas"));
-const Atlas = lazy(() => import("./Atlas"));
+} from "../../../src/indicatorAnalysis";
+import fixtures from "../../../src/portfolio.json";
+import framework from "../../../src/publicFramework.json";
+import { FrameworkView } from "../../../src/Framework";
+import "../../../src/style.css";
+import "../../../src/portal.css";
+const Registry = lazy(() => import("../../../src/Registry"));
+const Help = lazy(() => import("../../../src/Help"));
+const IndicatorAtlas = lazy(() => import("../../../src/IndicatorAtlas"));
+const Atlas = lazy(() => import("../../../src/Atlas"));
 const sandbox = import.meta.env.DEV || import.meta.env.MODE === "sandbox";
 const directory: typeof fixtures = sandbox
   ? fixtures
   : { entries: [], title: "", published: "" };
-const Workspace = sandbox ? lazy(() => import("./main")) : null;
-const Dashboard = lazy(() => import("./Dashboard"));
-const HostedImpact = lazy(() => import("./HostedImpact"));
-const HostedAwards = lazy(() => import("./HostedAwards"));
-const Dispatches = lazy(() => import("./Dispatches"));
-const PublicIntel = lazy(() => import("./PublicIntel"));
-const Inbox = lazy(() => import("./Inbox"));
-const Developer = lazy(() => import("./Developer"));
-const Billing = lazy(() => import("./Billing"));
-const Publications = lazy(() => import("./Publications"));
-const Press = lazy(() => import("./Press"));
-const Hall = lazy(() => import("./Hall"));
+const Workspace = sandbox ? lazy(() => import("../../../src/main")) : null;
+const Dashboard = lazy(() => import("../../../apps/admin/src/Dashboard"));
+const HostedImpact = lazy(() => import("../../../src/HostedImpact"));
+const HostedAwards = lazy(() => import("../../../src/HostedAwards"));
+const Dispatches = lazy(() => import("../../../src/Dispatches"));
+const PublicIntel = lazy(() => import("../../../src/PublicIntel"));
+const Inbox = lazy(() => import("../../../src/Inbox"));
+const Developer = lazy(() => import("../../../src/Developer"));
+const Billing = lazy(() => import("../../../src/Billing"));
+const Publications = lazy(() => import("../../../src/Publications"));
+const Press = lazy(() => import("../../../src/Press"));
+const Hall = lazy(() => import("../../../src/Hall"));
 const Recognition = lazy(() =>
-  import("./Hall").then((m) => ({ default: m.Recognition })),
+  import("../../../src/Hall").then((m) => ({ default: m.Recognition })),
 );
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const [section, slug] = path.slice(1).split("/");
@@ -85,7 +85,7 @@ const legacy =
   path === "/" &&
   ["#atlas", "#reports", "#ask", "#impact", "#awards"].includes(location.hash);
 const consoleRoute = legacy || path === "/admin/research";
-import { Participation, Context } from "./Participation";
+import { Participation, Context } from "../../../src/Participation";
 type Registration={id:string;title:string;stage:string;date:string;summary:string;source:string};
 export type PublicItem = (typeof directory.entries)[number] & {
   alias?: string;
@@ -198,7 +198,7 @@ export type Run = (
   body: Record<string, unknown>,
   url?: string,
 ) => Promise<boolean>;
-import {PublicRegister} from "./PublicRegister";
+import {PublicRegister} from "../../../src/PublicRegister";
 export async function api(url: string, body?: object, signal?: AbortSignal) {
   const res = await fetch(
     "/api/" + url,
@@ -1338,8 +1338,9 @@ function AtlasArchive({
     </button>
   );
 }
-function Portal() {
+export default function Portal({ staffApp = false }: { staffApp?: boolean }) {
   const [site, set] = useState<Site>({
+      staffSite: staffApp,
       records: [],
       me: null,
       setup: false,
@@ -1899,7 +1900,7 @@ function Portal() {
         ].includes(section) && <CitizenBar />}
         {title && (
           <div className="sectionline">
-            <h1>{title}</h1>
+            <h1>{staffApp && section === "login" ? "Administration sign in" : title}</h1>
             {["institutions", "projects"].includes(section) && (
               <a
                 href={
@@ -1978,4 +1979,4 @@ function Portal() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<Portal />);
+

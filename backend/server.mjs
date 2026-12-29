@@ -75,7 +75,7 @@ async function json(req) {
 export function server(
   c,
   app = c ? service(c) : null,
-  root = new URL("../dist/", import.meta.url),
+  root = new URL(c?.surface === "admin" ? "../dist-admin/" : "../dist/", import.meta.url),
 ) {
   const limit = limiter(),
     serveAsset = assetServer(root);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import "./billing.css";
 import "./developer.css";
 type License = {

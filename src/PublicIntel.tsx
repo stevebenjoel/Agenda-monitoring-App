@@ -11,7 +11,7 @@ import { type Catalog, useResource } from "./registryClient";
 import { questionScope } from "../research/briefing.mjs";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { ArrowRight, BookOpen, Globe2, Sparkles } from "lucide-react";
-import { api, type PublicItem } from "./Portal";
+import { api, type PublicItem } from "../packages/shared/src/Portal";
 import {
   countries,
   metrics,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 
 type Job = {
   id: string;

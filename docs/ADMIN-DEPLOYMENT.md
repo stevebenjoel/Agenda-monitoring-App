@@ -29,3 +29,9 @@ Keep existing Appwrite SMTP and Messaging settings for Resend. AU55 requires pub
 4. Confirm Administrator access, research staff preparation, FieldOfficer assignment visibility, reviewer separation and read-only audit access. Revoke a test role and verify writes fail. Never grant rights to publishers or authorize paid work just to test startup.
 
 Run pnpm test:help, pnpm build, pnpm test:public, node tests/desk-browser.mjs and node --test tests/desk.test.mjs locally with Node 24 and Edge installed. Browser fixtures do not verify production credentials.
+
+## Repository layout
+
+The website entry is in `apps/web/src`. Admin entry and staff screens are in `apps/admin/src`. The AU55 worker entry is in `apps/worker/worker.mjs`, with the existing `backend/worker.mjs` command kept as a compatibility wrapper. The frontend shell is in `packages/shared/src` and shared components remain in `src` and server services in `backend`. Both frontend bundles are built together. The admin image serves `dist-admin`, while the website serves `dist`.
+
+Deploy one app at a time. The website uses the default `web` target to retain the current admin route until the separate-app cutover is approved. The admin uses `admin`, and the worker uses `worker`. The running older worker can continue until its separate deployment is authorized, although its version will differ from the new website and admin builds.

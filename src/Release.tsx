@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Run } from "./Portal";
+import { api, type Run } from "../packages/shared/src/Portal";
 type Choice = Publication & {
   id: string;
   title: string;

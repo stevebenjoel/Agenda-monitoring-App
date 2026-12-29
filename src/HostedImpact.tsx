@@ -4,7 +4,7 @@ import IndicatorField, {
   type National,
 } from "./IndicatorField";
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
-import { api, type Me, type Run } from "./Portal";
+import { api, type Me, type Run } from "../packages/shared/src/Portal";
 import "./hostedImpact.css";
 type Field = {
   key: number;

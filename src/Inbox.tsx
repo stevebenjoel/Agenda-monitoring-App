@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Bell, CalendarDays, Mail, FileText } from "lucide-react";
-import { api, type Run, type Me } from "./Portal";
+import { api, type Run, type Me } from "../packages/shared/src/Portal";
 import { useResource, type Catalog } from "./registryClient";
 import { countries, regions, metrics } from "./atlasData";
 import "./inbox.css";

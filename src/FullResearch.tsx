@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { api, type Me, type Run } from "./Portal";
+import { api, type Me, type Run } from "../packages/shared/src/Portal";
 import { Compare, type Comparison, type Suggestion } from "./Primary";
 import { Pilot, type PilotInfo } from "./Pilot";
 type Item = {

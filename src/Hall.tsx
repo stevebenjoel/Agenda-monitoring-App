@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Award, Download, ShieldCheck, Printer } from "lucide-react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import "./hall.css";
 
 type Winner = {

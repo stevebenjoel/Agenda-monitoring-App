@@ -64,6 +64,15 @@ try {
     if (r.status() >= 400) console.error(r.url(), r.status());
   });
   try {
+    await page.route("**/api/site", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await route.continue();
+    });
+    await page.goto(base + "/login", { waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: "Research operations" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Atlas", exact: true }).count(), 0);
+    await page.waitForResponse((response) => response.url().endsWith("/api/site"));
+    await page.unroute("**/api/site");
     await page.goto(base + "/admin/operations");
     await page.getByText("New case", { exact: true }).first().click();
     await page.locator("form select").first().selectOption("Institution");
@@ -80,7 +89,7 @@ try {
     await page.getByText("Save case", { exact: true }).click();
     await page.getByText(/Saved ·/).waitFor();
     assert.equal((await db.list("deskCases", {})).length, 1);
-    for (const entry of entries.filter((e) => e.id.startsWith("desk-")))
+    for (const entry of entries.filter((e) => e.id.startsWith("desk-") || e.id === "admin-sign-in"))
       for (const route of ["faq", "documentation"]) {
         await page.goto(base + "/" + route + "?topic=" + entry.id);
         await page.locator(".helpCenter details[open]").waitFor();

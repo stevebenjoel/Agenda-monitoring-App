@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type Me } from "./Portal";
-import { countries } from "./atlasData";
-import "./case-desk.css";
+import { api, type Me } from "../../../packages/shared/src/Portal";
+import { countries } from "../../../src/atlasData";
+import "../../../src/case-desk.css";
 
 type Row = {
   $id: string;

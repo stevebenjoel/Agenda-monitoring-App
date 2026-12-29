@@ -1,6 +1,6 @@
 import StudyPanel from "./StudyPanel";
 import { useEffect, useState } from "react";
-import { api, type Run } from "./Portal";
+import { api, type Run } from "../packages/shared/src/Portal";
 import { countries } from "./atlasData";
 import framework from "./publicFramework.json" with { type: "json" };
 import { periods } from "./continentalData";

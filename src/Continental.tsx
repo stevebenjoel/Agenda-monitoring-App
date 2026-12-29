@@ -1,6 +1,6 @@
 import IndicatorField from "./IndicatorField";
 import { useEffect, useState } from "react";
-import { api } from "./Portal";
+import { api } from "../packages/shared/src/Portal";
 import { countries, regions, nameOf } from "./atlasData";
 import framework from "./publicFramework.json" with { type: "json" };
 import IndicatorAtlas from "./IndicatorAtlas";

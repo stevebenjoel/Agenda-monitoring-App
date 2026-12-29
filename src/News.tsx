@@ -1,7 +1,7 @@
 import { ResearchQuality } from "./ResearchQuality";
 import { useState, useEffect } from "react";
 import { countries } from "./atlasData";
-import { api, Form, type Run } from "./Portal";
+import { api, Form, type Run } from "../packages/shared/src/Portal";
 import { Release, ReleaseList, type Publication } from "./Release";
 import { NewsAnalysis, type Analysis } from "./NewsAnalysis";
 

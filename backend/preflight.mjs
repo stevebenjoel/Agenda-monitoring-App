@@ -56,7 +56,7 @@ export async function preflight() {
     };
   });
   assert(components.length > 0);
-  for (const dir of ["src", "backend", "research", "data", "dist"]) {
+  for (const dir of ["src", "apps", "packages", "backend", "research", "data", "dist", "dist-admin"]) {
     for (const file of await readdir(dir, { recursive: true })) {
       if (/\.(mjs|js|json|tsx?|html|css)$/.test(file))
         scan(await read(dir + "/" + file), dir + "/" + file);
