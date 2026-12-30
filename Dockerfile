@@ -47,5 +47,5 @@ USER root
 RUN rm /app/dist/assets/Dashboard-*.js
 USER node
 
-# Transitional website keeps existing staff access until admin DNS is ready.
-FROM http AS web
+# The main website uses the public surface.
+FROM public AS web

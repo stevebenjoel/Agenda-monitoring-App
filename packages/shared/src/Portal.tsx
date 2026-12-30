@@ -879,7 +879,7 @@ function Login({
           ? site.backend
             ? "Create an account"
             : "Create a local account"
-          : "Sign in"}
+          : site.staffSite ? "Administration sign in" : "Sign in"}
       </h2>
       {!sandbox || site.backend ? (
         <p>Use your email address for verification and account recovery.</p>
@@ -961,9 +961,11 @@ function Login({
           </>
         )}
       </Form>
-      <a href={(register ? "/login" : "/register") + back}>
-        {register ? "Already registered? Sign in" : "Create an account"}
-      </a>
+      {(register || !site.staffSite) && (
+        <a href={(register ? "/login" : "/register") + back}>
+          {register ? "Already registered? Sign in" : "Create an account"}
+        </a>
+      )}
       {!register && site.backend && (
         <details>
           <summary>Forgot your password?</summary>
@@ -1897,7 +1899,7 @@ export default function Portal({ staffApp = false }: { staffApp?: boolean }) {
           "intelligence",
           "opportunities",
           "framework",
-        ].includes(section) && <CitizenBar />}
+        ].includes(section) && <CitizenBar staff={staffApp} />}
         {title && (
           <div className="sectionline">
             <h1>{staffApp && section === "login" ? "Administration sign in" : title}</h1>
@@ -1957,7 +1959,7 @@ export default function Portal({ staffApp = false }: { staffApp?: boolean }) {
             <small>Independent project</small>
           </div>
           <nav aria-label="Footer">
-            {[
+            {!staffApp && [
               "about",
               "methodology",
               "participate",
@@ -1970,9 +1972,9 @@ export default function Portal({ staffApp = false }: { staffApp?: boolean }) {
             ))}
             <a href="/faq">FAQ</a>
             <a href="/documentation">Documentation</a>
-            <a href="/press">Press room</a>
-            <a href="/hall-of-fame">Hall of Fame</a>
-            <a href="/admin">Administration</a>
+            {!staffApp && <a href="/press">Press room</a>}
+            {!staffApp && <a href="/hall-of-fame">Hall of Fame</a>}
+            {staffApp && <a href="/admin">Administration</a>}
           </nav>
         </div>
       </footer>

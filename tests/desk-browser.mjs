@@ -66,12 +66,17 @@ try {
   try {
     await page.route("**/api/site", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      await route.continue();
+      await route.fulfill({
+        json: { staffSite: true, backend: "appwrite", records: [], me: null, setup: false, languages: [], updates: [] },
+      });
     });
     await page.goto(base + "/login", { waitUntil: "domcontentloaded" });
     await page.getByRole("link", { name: "Research operations" }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Atlas", exact: true }).count(), 0);
     await page.waitForResponse((response) => response.url().endsWith("/api/site"));
+    await page.getByRole("heading", { name: "Administration sign in" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Create an account" }).count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Press room" }).count(), 0);
     await page.unroute("**/api/site");
     await page.goto(base + "/admin/operations");
     await page.getByText("New case", { exact: true }).first().click();

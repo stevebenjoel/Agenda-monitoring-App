@@ -197,7 +197,7 @@ export const views = [
   ],
   ["شرح مبسط", "بحث", "السياسات", "مقارنة", "توصيات", "ملخص تنفيذي"],
 ];
-export function CitizenBar() {
+export function CitizenBar({ staff = false }: { staff?: boolean }) {
   const [country, set] = useState(
     localStorage.getItem("monitor-place") || "NGA",
   );
@@ -255,7 +255,7 @@ export function CitizenBar() {
         <>
           <a href="/indicators">Indicator exports</a>
           <a href="/framework">Methodology</a>
-          <a href="/admin/research">Research tools</a>
+          {staff && <a href="/admin/research">Research tools</a>}
         </>
       )}
     </div>

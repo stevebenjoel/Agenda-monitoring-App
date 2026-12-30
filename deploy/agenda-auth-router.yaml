@@ -1,0 +1,26 @@
+# Prepared for the Diplomat server. Install only during an approved deployment.
+http:
+  middlewares:
+    agenda-auth-https:
+      redirectScheme:
+        scheme: https
+  routers:
+    agenda-auth-http:
+      entryPoints:
+        - http
+      rule: "Host(`auth.agenda2063monitor.online`)"
+      middlewares:
+        - agenda-auth-https
+      service: agenda-appwrite
+    agenda-auth-https:
+      entryPoints:
+        - https
+      rule: "Host(`auth.agenda2063monitor.online`) && PathPrefix(`/v1`)"
+      service: agenda-appwrite
+      tls:
+        certResolver: letsencrypt
+  services:
+    agenda-appwrite:
+      loadBalancer:
+        servers:
+          - url: "http://appwrite-efl9u5z4cm0ns7z7hazlktgs:80"

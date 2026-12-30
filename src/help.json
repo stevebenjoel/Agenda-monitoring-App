@@ -2009,5 +2009,17 @@
       "Open the administration site and choose Sign in.",
       "Complete two-step authentication, then open Research operations or another permitted section."
     ]
+  },
+  {
+    "category": "Accounts & services",
+    "id": "separate-staff-access",
+    "path": "/account",
+    "title": "Use your account on each site",
+    "question": "How does my account work on the main and administration sites?",
+    "answer": "The main website provides the member experience. Authorized staff use the separate administration site for staff work. Your staff role remains assigned to your account.",
+    "steps": [
+      "Sign in on the main website to use your account and public services.",
+      "For staff work, sign in on the administration site and complete two-step authentication."
+    ]
   }
 ]

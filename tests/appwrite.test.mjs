@@ -6,6 +6,7 @@ import { config } from "../backend/config.mjs";
 import { tables } from "../backend/schema.mjs";
 import { repository } from "../backend/sdk.mjs";
 import { fixture } from "./gateway-fixture.mjs";
+import { service } from "../backend/service.mjs";
 import { server } from "../backend/server.mjs";
 import { Readable } from "node:stream";
 const c = {
@@ -14,6 +15,24 @@ const c = {
   origin: "https://site.example",
 };
 const org = "riverlight-networks";
+test("a staff account has member access on the public site and retains staff access on the admin site", async () => {
+  const adminConfig = { ...c, surface: "admin" };
+  const { app: adminApp, register, sdk, db } = fixture(adminConfig);
+  const user = await register("staff@example.test", "Administrator");
+  user.emailVerification = true;
+  user.mfa = true;
+  const publicApp = service({ ...c, surface: "public" }, sdk, db);
+  const publicSite = await publicApp.site(user.email);
+  const staffSite = await adminApp.site(user.email);
+  assert.equal(publicSite.me.role, "Member");
+  assert.deepEqual(publicSite.me.permissions, []);
+  assert.equal(staffSite.me.role, "Administrator");
+  assert.ok(staffSite.me.permissions.includes("manage"));
+  assert.equal((await db.get("profiles", user.$id)).role, "Administrator");
+  await assert.rejects(publicApp.dashboard(user.email));
+  await assert.rejects(publicApp.desk(user.email, { action: "list" }));
+  assert.equal((await adminApp.desk(user.email, { action: "list" })).records.length, 0);
+});
 test("offline by default, partial runtime settings and mixed keys fail closed", () => {
   assert.equal(config({}), null);
   const env = {

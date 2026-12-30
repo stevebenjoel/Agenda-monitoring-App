@@ -208,6 +208,7 @@ export function service(
     const history = await reviewContext(db, mine);
     data.me = {
       ...view(p),
+      ...(c.surface === "public" ? { role: "Member" } : {}),
       applications: verified&&c.surface==="public"?(await db.list("deskCases",{author:account,kind:"Institution"},50)).map(r=>({id:r.$id,title:r.title,state:r.state})):[],
       unread: verified
         ? await db.count("notifications", { account, unread: true })
